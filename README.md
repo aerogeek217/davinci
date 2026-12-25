@@ -59,3 +59,7 @@ Then open http://localhost:8000.
 - The night earth in "everyone": coastlines, towns, lakes and rivers from [Natural Earth](https://www.naturalearthdata.com), night lights from NASA, population from the United Nations (World Population Prospects 2024) by way of [Our World in Data](https://ourworldindata.org).
 - Letters: Igino Marini's Fell Types and Vernon Adams's Meddon, from Google Fonts.
 - Drawn with [three.js](https://threejs.org) (MIT licence), which is included in `js/lib/`.
+
+## One file to keep
+
+`npm i --no-save esbuild && node tools/onefile.mjs the-great-bird.html` packs everything, pictures and lettering too, into one HTML file that plays with a double-click and no internet.
