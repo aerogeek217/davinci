@@ -47,20 +47,23 @@ vec2 S(vec2 p){return p/vec2(uAsp,1.)+.5;}
 float Z(vec2 p){float z=texture(gA,S(p)).z;return z<=0.?1e5:z;}
 void main(){vec2 th=(vUv-.5)*vec2(uAsp,1.);float z0=texture(gA,vUv).z;
   // nearer than it is: nothing happens to you
-  if((z0>0.&&z0<uL.x-.6)||(z0<=0.&&th.y<uM.y)){oA=texture(gA,vUv);oB=texture(gB,vUv);oC=texture(gC,vUv);return;}
+  oA=texture(gA,vUv);oB=texture(gB,vUv);oC=texture(gC,vUv);if((z0>0.&&z0<uL.x-.6)||(z0<=0.&&th.y<uM.y))return;
   // how far outside the shape this is, and which way is out
   float kk=uL.y,sw=0.,lw=0.;vec2 n=vec2(0.);for(int i=0;i<${NB};i++){vec2 d=th-uG[i].xy;float l=length(d)+1e-5,e=exp(-min(60.,max(-60.,(l-uG[i].z)/kk)));sw+=e;n+=d/l*e;lw+=uG[i].z*e;}
   float sd=-kk*log(sw);n/=sw;n/=max(length(n),.35);float lo_=lw/sw,w=lo_*1.12,op=uL.w,d=sd-op;
   // inside this line the light has been the long way round, and it's late
-  if(d<0.){float x=-d,W=w*.75;vec2 p=th-n*W*exp(-x/W)*uM.x;p=clamp(p/uM.w,vec2(-.5*uAsp,-.5)+.002,vec2(.5*uAsp,.5)-.002);
+  if(d<0.){float x=-d,W=w*.5;vec2 p=th-n*W*exp(-x/W)*uM.x;p=clamp(p/uM.w,vec2(-.5*uAsp,-.5)+.002,vec2(.5*uAsp,.5)-.002);
     vec4 A=texture(hA,S(p));oB=texture(hB,S(p));oC=texture(hC,S(p));
     // and in the middle, where you'd look, it's too bright
     float g=0.;for(int i=1;i<7;i++){if(i==5)continue;vec2 q=(th-uG[i].xy)/uG[i].z;g+=exp(-dot(q,q)*1.7);}float c=smoothstep(.35,1.05,g),c2=smoothstep(.75,1.15,g);
     oA=vec4(mix(A.xyz,vec3(.5,.5,uL.x),c2),A.w+4.);oB=vec4(mix(oB.r,.5,c),mix(oB.g,.56,c),oB.b*(1.-c),oB.a*(1.-c));oC.rgb=mix(oC.rgb,vec3(1.),c);return;}
-  float W=w*1.25+op;vec2 al=n*W*W/(W+d);float kp=0.;vec2 best=th-al;const int N=22;
-  for(int i=1;i<=N;i++){float k=float(i)/float(N);k=1.-(1.-k)*(1.-k);if(i==N)k=.9999;vec2 p=th-al*k;float zs=Z(p),zr=uL.x*pow(1.-k,-.45);if(zs<uL.x-.6)continue;
+  if(z0>0.&&z0<uL.x+.5)return;float ff=z0<=0.?1.:smoothstep(uL.x+.5,uL.x+10.,z0),zm=z0<=0.?uL.x+7.5:min(uL.x+7.5,z0-1.);
+  float W=w*uM.z+op;vec2 al=n*W*W/(W+d)*ff;float kp=0.;vec2 best=th-al;const int N=22;
+  for(int i=1;i<=N;i++){float k=float(i)/float(N);k=1.-(1.-k)*(1.-k);if(i==N)k=.9999;vec2 p=th-al*k;float zs=Z(p),zr=uL.x*pow(1.-k,-.45);if(zs<zm)continue;
     if(zs<=zr*1.0005){if(zr-zs<zs*.35+2.){float lo=kp,hi=k;for(int j=0;j<5;j++){float c=(lo+hi)*.5;if(Z(th-al*c)<=uL.x*pow(1.-c,-.45))hi=c;else lo=c;}best=th-al*hi;break;}}else best=p;kp=k;}
   vec2 uv=S(best);oA=texture(gA,uv);oB=texture(gB,uv);oC=texture(gC,uv);
+  // light piles up along the edge
+  float gl=exp(-d/(uL.y*.42));oB.g+=.30*gl;oB.r=mix(oB.r,.5,gl);oC.rgb=mix(oC.rgb,vec3(1.,.95,.80),gl);
 }`,
 };
 // ---- the dog. Modelled in clay (blobs melted together), then given bones.
@@ -128,10 +131,10 @@ export const surf = {
     float ed=mix(2.2,.55,smoothstep(0.,.6,cl));float cm=smoothstep(ed,ed+.012,n);float rim=line(abs(n-ed),.005)*smoothstep(.0,.08,el);float gw=.10+.05*vn(vec2(atan(d.z,d.x)*5.,1.));float glow=smoothstep(gw+.01,gw,el);
     float tone=mix(mix(.36,.17,cm),mix(.70,1.10,max(cm,glow*.0)),day);tone=mix(tone,mix(.15,.36,glow),nt);ink=max(ink,m*rim*(1.-nt)*.8*step(.02,cl+day));
     float d1=smoothstep(.25+.06*n,.24+.06*n,el),d2=smoothstep(.10+.05*n,.09+.05*n,el);tone=mix(tone,.36+.34*d1+.40*d2,dawn);pig=mix(pig,mix(vec3(.80,.72,.95),mix(vec3(1.,.74,.62),vec3(1.,.90,.66),d2),d1),dawn);
-    if(nt>.01){float la=asin(clamp(d.y,-1.,1.)),lo=atan(d.z,d.x)+uTime*.006;vec2 s=vec2(lo*9.,la*11.);vec2 c=floor(s);vec2 o=.2+.6*h22(c);float mm=h21(c+5.);float dd=length((fract(s)-o)*vec2(cos(la)*1.2,1.));float R=.02+.09*mm*mm;float star=smoothstep(R,R*.5,dd)*smoothstep(.6,1.,nt)*step(.35,mm)*smoothstep(-.02,.05,el);emis=star*2.2;pig=mix(pig,vec3(1.,.93,.72),star);}
+    if(nt>.01){float la=asin(clamp(d.y,-1.,1.)),lo=atan(d.z,d.x)+uTime*.006;vec2 s=vec2(lo*9.,la*11.);vec2 c=floor(s);vec2 o=.2+.6*h22(c);float mm=h21(c+5.);float dd=length((fract(s)-o)*vec2(cos(la)*1.2,1.));float R=.02+.09*mm*mm;float star=smoothstep(R,R*.5,dd)*smoothstep(.6,1.,nt)*step(.12,mm)*smoothstep(-.02,.05,el);emis=star*2.2;pig=mix(pig,vec3(1.,.93,.72),star);}
     float la_=asin(clamp(d.y,-1.,1.)),az_=atan(d.z,d.x);if(m>.5){vec2 a_=vec2(az_+1.5708,la_);a_.x-=6.28318*floor(a_.x/6.28318+.5);
       if(day>.05&&nt<.5){${OUTLINE('vec2((.215-a_.y)*52.+.5*vn(a_*30.),(a_.x+.33)*44.+8.)')}gs=min(gs,12.+a_.x);float cv=smoothstep(.25,.0,gs)*smoothstep(.2,.6,day);tone=mix(tone,1.10,cv);ink=max(ink,line(abs(gs),.10)*day*.9);pig=mix(pig,vec3(1.),cv);}
-      if(nt>.7){${OUTLINE('vec2((a_.x+.42)*62.,(a_.y-.09)*62.)')}gs=min(gs,12.+a_.x);float k_=fract(atan(a_.y-.22,a_.x+.42)*1.9099);ink=max(ink,0.);float ch=line(abs(gs),.07)*smoothstep(.7,1.,nt)*step(.16,k_)*step(k_,.84);ink=mix(ink,-.55,ch);float st_=smoothstep(.30,.12,length(vec2(gs,min(k_,1.-k_)*4.)))*smoothstep(.7,1.,nt);emis=max(emis,st_*2.4);pig=mix(pig,vec3(1.,.93,.72),st_);}}
+      if(nt>.7){${OUTLINE('vec2((a_.x+.52)*74.,(a_.y-.10)*74.)')}gs=min(gs,12.+a_.x);float k_=fract(atan(a_.y-.21,a_.x+.52)*1.9099);ink=max(ink,0.);float ch=line(abs(gs),.07)*smoothstep(.7,1.,nt)*step(.16,k_)*step(k_,.84);ink=mix(ink,-.55,ch);float st_=smoothstep(.30,.12,length(vec2(gs,min(k_,1.-k_)*4.)))*smoothstep(.7,1.,nt);emis=max(emis,st_*2.4);pig=mix(pig,vec3(1.,.93,.72),st_);}}
     lift=tone*m;chk=0.;`,
   // crockery. At night somebody's in
   153: `float gl=vn(vec2(uv.x*9.,uv.y*3.)+vK.y);alb=.95-.10*gl;spec=.5;float t=h11(vK.y*3.1);float bd=line(abs(uv.y-.62),.018)+line(abs(uv.y-.70),.008);pig=t<.35?vec3(.42,.58,.80):t<.65?vec3(1.,.95,.84):t<.85?vec3(.86,.52,.32):vec3(.55,.70,.52);pa=t<.35||t>.65?.75:.35;ink=min(1.,bd)*.7;hs=.9;hp=vP;hd=normalize(vec3(.4,.85,.3));sp=5.;
@@ -143,7 +146,7 @@ export const surf = {
   // little trees off the wallpaper, and the birds that were sat in them
   158: `if(vK.y<-3.){alb=mix(.05,.55,uRoomU.x);pig=vec3(.6,.6,.7);pa=.4;hs=0.;lineS=.35;}else{float m=uRoomT.z;float c=vK.z;alb=mix(mix(.66,.74,c),mix(.36,.62-.20*vn(vO.xz*5.+vO.y*4.),c),m);pig=mix(vec3(.42,.58,.52),mix(vec3(.50,.36,.24),vec3(.42,.62,.30),c),m);pa=.8;hs=m;lineS=mix(.28,.8,m);hp=vO*30.;sp=4.6;ink=max(0.,m*c*smoothstep(.70,.75,vn(vO.xy*9.+vO.z*7.+vK.y))*.7);wrapL=.3;}`,
   // hedges, and grass, and rain
-  159: `if(vK.y<-7.){alb=mix(.12,.42,uv.y);pig=vec3(.46,.62,.26);pa=.5;hs=0.;lineS=.0;ink=.6*(1.-uv.y);}else if(vK.y<-3.){if(h11(floor(vK.w*997.+.5))>uRoomT.w*.55)discard;alb=.1;hs=0.;lineS=0.;chk=0.;if(vK.w>.45){ink=-1.;alb=.9;lift=.4;}else ink=.8;}else{alb=.50-.22*vn(uv*vec2(40.,3.));pig=vec3(.36,.54,.28);pa=.85;hp=vP;sp=5.;hd=normalize(vec3(.3,.9,.3));ink=smoothstep(.70,.76,vn(uv*vec2(90.,5.)))*.7*smoothstep(900.,200.,vZ);wrapL=.3;lineS=.8;}`,
+  159: `if(vK.y<-7.){alb=mix(.12,.42,uv.y);pig=vec3(.46,.62,.26);pa=.5;hs=0.;lineS=.0;ink=.6*(1.-uv.y);}else if(vK.y<-3.){if(h11(floor(vK.w*997.+.5))>uRoomT.w*.42)discard;alb=.1;hs=0.;lineS=0.;chk=0.;if(vK.w>.30){ink=-1.;alb=.9;lift=.4;}else ink=.8;}else{alb=.50-.22*vn(uv*vec2(40.,3.));pig=vec3(.36,.54,.28);pa=.85;hp=vP;sp=5.;hd=normalize(vec3(.3,.9,.3));ink=smoothstep(.70,.76,vn(uv*vec2(90.,5.)))*.7*smoothstep(900.,200.,vZ);wrapL=.3;lineS=.8;}`,
   // a sheepdog: black, with the white where you'd want it
   155: `vec3 o=vO;float az=abs(o.z);float fz=.10*(vn(o.xy*7.+o.z*5.)-.5)+.05*(vn(o.xy*17.)-.5);float nk=dot(o.xy-vec2(1.6,4.75),vec2(.68,.73));
     float wh=step(4.02+fz,o.x)*step(5.2,o.y);wh=max(wh,step(3.0,o.x)*step(6.0,o.y)*step(az,.13+fz*.6+.10*smoothstep(3.7,4.1,o.x)));wh=max(wh,step(.25+fz,nk)*step(nk,1.05+fz)*step(1.1,o.x)*step(o.x,3.2));wh=max(wh,step(1.05,o.x)*step(o.y,4.3+fz*2.)*step(.2,1.2-az)*step(3.35,o.y+o.x));wh=max(wh,step(.3,o.x)*step(o.y,2.75+fz*2.));wh=max(wh,step(o.x,-1.)*step(o.y,1.15+fz*2.));wh=max(wh,step(o.x,-5.55+fz*3.));
@@ -238,7 +241,7 @@ export function make(C, R, G) {
     vec3 w=Wd(q+tn*g*(r2-.5)*3.2,1.,hh);float s=mix(2.7,1.1+1.1*r1,g)*pow(uRoomT.x,.66);float a=g*r1*6.;p=vec3(cos(a)*p.x-sin(a)*p.z,p.y,sin(a)*p.x+cos(a)*p.z);p.z*=mix(.02,1.,g);p=w+vec3(tn.x*p.x+inn.x*(p.z+.02),p.y-.04*g,tn.y*p.x+inn.y*(p.z+.02))*s;n=normalize(vec3(tn.x*n.x+inn.x*n.z,n.y,tn.y*n.x+inn.y*n.z));if((j>.5&&g<.01)||dot(inn,uCam.xz-w.xz)<0.)p=vec3(0.,-9e3,0.);M=mat4(1.);}` };
   for (const [un, par] of [[now], [then, old]]) R.many(G.tree, { ...TREES, uniforms: un }, SP.length, (i, m) => { const p = SP[i]; m.makeTranslation(p[0], p[1], p[2]); m.elements[0] = 2 + p[3]; }, 1, par);
   R.add(G.hedge, { kinds: [159], noShadow: 1, uniforms: now, vhead: WORLD, vobj: `{float g=smoothstep(.12,.65,uRoomT.z);vec3 b=Wp(position.xz);vec2 cd=abs(n.x)>abs(n.z)?vec2(sign(n.x),0.):vec2(0.,sign(n.z));p=b+vec3(cd.x*abs(k.z),k.w-.05,cd.y*abs(k.z))*g*13.;if(g<.01)p=vec3(0.,-9e3,0.);}` }, 1);
-  const rain = R.add(G.rain, { kinds: [159], RIBBON: 1, ribbon: 1.05, noShadow: 1, fog: 0, uniforms: now, vhead: `vec3 drop(vec3 s,float y){vec2 o=vec2(.1,0.),v=o-uCam.xz;float D=length(v);v/=D;vec2 r=vec2(-v.y,v.x);vec2 c=s.xz*54.+vec2(y*.17,0.)-uCam.xz;float t=dot(c,v),l=dot(c,r);float a=7.4*smoothstep(50.,13.,y)*max(0.,t/D);l=(dot(s.xz*54.+vec2(2.,0.)-uCam.xz,r)<0.?-1.:1.)*sqrt(l*l+a*a);return vec3(uCam.xz+v*t+r*l,y).xzy;}`, vobj: `{vK.y=-5.;float y=mod(position.y*78.-uTime*(88.+20.*k.w),78.)-7.+uv.x*mix(9.,20.,k.w);p=drop(position,y);{vec2 v=normalize(-uCam.xz),c=p.xz-uCam.xz;if(uBeat>.03&&abs(dot(c,vec2(-v.y,v.x)))<(6.5+22.*uBeat)*max(0.,dot(c,v)/length(uCam.xz)))p.y=-9e3;}n=normalize(drop(position,y+.3)-p);k.z=.05;}` }, 1);
+  const rain = R.add(G.rain, { kinds: [159], RIBBON: 1, ribbon: 1.05, noShadow: 1, fog: 0, uniforms: now, vhead: `vec3 drop(vec3 s,float y){vec2 o=vec2(.1,0.),v=o-uCam.xz;float D=length(v);v/=D;vec2 r=vec2(-v.y,v.x);vec2 c=s.xz*54.+vec2(y*.17,0.)-uCam.xz;float t=dot(c,v),l=dot(c,r);float a=7.4*smoothstep(50.,13.,y)*max(0.,t/D);l=(dot(s.xz*54.+vec2(2.,0.)-uCam.xz,r)<0.?-1.:1.)*sqrt(l*l+a*a);return vec3(uCam.xz+v*t+r*l,y).xzy;}`, vobj: `{vK.y=-5.;float y=mod(position.y*78.-uTime*(88.+20.*k.w),78.)-7.+uv.x*mix(9.,20.,k.w);p=drop(position,y);{vec2 v=normalize(-uCam.xz),c=p.xz-uCam.xz;if(uBeat>.03&&abs(dot(c,vec2(-v.y,v.x)))<(6.5+22.*uBeat)*max(0.,dot(c,v)/length(uCam.xz)))p.y=-9e3;if(length(p.xz-uCam.xz)<29.)p.y=-9e3;}n=normalize(drop(position,y+.3)-p);k.z=.05;}` }, 1);
   R.many(G.tuft, { kinds: [159], noShadow: 1, uniforms: now, vhead: WORLD + LEAN, vobj: `{vK.y=-9.;vec3 t=instanceMatrix[3].xyz;float s=instanceMatrix[0].x*smoothstep(.35,.8,uRoomT.z);p.xz+=p.y*p.y*.12*vec2(sin(uTime*1.3+t.x*.2+t.z*.1),.3);p=p*s+vec3(t.x,dip(t.xz)-.05,t.z);p=lean(p);M=mat4(1.);if(s<.02)p.y=-9e3;}` }, C.Q.low ? 260 : 700, (i, m) => { const a = rnd(i + 11) * TAU, r = 9 + 95 * Math.pow(rnd(i + 511), .8); m.makeTranslation(cos(a) * r, 0, sin(a) * r); m.elements[0] = .5 + .8 * rnd(i + 71); }, 1);
   // birds
   const flapK = { value: 1 };
@@ -261,8 +264,9 @@ export function make(C, R, G) {
   }
   const cam2 = new THREE.PerspectiveCamera(60, 1, .3, 4000), WIDE = 1.2;
   function bend(cam) { const h = 2 * Math.tan(cam.fov * PI / 360), zz = -D.set(0, 8.5, 0).applyMatrix4(cam.matrixWorldInverse).z;
-    GAP.forEach((b, i) => { X.set(b[0], b[1], b[2]).applyMatrix4(cam.matrixWorldInverse); const s = 1 / (-X.z * h); LU.uG.value[i].set(X.x * s, X.y * s, b[3] * s, 0); }); const s = 1 / (zz * h);
-    LU.uL.value.set(zz, .8 * s, 3.4 * s, (.25 + 17 * st.open) * s); X.set(0, 0, 0).project(cam); LU.uM.value.set(1, X.y * .5, 0, WIDE); LU.uAsp.value = cam.aspect; ['A', 'B', 'C'].forEach((k, i) => { LU['h' + k].value = oldG.textures[i]; }); }
+    Y.setFromMatrixColumn(cam.matrixWorld, 0); // the same outline whichever side you stand
+    GAP.forEach((b, i) => { X.set(b[0] * Y.x - b[2] * Y.z, b[1], b[0] * Y.z + b[2] * Y.x).applyMatrix4(cam.matrixWorldInverse); const s = 1 / (-X.z * h); LU.uG.value[i].set(X.x * s, X.y * s, b[3] * s, 0); }); const s = 1 / (zz * h);
+    LU.uL.value.set(zz, .8 * s, 3.4 * s, (.25 + 17 * st.open) * s); X.set(0, 0, 0).project(cam); LU.uM.value.set(1, X.y * .5, mix(1.25, 1.75, T.z), WIDE); LU.uAsp.value = cam.aspect; ['A', 'B', 'C'].forEach((k, i) => { LU['h' + k].value = oldG.textures[i]; }); }
   // ---- birds. They were on the wallpaper
   const BIRDS = Array.from({ length: NBIRD }, (_, i) => { const per = rnd(i + 3.3) * 62, side = per < 17 ? 0 : per < 31 ? 1 : per < 48 ? 2 : 3, k = (Math.floor(rnd(i + 8) * 5) + .25 + .5 * (i % 2)) / 5; const [x, z] = side === 0 ? [mix(-HX, HX, k), -HZ] : side === 1 ? [HX, mix(-HZ, HZ, k)] : side === 2 ? [mix(-HX, HX, k), HZ] : [-HX, mix(-HZ, HZ, k)];
     return { x, z, h: (8.9 + 1.9 + 3.5 * (i % 3)) / HT, side, off: .205 + .13 * rnd(i + 21), a: rnd(i + 5) * TAU, r: 26 + 30 * rnd(i + 6), y: 17 + 17 * rnd(i + 7), w: .8 + .4 * rnd(i + 9), X: (rnd(i + 31) + rnd(i + 32) - 1) * 26, Y: 2 + 28 * rnd(i + 33), s: -75 - 110 * rnd(i + 34), p: V(), v: V(0, 0, -1), up: 0 }; });
@@ -273,19 +277,19 @@ export function make(C, R, G) {
       if (e1 < .001) { const sm = .62 * Math.pow(T.x, .8), vis = nx * (cam_.position.x - Q0.x) + nz * (cam_.position.z - Q0.z) > 0 ? 1 : 0; M.makeBasis(D.set(-nz, 0, nx), X.set(nx, 0, nz), Y.set(0, -1, 0)); M.scale(s_.setScalar(sm * vis + 1e-4)); M.setPosition(Q0); birds.setMatrixAt(i, M); b.p.copy(Q0); b.up = 0; continue; }
       const R1 = min(b.r, .72 * 16 * T.x), a = b.a + t * b.w * 24 / b.r; Q1.set(cos(a) * R1, min(b.y, HT * T.y * .8) + 3 * sin(t * .9 + b.a * 3), sin(a) * R1);
       const e2 = st.str ? smooth(0, 3.2, st.sT - 1.2 * b.w) : 0; if (e2 > 0) { const s = b.s + st.sT * 34 + max(0, st.sT - 4) * 22 * max(0, st.sT - 4) * .5; let Xp = b.X, Yp = b.Y + 3; // round it, whatever it is, and close up again after
-        const rho = 4.6 * exp(-(s * s) / 900); let bd = 1e9, cx = 0, cy = 0, cr = 0; for (const k of GAP) { const gx = k[0] * st.rt.x + k[2] * st.rt.z, q = hypot(Xp - gx, Yp - k[1]) - k[3]; if (q < bd) { bd = q; cx = gx; cy = k[1]; cr = k[3]; } } const l = max(.05, hypot(Xp - cx, Yp - cy)), nl = sqrt(l * l + (rho + cr * exp(-(s * s) / 900)) ** 2); Xp = cx + (Xp - cx) / l * nl; Yp = max(1.2, cy + (Yp - cy) / l * nl); { const cx_ = Xp, cy_ = Yp - cam_.position.y, rr = max(.1, hypot(cx_, cy_)), nr = 11 * smooth(-70, -45, s) * (1 - smooth(-30, -5, s)); if (rr < nr) { Xp = cx_ / rr * nr; Yp = max(1.5, cam_.position.y + cy_ / rr * nr); } } const far = smooth(40, 700, s); Xp *= 1 - .4 * far; Yp += far * 150;
+        const rho = 4.6 * exp(-(s * s) / 900); let bd = 1e9, cx = 0, cy = 0, cr = 0; for (const k of GAP) { const gx = k[0], q = hypot(Xp - gx, Yp - k[1]) - k[3]; if (q < bd) { bd = q; cx = gx; cy = k[1]; cr = k[3]; } } const l = max(.05, hypot(Xp - cx, Yp - cy)), nl = sqrt(l * l + (rho + cr * exp(-(s * s) / 900)) ** 2); Xp = cx + (Xp - cx) / l * nl; Yp = max(1.2, cy + (Yp - cy) / l * nl); { const cx_ = Xp, cy_ = Yp - cam_.position.y, rr = max(.1, hypot(cx_, cy_)), nr = 11 * smooth(-70, -45, s) * (1 - smooth(-30, -5, s)); if (rr < nr) { Xp = cx_ / rr * nr; Yp = max(1.5, cam_.position.y + cy_ / rr * nr); } } const far = smooth(40, 700, s); Xp *= 1 - .4 * far; Yp += far * 150;
         Q2.copy(st.fw).multiplyScalar(s).addScaledVector(st.rt, Xp); Q2.y += Yp; Q1.lerp(Q2, e2); if (s > 1200) sc = 0; else sc *= 1 + far * 2.5; }
       Q0.lerp(Q1, e1); D.copy(Q0).sub(b.p); if (dt > 0 && D.lengthSq() > 1e-6) b.v.lerp(D.normalize(), 1 - exp(-dt * 6)); b.p.copy(Q0); Zc.copy(b.v).normalize().negate(); D.set(0, 1, 0).cross(Zc).normalize(); X.crossVectors(Zc, D); M.makeBasis(D, X, Zc); M.scale(s_.setScalar(mix(.62 * Math.pow(T.x, .8), sc, e1) + 1e-4)); M.setPosition(Q0); birds.setMatrixAt(i, M); }
     birds.instanceMatrix.needsUpdate = true; flapK.value = smooth(.2, .26, g); }
 
   // ---- the dog and the ball
-  const HOME = V(-9.4, 0, 5.4), REST = V(-3.0, .85, 7.0), BP = V(), BV = V(), LAND = V(), roll = new THREE.Quaternion(), RQ = new THREE.Quaternion(), wasB = V();
+  const HOME = V(-9.4, 0, 5.4), REST = V(-3.0, .85, 7.0); let yaw0 = 0, tall = 0; const BP = V(), BV = V(), LAND = V(), roll = new THREE.Quaternion(), RQ = new THREE.Quaternion(), wasB = V();
   const face = (d, x, y, z, k = 1) => { // look at something
     mouthless.set(3.2, 6.4, 0).applyMatrix4(d.B.value[2]).applyMatrix4(d.m.matrixWorld); const dx = x - mouthless.x, dy = y - mouthless.y, dz = z - mouthless.z, ya = atan2(-dz, dx) - d.m.rotation.y, yy = atan2(sin(ya), cos(ya)); return [clamp(yy, -1.5, 1.5) * k, clamp(atan2(dy, hypot(dx, dz)), -.7, .9) * k]; }, mouthless = V();
   const tune = f => { const S_ = C.sound; if (S_?.on && S_.c) f(S_, S_.c.currentTime); };
   const thud = (v, f = 150) => tune((S_, c) => { S_.tone(f, c, .12, .10 * v, 'sine', S_.master, .004, .1); S_.hiss(c, .05, .05 * v, 900, 'lowpass', 1, .004); });
   function hound(dt, t, s) { const d = dog, P = d.P; st.bt += dt; let tgt = W1, rate = 5, wag = .10 * max(0, sin(t * .7)) * sin(t * 7), lookK = 1; const br = .012 * sin(t * 1.9);
-    lerpP(W1, UPRIGHT, LIE, st.chin); d.m.position.copy(HOME); d.m.rotation.y = 0; d.m.scale.setScalar(1); BP.copy(REST); let lx = 0, ly = 13, lz = 0;
+    lerpP(W1, UPRIGHT, LIE, st.chin); d.m.position.copy(HOME); d.m.rotation.y = yaw0; d.m.scale.setScalar(1); BP.copy(REST); let lx = 0, ly = 13, lz = 0;
     if (!st.fin) { st.chinT = max(0, st.chinT - dt); st.chin += ((st.chinT > 0 ? 1 : 0) - st.chin) * (1 - exp(-dt * 1.6));
       if (st.nud) { const k = st.nT += dt; st.chinT = 0; // push it over, and round it comes
         const pu = smooth(0, .4, k) * (1 - smooth(.62, 1.1, k)); W1[4] -= .62 * pu; W1[5] += .15 * pu; W1[3] -= .10 * pu; W1[8] = .3; wag = .5 * sin(t * 13) * smooth(.8, 1.6, k);
@@ -299,7 +303,7 @@ export function make(C, R, G) {
       if (f > T0) { const h = f - T0, u_ = min(1, h / 3.5), o = V(.6 * right.x, 11.5, .6 * right.z); BP.copy(o).lerp(LAND, u_); BP.y = mix(o.y, LAND.y, u_) + 4 * 62 * u_ * (1 - u_); if (u_ >= 1) { const q = h - 3.5; for (const [a, b, H_] of [[0, .8, 9], [.8, 1.35, 4], [1.35, 1.7, 1.2]]) if (q >= a && q < b) { const w = (q - a) / (b - a); BP.y += 4 * H_ * w * (1 - w); } BP.addScaledVector(BV, 22 * (1 - exp(-q * 1.1))); BP.y = max(BP.y, dip(T, BP.x, BP.z) + 1); } lx = BP.x; ly = BP.y; lz = BP.z; }
       // out a little way, and then he looks back
       const st1 = clamp((f - T0 - 1.5) / 1.1), a0 = atan2(HOME.z, HOME.x), aL = atan2(LAND.z, LAND.x); let da = atan2(sin(aL - a0), cos(aL - a0)); const run = max(0, f - T0 - 5.0), R0 = 19.5, L0 = 13 + abs(da) * R0; const go_ = st1 * 7 + (run < .5 ? run * run * 56 : run * 56 - 14); const at_ = (l, o) => { const l1 = 13; if (l < l1) { const k = l / l1, r = mix(hypot(HOME.x, HOME.z), R0, smooth(0, 1, k)), a = a0 + da * .25 * k; return o.set(cos(a) * r, 0, sin(a) * r); } const l2 = L0 * 1 - l1 - 13 * 0; if (l < l1 + abs(da) * .75 * R0) { const a = a0 + da * .25 + Math.sign(da) * (l - l1) / R0; return o.set(cos(a) * R0, 0, sin(a) * R0); } const l3 = l - l1 - abs(da) * .75 * R0; o.set(cos(aL) * (R0 + l3), 0, sin(aL) * (R0 + l3)); return o; };
-      const end = 13 + abs(da) * .75 * R0 + hypot(LAND.x, LAND.z) + 16 - R0; let l = go_, back = 0; if (l > end) { back = l - end; l = end - max(0, back - 26) * .8; } at_(l, D); at_(l + 1.5, X); D.y = dip(T, D.x, D.z); d.m.position.copy(D); let yaw = atan2(-(X.z - D.z), X.x - D.x); if (st1 <= 0) yaw = 0; else yaw = yaw * smooth(0, .5, st1); if (back > 0) yaw += PI * smooth(4, 26, back); st.yaw = yaw; d.m.rotation.y = yaw; const dc = d.m.position.distanceTo(cam_.position); d.m.scale.setScalar(1 + smooth(60, 260, dc) * .7);
+      const end = 13 + abs(da) * .75 * R0 + hypot(LAND.x, LAND.z) + 16 - R0; let l = go_, back = 0; if (l > end) { back = l - end; l = end - max(0, back - 26) * .8; } at_(l, D); at_(l + 1.5, X); D.y = dip(T, D.x, D.z); d.m.position.copy(D); let yaw = atan2(-(X.z - D.z), X.x - D.x); { const w = atan2(sin(yaw - yaw0), cos(yaw - yaw0)); yaw = yaw0 + (st1 > 0 ? w * smooth(0, .5, st1) : 0); } if (back > 0) yaw += PI * smooth(4, 26, back); st.yaw = yaw; d.m.rotation.y = yaw; const dc = d.m.position.distanceTo(cam_.position); d.m.scale.setScalar(1 + smooth(60, 260, dc) * .7);
       const mv = (st1 > 0 && st1 < 1 ? .55 : 0) + smooth(0, .5, run); if (mv > 0) { gallop(st.ph += dt * (run > 0 ? 13.5 : 9), W1); lerpP(W2, W2, W1, min(1, mv)); rate = 40; }
       if (st1 >= 1 && run <= 0) { lx = 0; ly = 12; lz = 0; W2[8] = .2; } if (run > 0 && back < 22) lookK = .25; if (back > 22) { st.has = 1; lookK = 0; }
       wag = run > 0 ? 0 : .28 * sin(t * 12) * smooth(4.2, 5, f);
@@ -318,17 +322,19 @@ export function make(C, R, G) {
   function finale() { if (st.fin) return; st.fin = 1e-4; st.nud = 0; st.has = 0; st.fw2 = V(-sin(st.az), 0, -cos(st.az)); st.rt2 = V(cos(st.az), 0, -sin(st.az)); const hh = Math.tan(cam_.fov * PI / 360) * cam_.aspect; LAND.copy(st.rt2).multiplyScalar(min(74, 177 * hh * .56)).addScaledVector(st.fw2, 140); LAND.y = dip(T, LAND.x, LAND.z) + 1; BV.copy(LAND).setY(0).normalize(); st.t1 = st.t2 = st.t3 = st.t4 = 0; st.ph = 0; }
   const nudge = () => { if (st.nud || st.fin) return; if (st.g > .965) return finale(); st.nud = 1; st.nT = 0; thud(.5); };
 
+  // on a phone he lies nearer in, nose to it
+  const frame = () => { tall = smooth(1.1, .7, cam_.aspect); HOME.set(mix(-9.4, -5.6, tall), 0, mix(5.4, 9.4, tall)); REST.set(mix(-3.0, 1.6, tall), .85, mix(7.0, 7.6, tall)); yaw0 = .62 * tall; To.x = mix(1.25, 1.6, tall); };
   return { own: true, press: 'look', show: 130,
-    enter() { dress(To, 1); Object.assign(st, { g: 0, az: 0, open: 0, hold: 0, bt: 0, nud: 0, nT: 0, fin: 0, chin: 0, chinT: 0, has: 0, ph: 0, pt: 0, yaw: 0, still: 0, push: 0, sw: 0, rise: 0, str: 0, sT: 0, wait: 0, n1: 0, n2: 0, daw: 0 }); frames = 0; u.uFog.value = 0; u.uWob.value = 1.4; u.uPig.value = .85; wasB.copy(REST); ball[0].visible = true; trail.visible = false; st.rt_ = st.fk = st.held = 0; dog.P.splice(0, 25, ...UPRIGHT); },
+    enter() { frame(); dress(To, 1); Object.assign(st, { g: 0, az: 0, open: 0, hold: 0, bt: 0, nud: 0, nT: 0, fin: 0, chin: 0, chinT: 0, has: 0, ph: 0, pt: 0, yaw: 0, still: 0, push: 0, sw: 0, rise: 0, str: 0, sT: 0, wait: 0, n1: 0, n2: 0, daw: 0 }); frames = 0; u.uFog.value = 0; u.uWob.value = 1.4; u.uPig.value = .85; wasB.copy(REST); ball[0].visible = true; trail.visible = false; st.rt_ = st.fk = st.held = 0; dog.P.splice(0, 25, ...UPRIGHT); },
     step(dt, hero, t, s) {
-      const au = s.auto > .5, calm = C.calm ? .5 : 1;
+      const au = s.auto > .5, calm = C.calm ? .5 : 1, bs_ = mix(.08, .42, tall); if (!st.fin && !st.nud) frame();
       // ---- what you do
       if (!st.fin) {
         if (s.tap) nudge();
         // walk at it and you go round it
-        if (!st.sw && !au && s.y < -.22) st.push += -s.y * dt * .8; else if (!st.sw) st.push = max(0, st.push - dt); if (st.push > 1) { st.push = 0; st.sw = 1e-3; st.sd = s.x > .05 ? -1 : 1; st.a0 = st.az; }
+        if (!st.sw && !au && s.y < -.22) st.push += -s.y * dt * 1.4; else if (!st.sw) st.push = max(0, st.push - dt); if (st.push > 1) { st.push = 0; st.sw = 1e-3; st.sd = s.x > .05 ? -1 : 1; st.a0 = st.az; }
         if (st.sw) { const p0 = smooth(0, 1, st.sw); st.sw += dt / 3.1 * calm; const p1 = smooth(0, 1, min(1, st.sw)); st.az += st.sd * PI * (p1 - p0); st.g = min(1, st.g + dt * .016); if (st.sw >= 1) st.sw = 0; }
-        if (au) { const home = Math.round(st.az / TAU) * TAU; if (!st.sw) st.az += (home + .26 * sin(t * .13) - st.az) * (1 - exp(-dt * .5)); } else st.az -= s.x * dt * .62 * calm;
+        if (au) { const home = Math.round(st.az / TAU) * TAU; if (!st.sw) st.az += (home + .26 * calm * sin(t * .13) - st.az) * (1 - exp(-dt * .5)); } else st.az -= Math.sign(s.x) * max(0, abs(s.x) - .12) * dt * .7 * calm;
         st.rise += ((au ? 0 : max(0, s.y)) - st.rise) * (1 - exp(-dt * 1.5));
         const quiet = !au && !s.held && abs(s.x) < .06 && abs(s.y) < .06; st.still = quiet ? st.still + dt : max(0, st.still - dt * 2); const g0 = st.g, w = (a, b) => smooth(a, a + .03, g0) * (1 - smooth(b - .03, b, g0));
         const tg = max(s.held ? 1 : 0, au ? .36 * w(.15, .25) + .40 * w(.49, .585) + .14 * w(.88, .96) : .30 * smooth(1.5, 4, st.still) * (1 - smooth(9, 11, st.still)), st.sw ? .20 * sin(PI * min(1, st.sw)) : 0); st.hold += (tg - st.hold) * (1 - exp(-dt * (tg > st.hold ? 1.1 : 2)));
@@ -339,7 +345,7 @@ export function make(C, R, G) {
       st.open = st.force ?? st.hold; U.uBeat.value = st.open;
       // ---- how big it's got
       const g = st.g, dw = st.daw;
-      T.x = exp(key(g, [[0, 0], [.10, .10], [.34, 2.0], [.55, 3.6], [.75, 4.5], [1, 4.55]])); T.y = exp(key(g, [[0, 0], [.10, .06], [.34, 1.0], [.55, 1.6], [1, 1.8]])); T.z = key(g, [[0, 0], [.32, 0], [.58, 1], [1, 1]]); T.w = st.wet ?? key(g, [[0, 0], [.42, 0], [.50, 1], [.60, 1], [.655, 0]]); rain.visible = T.w > .01;
+      T.x = exp(key(g, [[0, bs_], [.10, bs_ + .10], [.34, 2.0], [.55, 3.6], [.75, 4.5], [1, 4.55]])); T.y = exp(key(g, [[0, 0], [.10, .06], [.34, 1.0], [.55, 1.6], [1, 1.8]])); T.z = key(g, [[0, 0], [.32, 0], [.58, 1], [1, 1]]); T.w = st.wet ?? key(g, [[0, 0], [.42, 0], [.50, 1], [.60, 1], [.655, 0]]); rain.visible = T.w > .01;
       S.set(key(g, [[0, 0], [.78, 0], [.90, 1]]) * (1 - dw), key(g, [[0, 0], [.34, 0], [.46, 1], [.60, 1], [.70, .22], [.85, 0]]), key(g, [[0, 0], [.58, .15], [.70, 1], [.80, .7], [.88, 0]]) * (1 - dw), dw);
       let i = 1; while (i < PAL.length - 1 && g > PAL[i][0]) i++; const k = smooth(PAL[i - 1][0], PAL[i][0], g); for (let j = 0; j < 5; j++) u.uPal.value[j].copy(PAL[i - 1][1][j]).lerp(PAL[i][1][j], k).lerp(dawnPal[j], dw);
       dress(T, 0); fly(dt, g, t); hound(dt, t, s);
