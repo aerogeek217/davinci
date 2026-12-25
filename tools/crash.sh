@@ -1,3 +1,3 @@
 #!/bin/bash
 # tools/crash.sh city nave ...
-cd "$(dirname "$0")/.."; for r in "$@"; do Q="test&noworker&px=.2&room=$r&t=.1&low" ROOM=$r timeout 200 node tools/live.mjs ./tools/crash.mjs 200x140 & done; wait
+cd "$(dirname "$0")/.."; for r in "$@"; do Q="test&noworker&px=.2&room=$r&t=.1&low&door=0" ROOM=$r timeout 200 node tools/live.mjs ./tools/crash.mjs 200x140 & done; wait
