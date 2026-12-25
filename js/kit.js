@@ -47,7 +47,7 @@ Build.prototype.baluster = function (M, h, r, kind = 18, seg = 10) { return this
 Build.prototype.niche = function (M, w, h, d, kind = 38, q = 1) {
   const R = w / 2, T = (x, y, z) => V(x, y, z).applyMatrix4(M); const nb = Math.round(22 * q);
   this.as(kind).sheet((u, v) => { const a = PI - u * PI; return T(Math.cos(a) * R, v * (h - R), -Math.sin(a) * d); }, nb, 8);
-  this.as(18).sheet((u, v) => { const a = PI - u * PI, e = v * PI / 2, k = 11, fl = 1 - .13 * Math.pow(Math.abs(Math.cos(u * PI * k)), .7) * Math.pow(1 - v, .5) * Math.min(1, v * 9 + .1); return T(Math.cos(a) * R * Math.cos(e) * fl, h - R + Math.sin(e) * R * fl, -Math.sin(a) * d * Math.cos(e) * fl); }, Math.round(88 * q), 12);
+  this.as(18).sheet((u, v) => { const a = PI - u * PI, e = v * PI / 2, k = 11, fl = 1 - .13 * Math.pow(Math.abs(Math.cos(u * PI * k)), .7) * Math.pow(1 - v, .5) * Math.min(1, v * 9 + .1) * Math.min(1, Math.sin(a) * 5); return T(Math.cos(a) * R * Math.cos(e) * fl, h - R + Math.sin(e) * R * fl, -Math.sin(a) * d * Math.cos(e) * fl); }, Math.round(88 * q), 12);
   const P = [], O = [], X = T(1, 0, 0).sub(T(0, 0, 0)).normalize(), Y = T(0, 1, 0).sub(T(0, 0, 0)).normalize(), Z = T(0, 0, 1).sub(T(0, 0, 0)).normalize();
   for (let i = 0; i <= 4; i++) { P.push(T(-R, (h - R) * i / 4, 0)); O.push(X.clone().negate()); } for (let i = 1; i < 20; i++) { const a = PI - i / 20 * PI; P.push(T(Math.cos(a) * R, h - R + Math.sin(a) * R, 0)); O.push(X.clone().multiplyScalar(Math.cos(a)).addScaledVector(Y, Math.sin(a))); } for (let i = 4; i >= 0; i--) { P.push(T(R, (h - R) * i / 4, 0)); O.push(X.clone()); }
   this.sweep(P, ARCHI.map(p => [p[1] * w * .20, p[0] * w * .5]), (p, i) => O[i], 18, { up: Z });
