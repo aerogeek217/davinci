@@ -249,6 +249,7 @@ const NOTES = ["By the ancients man has been called the world in miniature; and 
 function notes() { const W = 2048, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.fillStyle = '#fff'; x.translate(W, 0); x.scale(-1, 1); const px = 27, put = (t, X, Y, w) => { x.font = `${px}px Meddon, cursive`; let l = ''; for (const q of t.split(' ')) { if (x.measureText(l + ' ' + q).width > w) { x.fillText(l, X + 5 * Math.sin(Y), Y); Y += px * 1.75; l = q; } else l += (l ? ' ' : '') + q; } x.fillText(l, X, Y); };
   put(NOTES[0], 60, 250, 400); put(NOTES[1], W - 440, 130, 390); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; return t; }
 
+let been = 0; // rooms are thrown away when you leave, so the count is kept out here
 export function make(C, R, G) {
   const { U, u, hero } = C, M = new THREE.Matrix4(), D = V(), E = new THREE.Euler(), Qt = new THREE.Quaternion(), S = V(), X = V(), Y = V();
   // the course, kept as a little picture the shaders can read
@@ -296,12 +297,12 @@ export function make(C, R, G) {
   const ride = t => { let i = 1; while (i < KEY.length - 2 && KEY[i + 1].t < t) i++; const a = KEY[i - 1], b = KEY[i], c = KEY[i + 1], d = KEY[Math.min(KEY.length - 1, i + 2)], f = clamp((t - b.t) / (c.t - b.t)); for (const [o, k] of [[cp, 'p'], [cl, 'l']]) for (const x of ['x', 'y', 'z']) o[x] = h_(a, b, c, d, f, q => q[k][x]); return h_(a, b, c, d, f, q => q.f); };
   let asp = 0;
   return { own: true, show: 200, press: 'beat',
-    enter() { at_ = 0; vel = 0; beatT = 0; tau = 0; asp = 0; out = 0; told = 0; surge = 0; ly = 0; was = false; np = 0; pulses.fill(-999); way[0] = 1; way[1] = -1; way[2] = 1; lay(); camX = at(0); lean = 0; for (const c of cell) c.d = c.d0; },
+    enter() { this.visits_ = ++been; at_ = 0; vel = 0; beatT = 0; tau = 0; asp = 0; out = 0; told = 0; surge = 0; ly = 0; was = false; np = 0; pulses.fill(-999); way[0] = 1; way[1] = -1; way[2] = 1; lay(); camX = at(0); lean = 0; for (const c of cell) c.d = c.d0; },
     step(dt, h, t, s) {
       const a_ = C.cam.aspect; if (Math.abs(a_ - asp) > .01) { asp = a_; chart(a_); } tree.position.set(kx.x, 0, -ROOT); foot.value.set(kx.x, -ROOT); under.position.copy(tree.position);
       beatT += dt * (s.held && s.auto < .5 ? 1.7 : .85); if (s.tap || (s.held && !was)) beatT = 1; was = s.held; if (beatT >= 1) { beatT -= 1; pulses[np++ % 4] = tau > 0 ? ROOT - 30 : at_ - 8; C.sound.thump?.(); surge = 1; }
       surge *= Math.exp(-dt * 3); U.uBeat.value = surge; vel = 13.2 + 11 * surge * (C.calm ? .35 : 1); if (at_ < PLAIN) at_ += vel * dt; else tau += dt * vel / 12.2; for (let i = 0; i < 4; i++) pulses[i] += dt * 80; { const b0 = Math.cos(bp); bp += dt * .8; br = Math.sin(bp) + (tau > 36 && s.held && s.auto < .5 ? .35 : 0); const b1 = Math.cos(bp), so = C.sound; if (b0 * b1 < 0 && so.on && so.c) so.hiss(so.c.currentTime, 2.8, .03 + .05 * sst(30, 45, tau), b1 > 0 ? 420 : 760, 'bandpass', .7, 1.2, b1 > 0 ? 900 : 260); } U.uRoomT.value.fromArray(pulses);
-      FORKS.forEach((f, k) => { if (at_ > f - 60 && at_ < f - 2 && Math.abs(s.x) > .15 && Math.sign(s.x) !== way[k]) { way[k] = Math.sign(s.x); lay(); chart(asp); } });
+      FORKS.forEach((f, k) => { if (s.auto < .5 && at_ > f - 60 && at_ < f - 2 && Math.abs(s.x) > .15 && Math.sign(s.x) !== way[k]) { way[k] = Math.sign(s.x); lay(); chart(asp); } });
       lean += (s.x - lean) * (1 - Math.exp(-dt * 2)); ly += (s.y - ly) * (1 - Math.exp(-dt * 2));
       // blood, then leaves, then whatever it is that you breathe
       const sink = sst(36.5, 42.5, tau), home = -ROOT; for (let i = 0; i < NC; i++) { const c = cell[i], w = tau > 0 ? sst(7 + 7 * rnd(i + 21), 13 + 7 * rnd(i + 21), tau) : 0; let x, y, z, k = c.s, tx = c.r, tz = 0;
