@@ -420,6 +420,7 @@ export function geo(art, Q) {
 const YEARS = [[0, 1], [12, 7.4e8], [22, 2.2e9], [27, 2.36e9], [32, 2.461e9], [42, 2.62e9], [48, 2.77e9], [56, 2.934e9], [59.5, 2.9971e9], [62, 2.99979e9], [64, 2.9999948e9], [66, 3.0000001e9], [67.6, 3.0000004e9], [69, 3.0000210e9], [71, 3.0009e9], [74, 3.09e9], [82, 3.62e9], [92, 3.97e9], [98, 4e9], [999, 4e9]];
 const yearAt = T => { let i = 0; while (YEARS[i + 1][0] < T) i++; const [a, x] = YEARS[i], [b, y] = YEARS[i + 1]; return x + (y - x) * (T - a) / (b - a); };
 const spent = new Set(); // you can't have the same second twice
+let been = 0; // the room may be thrown away between visits, so it counts them out here
 
 export async function make(C, R, G) {
   const { U, u, I } = C, rr = I.r, low = C.Q.low, D = V(), D2 = V();
@@ -540,7 +541,7 @@ export async function make(C, R, G) {
   const slowCam = (T, F, p, l) => { const a = ss(74, 82.5, T), b = ss(82.5, 86, T), c = ss(89, 92, T) , port = C.cam.aspect < 1 ? 1 : 0; const f = ss(-.2, 4.2, F); p.set(-2 * f, 54 - 4 * a + 14 * b + 5 * f, 6 * b - (port ? 26 : 45) * f); l.set(4 * a - 4 * f, 40 + 34 * a + 6 * f, -200 + 30 * a); };
   R_ = {
     own: true, press: 'hold', show: 9999, rate: .25, T: () => T, secs, kid, pose, POSE, eye: null,
-    enter() { T = 0; F = 0; K = Kv = 0; acc = 0; hold = 0; want = 0; autoAt = 0; sec = null; shown = []; taking = -1; told = 0; this.gone = 0; rn = 0; rnd3.fill(0); down.fill(1); for (const r of rip) r.set(0, 0, 99, 0); for (const k in secs) { secs[k].m.visible = false; secs[k].m.scale.setScalar(1); secs[k].k[6] = 0; } for (const g of glass) g.visible = false; I.fs(first, S); acting(0, 0, false); for (let i = 0; i < 90; i++) { env(-3 + i / 30); run(1 / 30); } env(0); show(); u.uSky.value.set(.5, 1, 0); u.uQuiet.value = 1; u.uPig.value = .95; paint(0); },
+    enter() { this.visits_ = Math.max(this.visits_ || 0, ++been); T = 0; F = 0; K = Kv = 0; acc = 0; hold = 0; want = 0; autoAt = 0; sec = null; shown = []; taking = -1; told = 0; this.gone = 0; rn = 0; rnd3.fill(0); down.fill(1); for (const r of rip) r.set(0, 0, 99, 0); for (const k in secs) { secs[k].m.visible = false; secs[k].m.scale.setScalar(1); secs[k].k[6] = 0; } for (const g of glass) g.visible = false; I.fs(first, S); acting(0, 0, false); for (let i = 0; i < 90; i++) { env(-3 + i / 30); run(1 / 30); } env(0); show(); u.uSky.value.set(.5, 1, 0); u.uQuiet.value = 1; u.uPig.value = .95; paint(0); },
     jump(t, s = 5, f = 0) { const h = low ? 1 / 40 : 1 / 60; for (let i = 0; i < s / h; i++) { T = t - s + i * h; env(T); run(h); } T = t; F = f; acting(T, F, false); env(T); show(); }, keep(...k) { shown = k.map(n => secs[n]); }, only(k, t = 1, T_) { const o = secs[k]; T = T_ ?? (o.s.when[0] + Math.min(5, (o.s.when[1] - o.s.when[0]) / 2)); this.jump(T, 3); start(o); K = 1; hold = 99; tau = t; force = 1; },
     step(dt, hero, t, st) {
       autoK = st.auto; if (st.held && F === 0) { if (!want) want = 1; hold = Math.max(hold, .05); } if (st.auto > .8 && F === 0) while (autoAt < AUTO.length && T >= AUTO[autoAt]) { if (T - AUTO[autoAt] < 1.5 && hold <= 0) hold = 5.4; autoAt++; } if (st.held && K < .02 && !sec) hold = 2.2; hold -= dt; const on = (st.held || hold > 0 || force) && F === 0;
