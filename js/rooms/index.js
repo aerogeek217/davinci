@@ -7,7 +7,8 @@ import * as stair from './stair.js';
 import * as orrery from './orrery.js';
 import * as flock from './flock.js';
 import * as word from './word.js';
+import * as teacup from './teacup.js';
 import { SURF, SURF_DISCARD } from '../surfaces.js';
-export const rooms = { page, city, nave, hall, sea, stair, orrery, flock, word };
+export const rooms = { page, city, nave, hall, sea, stair, orrery, flock, word, teacup };
 // a world can bring its own materials with it
 for (const k in rooms) { Object.assign(SURF, rooms[k].surf); Object.assign(SURF_DISCARD, rooms[k].cut); }
