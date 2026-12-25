@@ -3,6 +3,7 @@
 import * as THREE from '../lib/three.module.js';
 import { Build, V, rnd, curve } from '../build.js';
 import { house, at, mat, flameProfile } from '../kit.js';
+import { Wicks } from '../touch.js';
 import { SPIN } from '../contraptions.js';
 export const info = { lights: 8 };
 const E = (x, y, z) => new THREE.Euler(x, y, z), TAU = Math.PI * 2;
@@ -50,6 +51,7 @@ export function geo(art, Q) {
   return G;
 }
 export function make(C, R, G) {
+  const wicks = new Wicks(C); let toll = 0;
   const { U, u, hero } = C, M = new THREE.Matrix4(), D = V(), qn = new THREE.Quaternion(); let melt = .42, clock = 0, dir = 1, run = 0;
   const wax = `float m_=uRoomT.x*k.w;float h_=max(0.,p.y-k.z);if(k.w>0.){p.y-=h_*m_;p.xz+=n.xz*m_*3.2*exp(-h_*.10)*(.7+.5*sin(p.x*2.+p.z*1.3));p.x+=sin(h_*.09+k.z)*m_*h_*.03;}`;
   const tw = R.add(G.towers, { kinds: [5, 7, 14, 18, 23, 34], vobj: wax, keyGain: .16, noShadow: 1 }, 1); R.add(G.skyline, { kinds: [0], vobj: SPIN + `p.y*=mix(.20,1.06,uRoomT.x);` }, 2); R.add(G.ground, { kinds: [19], id: 21 }, 0); R.add(G.wall, { kinds: [9, 23], keyGain: .12, noShadow: 1 }, 1);
@@ -59,14 +61,15 @@ export function make(C, R, G) {
   const key = V(-110, 58, 220), at_ = V(), near = tips.map((_, i) => i); const lit = Array.from({ length: 6 }, () => ({ p: V(), i: -1, a: 0 }));
   return {
     reach: 130, ghost: 'wright', g: 7, cruise: 15, shadeAt: (h, o) => o.set(h.p.x + h.f.x * 90, h.p.y + 34 + h.f.y * 40, h.f.z < .2 ? -236 : h.p.z + h.f.z * 200), shadeD: 46, level: 1, cages: [V(18, 58, -34), V(-62, 66, -44), V(-4, 72, -30)], cam: { d: 16, h: 5, ahead: 12, fov: 52 }, autoFlap: () => Math.sin(run * .35) > 0,
-    enter() { hero.place(V(26, 52, 96), V(-6, 46, -40)); melt = .42; U.uSpot.value.set(0, 0, -1, .90); U.uSoft.value = .16; U.uAmb.value = .085; U.uAmbC.value.set(1, .8, .6); u.uFogC.value.set(.10, .055, .03); u.uFog.value = .0009; u.uSky.value.set(.12, 1, .03); },
+    touch: () => [...tips.map((f, i) => ({ p: V(f.x, (f.top || f.y + f.h) + f.s * 1.4, f.z), r: f.s * 1.7, f() { wicks.touch(i, V(f.x, f.top, f.z), f.s * 1.1); if (wicks.n === tips.length) C.voice.once('dark', 'Not a light left in Florence.'); } })), { p: V(DOME[0], gy(...DOME) + 25, DOME[1]), r: 17, last: 1, f(h) { C.sound.toll([62, 57, 65, 50][toll++ % 4]); C.touch.puff(h.p, h, 10); } }],
+    enter() { wicks.clear(); hero.place(V(26, 52, 96), V(-6, 46, -40)); melt = .42; U.uSpot.value.set(0, 0, -1, .90); U.uSoft.value = .16; U.uAmb.value = .085; U.uAmbC.value.set(1, .8, .6); u.uFogC.value.set(.10, .055, .03); u.uFog.value = .0009; u.uSky.value.set(.12, 1, .03); },
     up: (p, o) => o.set(0, 1, 0), surface(p) { const wl = p.z < -125 ? 116 - Math.hypot(p.z + 125, p.y - 117) : 99; return Math.min(p.y - gy(p.x, p.z), wl); },
     path(w) { const a = w * .13 + .4; return D.set(Math.sin(a) * 74, 52 + 14 * Math.sin(a * 2.7), -34 + Math.cos(a) * 70); },
     step(dt, h, t) {
       run += dt; const want = h.flap > .35 ? 1 : -1; dir += (want - dir) * (1 - Math.exp(-dt * 2)); const v = dir > 0 ? dir * .115 : dir * .060; melt = Math.max(0, Math.min(1, melt + v * dt)); clock += dir * dt * 1.5; R.rate = 1; U.uRoomT.value.set(melt, clock, dir, 0); this.backward = dir < 0;
-      tips.forEach((f, i) => { const y = f.y + f.h * (1 - melt * f.r); f.top = y; const dx = f.x - h.p.x, dy = y + 4 - h.p.y, dz = f.z - h.p.z, d = Math.hypot(dx, dy, dz), push = Math.min(1.1, 15 / (d + 4)) * (d < 30 ? 1 : 0) * (.4 + h.flap); const gust = .06 * Math.sin(run * 5 + i) + .04 * Math.sin(run * 11 + i * 2); qn.setFromEuler(E(gust + push * dz / (d + 1), 0, gust * .7 - push * dx / (d + 1))); const s = f.s * (1 + .06 * Math.sin(run * 13 + i * 3)), sy = s * (1.05 + .13 * Math.sin(run * 9 + i) + .1 * dir); M.compose(V(f.x, y - .1 * f.s, f.z), qn, V(s, sy, s)); fl.setMatrixAt(i, M); const hz = Math.hypot(dx, dz); if (hz < 13 && h.p.y > y && h.p.y < y + 46) h.w.y += dt * 34 * (1 - hz / 13); }); fl.instanceMatrix.needsUpdate = true;
+      tips.forEach((f, i) => { const y = f.y + f.h * (1 - melt * f.r); f.top = y; const dx = f.x - h.p.x, dy = y + 4 - h.p.y, dz = f.z - h.p.z, d = Math.hypot(dx, dy, dz), push = Math.min(1.1, 15 / (d + 4)) * (d < 30 ? 1 : 0) * (.4 + h.flap); const gust = .06 * Math.sin(run * 5 + i) + .04 * Math.sin(run * 11 + i * 2); qn.setFromEuler(E(gust + push * dz / (d + 1), 0, gust * .7 - push * dx / (d + 1))); const s = f.s * (1 + .06 * Math.sin(run * 13 + i * 3)), sy = s * (1.05 + .13 * Math.sin(run * 9 + i) + .1 * dir); const on = Math.max(.001, wicks.k(i)); M.compose(V(f.x, y - .1 * f.s, f.z), qn, V(s * on, sy * on, s * on)); fl.setMatrixAt(i, M); const hz = Math.hypot(dx, dz); if (hz < 13 && h.p.y > y && h.p.y < y + 46) h.w.y += dt * 34 * on * (1 - hz / 13); }); wicks.step(dt); fl.instanceMatrix.needsUpdate = true;
       // the six flames nearest you do the lighting
-      near.sort((a, b) => Math.hypot(tips[a].x - h.p.x - h.f.x * 30, tips[a].z - h.p.z - h.f.z * 30) - Math.hypot(tips[b].x - h.p.x - h.f.x * 30, tips[b].z - h.p.z - h.f.z * 30)); const top = near.slice(0, 6); for (const l of lit) if (!top.includes(l.i)) { l.a -= dt * 2.5; if (l.a <= 0) { l.i = top.find(i => !lit.some(o => o.i === i)) ?? l.i; l.a = 0; } } else l.a = Math.min(1, l.a + dt * 2.5); lit.forEach((l, k) => { const f = tips[Math.max(0, l.i)]; R.light(k + 2, l.p.set(f.x, (f.top || 0) + f.s * 1.4, f.z), [1, .66, .32], 2.6 * l.a * (1 + .08 * Math.sin(run * 12 + k * 4)), 14 + f.s); });
+      near.sort((a, b) => Math.hypot(tips[a].x - h.p.x - h.f.x * 30, tips[a].z - h.p.z - h.f.z * 30) - Math.hypot(tips[b].x - h.p.x - h.f.x * 30, tips[b].z - h.p.z - h.f.z * 30)); const top = near.slice(0, 6); for (const l of lit) if (!top.includes(l.i)) { l.a -= dt * 2.5; if (l.a <= 0) { l.i = top.find(i => !lit.some(o => o.i === i)) ?? l.i; l.a = 0; } } else l.a = Math.min(1, l.a + dt * 2.5); lit.forEach((l, k) => { const f = tips[Math.max(0, l.i)], on = wicks.k(l.i); R.light(k + 2, l.p.set(f.x, (f.top || 0) + f.s * 1.4, f.z), [1, .66, .32], 2.6 * on * l.a * (1 + .08 * Math.sin(run * 12 + k * 4)), 14 + f.s); });
       const kx = Math.max(-150, Math.min(150, h.p.x - h.f.x * 40 - 60)); key.x += (kx - key.x) * (1 - Math.exp(-dt * .8)); key.z = 215; at_.set(h.p.x * .6 + (h.f.z < 0 ? h.f.x * 60 : 0), 52, -190); D.copy(at_).sub(key).normalize(); U.uSpot.value.set(D.x, D.y, D.z, .905); R.light(0, key, [1, .84, .60], 3.5, 330, 0); R.light(1, D.copy(h.p).addScaledVector(h.f, -14).add(V(4, 13, 4)), [1, .84, .62], 2.4, 15, 0);
       const f = 26; if (h.p.y > 118) h.w.y -= dt * (h.p.y - 118) * 5; if (Math.abs(h.p.x) > 140) h.w.x -= Math.sign(h.p.x) * dt * (Math.abs(h.p.x) - 140) * 4; if (h.p.z > 120) h.w.z -= dt * (h.p.z - 120) * 5; },
     shadow: () => ({ at: at_, fov: 52, near: 12, far: 700 }),

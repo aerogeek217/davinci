@@ -65,7 +65,7 @@ vec4 pane(vec3 hit){float bz=uNave.y;float b=floor(hit.z/bz);float z=hit.z-(b+.5
   if(hit.y>spr){float R=w*2.05;vec2 c=vec2(abs(z)+(R-w),hit.y-spr);inside*=step(length(c),R);}
   if(inside<.5) return vec4(0.);
   float k=mod(b*3.+side*5.,8.);vec2 uv=vec2((k+.5+z/w*.485*(side<.5?-1.:1.))/8.,yy);return vec4(textureLod(uGlass,uv,0.).rgb,1.);}
-vec4 sunThrough(vec3 p){vec3 s=uSun;float t=(-uNave.x-p.x)/s.x;if(t<0.)return vec4(0.);return pane(p+s*t);}
+vec4 sunThrough(vec3 p){vec3 s=uSun;float t=(sign(s.x)*uNave.x-p.x)/s.x;if(t<0.)return vec4(0.);return pane(p+s*t);}
 `;
 
 const VERT = o => /* glsl */`
@@ -225,7 +225,7 @@ void main(){float z=texture(tA,vUv).z;vec2 U0=vUv;${RAY}vec3 s_=vec3(0.);float t
 
 // The drawing pass.
 const DRAW_F = o => /* glsl */`layout(location=0) out vec4 o; in vec2 vUv;
-uniform highp sampler2D tA; uniform sampler2D tB,tC,tPaper,tL; uniform vec2 uRes; uniform float uPx,uBoil,uSeed,uAsp,uFog,uWob,uErase,uEdgeFade,uNight,uTime,uPig,uBold,uSkyH,uQuiet,uHat,uAge;uniform vec4 uSkyC,uHs; uniform float uHb,uDoorK; uniform vec4 uDoor; uniform sampler2D uGlimpse; uniform vec3 uPal[5]; uniform vec3 uFogC,uSky;
+uniform highp sampler2D tA; uniform sampler2D tB,tC,tPaper,tL; uniform vec2 uRes; uniform float uPx,uBoil,uSeed,uAsp,uFog,uWob,uErase,uEdgeFade,uNight,uTime,uPig,uBold,uSkyH,uQuiet,uHat,uAge;uniform vec4 uSkyC,uHs; uniform float uHb,uDoorK; uniform vec4 uDoor; uniform sampler2D uGlimpse; uniform vec4 uPoke[4],uPokeR,uPokeB; uniform float uPokeN,uPokeP; uniform mat4 uIPV; uniform vec3 uFw; uniform vec3 uPal[5]; uniform vec3 uFogC,uSky;
 ${o.hole ? 'uniform float uHoleR,uHoleZ,uLeaf; uniform vec2 uHoleS;' : ''}
 ${NOISE}${LINE}
 vec4 A(vec2 uv){return texture(tA,uv);}
@@ -269,9 +269,13 @@ void main(){
   // leave a little bare paper round the machine, the way an engraver would, so the eye never loses it
   if(uHs.w>0.&&A(uv0).w<1.5&&(z<=0.||z>uHs.w-uHb)){vec2 hd=(vUv-uHs.xy)*vec2(uAsp,1.);float hr=length(hd)/uHs.z;if(hr<2.2){vec2 ps=uPx/uRes;float far_=0.,nr=0.;for(int i=0;i<8;i++){float a=float(i)*.7854+.3;vec2 q=vec2(cos(a),sin(a));far_=max(far_,step(1.5,texture(tA,uv0+q*ps*(7.+2.5*pr)).w));far_=max(far_,step(1.5,texture(tA,uv0+q*ps*4.6).w));nr=max(nr,step(1.5,texture(tA,uv0+q*ps*2.3).w));}
     float ease_=smoothstep(2.1,.7,hr);float dk=smoothstep(.16,.05,dot(col,lumw));ln*=1.-max(far_*.9,ease_*.42)*(1.-nr);hatch*=1.-max(far_,ease_*.62)*(1.-nr);chalk*=1.-max(far_,ease_*.5)*(1.-nr);col=mix(col,uPal[3]*mix(vec3(1.),pg,.25)*1.04,max(far_*mix(.78,.16,dk),ease_*.16*(1.-dk)));}}
+  // where somebody has put a finger: rings, and a spot of ink
+  float wet=0.;if(uPokeN>.5){vec2 U0=uv0;${RAY}bool none=z<=0.;float hero_=A(uv0).w;for(int i=0;i<4;i++){float R=abs(uPokeR[i]),a=uPoke[i].w;vec3 c0=uPoke[i].xyz;float far_=none?distance(c0,ro):z/zf;vec3 rel=ro+rd*far_-c0;float d=length(rel),foot=far_*uPokeP*uPx;float fd=clamp(fwidth(d),foot*.5,foot*4.);if(R<=0.||none!=(uPokeR[i]<0.)||d>R*1.25||hero_>1.5)continue;
+    float dw=d+(vn(px*.017+float(i)*9.)-.5)*R*.09,e=1.-exp(-a*1.9);for(int k=0;k<3;k++){float f=float(k),r=R*(e*1.12-.15*f-.02);if(r<=0.)continue;float w=uPx*(1.25-.3*f)*(.55+.9*vn(px*.05+f*7.));ln=max(ln,smoothstep(w+.9,w-.1,abs(dw-r)/fd)*(1.-smoothstep(.45,.98,r/R))*step(.22+.10*f,vn(px*.045+f*3.+float(i)))*(1.-.25*f));}
+    if(uPokeB[i]>0.){float s=R*.135*(1.-exp(-a*8.));vec3 g=rel/max(s,1e-3);float q=.42+.85*vn3(g*1.3+float(i)*5.+3.)+.40*vn3(g*3.6+9.);wet=max(wet,smoothstep(1.05,.97,length(g)/max(q*uPokeB[i],.02)));}}}
   // pen, then lead white
   float lum=dot(col,lumw);float bite=.86+.26*pp.r;float dark=smoothstep(.115,.055,lum);vec3 inkc=uPal[0]*(.85+.3*pp.r);
-  col=mix(col,inkc,clamp(hatch*bite*(1.-dark)*.86,0.,1.));col=mix(col,inkc,clamp(ln*bite*(1.-dark),0.,1.));col=mix(col,mix(uPal[2],uPal[3],uNight)*mix(vec3(1.),pg,.4),clamp(ln*bite*mix(.62,.95,uNight)*dark,0.,1.));
+  col=mix(col,inkc,clamp(hatch*bite*(1.-dark)*.86,0.,1.));col=mix(col,inkc,clamp(ln*bite*(1.-dark),0.,1.));col=mix(col,mix(uPal[2],uPal[3],uNight)*mix(vec3(1.),pg,.4),clamp(ln*bite*mix(.62,.95,uNight)*dark,0.,1.));if(wet>0.)col=mix(col,inkc*(.8+.5*pp.r),wet*.95);
   col=mix(col,uPal[4]*mix(vec3(1.),pg,.2),clamp(chalk*(.70+.6*pp.r)*.95*(1.-dark*(1.-uNight)),0.,1.));
   // your shadow, standing up: ink at the edge, and the next room inside it
   if(uDoor.w>0.){vec2 ps=uPx/uRes;vec2 g=(vUv-uDoor.xy)*vec2(uAsp,1.)/uDoor.z;if(length(g)<1.25||uDoor.z>.9){vec4 a0=A(u1);float me=step(3.5,a0.w),a=1.,b=0.,c_=0.,dz=9999.;float w1=2.4+1.6*vn(px*.05+uTime*.7),w2=6.5+4.*vn(px*.022-uTime*.9),w3=w2+2.2;
@@ -332,7 +336,7 @@ export class Ink {
       tA: { value: this.g.textures[0] }, tB: { value: this.g.textures[1] }, tC: { value: this.g.textures[2] }, tPaper: { value: this.paper.texture }, tL: { value: this.air.texture }, tD: { value: this.d.texture },
       uRes: { value: v2(4, 4) }, uSeed: { value: 0 }, uIPV: { value: new THREE.Matrix4() }, uPV: { value: new THREE.Matrix4() }, uFw: { value: v3() }, uShaft: { value: 0 }, uFog: { value: 0 }, uFogC: { value: v3(.1, .07, .05) }, uSky: { value: v3(.0, 1, 0) },
       uWob: { value: 1.6 }, uPig: { value: .5 }, uBold: { value: 2.1 }, uSkyH: { value: 0 }, uQuiet: { value: .45 }, uHat: { value: 1 }, uAge: { value: 1 }, uSkyC: { value: new THREE.Vector4(0, 0, 0, 0) }, uPal: { value: Array.from({ length: 5 }, () => v3()) }, uAsp: { value: 1 }, uEdgeFade: { value: 1 }, uErase: { value: 0 }, uNight: { value: 0 }, uHoleR: { value: .1 }, uHoleZ: { value: 120 }, uHoleS: { value: v2(.5, .5) }, uLeaf: { value: .8 },
-      uHs: { value: v4(0, 0, 1, 0) }, uHb: { value: 9 }, uDoor: { value: v4(0, 0, 1, 0) }, uDoorK: { value: 0 }, uGlimpse: { value: null }, uFlip: { value: 0 }, uFold: { value: 0 }, uSwirl: { value: 0 }, uBlot: { value: v4() }, uBlotS: { value: v3() },
+      uHs: { value: v4(0, 0, 1, 0) }, uHb: { value: 9 }, uDoor: { value: v4(0, 0, 1, 0) }, uPoke: { value: [v4(), v4(), v4(), v4()] }, uPokeR: { value: v4() }, uPokeB: { value: v4() }, uPokeN: { value: 0 }, uPokeP: { value: .001 }, uDoorK: { value: 0 }, uGlimpse: { value: null }, uFlip: { value: 0 }, uFold: { value: 0 }, uSwirl: { value: 0 }, uBlot: { value: v4() }, uBlotS: { value: v3() },
     });
     this.fin = this.pass(FINAL_F, this.u); this.variants = {}; this.shCam = new THREE.PerspectiveCamera(70, 1, 2, 1500); this.shCam.layers.set(0); this.shCam.layers.enable(2);
   }
@@ -340,6 +344,8 @@ export class Ink {
   passes(room) { const key = `${room.warp}|${room.sun}|${room.lights}|${!!room.hole}|${room.draw?.name || ''}|${room.lens?.id}`, ln = room.lens, hand = room.draw ? room.draw(NOISE + LINE) : DRAW_F({ hole: room.hole }); // a room can bring its own drawing hand: info.draw, a function that returns the shader
     return this.variants[key] ||= { lens: ln && this.pass(ln.f, ln.u), draw: this.pass(ln ? ln.ink(hand) : hand, ln ? Object.assign({}, this.u, ln.u) : this.u),
       air: this.pass(AIR_F({ warp: room.warp, sun: room.sun, lights: Math.max(1, room.lights || 1) }), this.u, { STEPS: this.steps }) }; }
+  // what was last drawn at one spot on the page: how far off, and whether it's the machine or its open shadow
+  peek(x, y) { const k = this.pk ||= { t: new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), u: { value: v2() }, b: new Uint8Array(4) }; k.m ||= this.pass(`layout(location=0) out vec4 o; in vec2 vUv; uniform highp sampler2D tA; uniform vec2 uAt; void main(){vec4 a=texture(tA,uAt);float z=clamp(a.z/8000.,0.,.99999);vec3 e=fract(z*vec3(1.,255.,65025.));e-=e.yzz*vec3(1./255.,1./255.,0.);o=vec4(e,a.w>3.5?1.:a.w>1.5?.5:0.);}`, { tA: this.u.tA, uAt: k.u }); k.u.value.set(x, y); this.fs(k.m, k.t); this.r.readRenderTargetPixels(k.t, 0, 0, 1, 1, k.b); this.r.setRenderTarget(null); const b = k.b; return { z: (b[0] / 255 + b[1] / 65025 + b[2] / 16581375) * 8000, hero: b[3] > 60 && b[3] < 190, door: b[3] > 190 }; }
   fs(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.qs, this.cam2); }
   size(w, h, px) { w = Math.max(16, Math.round(w)); h = Math.max(16, Math.round(h)); this.g.setSize(w, h); this.d.setSize(w, h); this.air.setSize(w >> 1, h >> 1); this.u.uRes.value.set(w, h); U.uPx.value = px; this.u.uAsp.value = w / h; }
   // own: { from, at, r } — where the light that draws your shadow stands, and how big you are to it

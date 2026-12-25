@@ -51,7 +51,7 @@ float r=floor(vP.y/2.4);vec2 q=vec2((abs(n.x)>.6?vP.z:vP.x)/4.6+mod(r,2.)*.5,vP.
     ink=jt*.5*step(.32,vn(q*3.));alb=.86-.12*h21(floor(q)+vK.y)-.12*fbm(vP.xz*.1+vP.y*.13);hp=vP;float ch=vn(vP.zy*1.7+vP.x);ink=max(ink,smoothstep(.80,.86,ch)*.5);`,
   10: `vec2 q=vP.xz/uTile.x;vec2 c=floor(q),f=fract(q)-.5;float ck=mod(c.x+c.y,2.);float ve=abs(fbm(vP.xz*.11+h21(c)*9.)-.5);alb=mix(.95,uTile.y,ck);
     float ins=max(abs(f.x),abs(f.y));float dm=abs(f.x)+abs(f.y);if(ck<.5&&dm<.24)alb=.36;ink=line(abs(ins-.485),.008)*.8+line(ve,.012)*.5+line(abs(dm-.24),.008)*(1.-ck)*.7+line(abs(ins-.44),.004)*.5;spec=.55;hp=vP;`,
-  11: `vec4 g=pane(vP);if(g.a<.5)discard;float s=vP.x<0.?1.:.42;pig=g.rgb*1.05+.02;pa=1.;emis=(.10+1.5*pow(max(max(g.r,g.g),g.b),.9))*s*(.8+.35*uBeat);alb=.1;hs=0.;lineS=.4;`,
+  11: `vec4 g=pane(vP);if(g.a<.5)discard;float s=.42+.58*smoothstep(-.35,.35,sign(vP.x)*uSun.x);pig=g.rgb*1.05+.02;pa=1.;emis=(.10+1.5*pow(max(max(g.r,g.g),g.b),.9))*s*(.8+.35*uBeat);alb=.1;hs=0.;lineS=.4;`,
   12: `float f=1.-abs(dot(vn_,vec3(0,0,1)));float a=uv.y;emis=mix(3.2,.75,f*f);emis*=smoothstep(.0,.16,a)*.75+.25;pig=mix(vec3(1.,.93,.66),vec3(1.,.50,.13),smoothstep(.25,.95,f+a*.25));pa=.9;hs=0.;lineS=.35;ink=line(abs(fract((f*.9+a*.35)*4.)-.5),.03)*.35*step(.35,f);`,
   // one pane of the glass heart; uv.x is how far in from the lead
   13: `float h=vK.z;pig=h<.46?mix(vec3(.80,.04,.05),vec3(.95,.12,.08),h*2.):h<.62?vec3(.98,.36,.06):h<.74?vec3(1.,.74,.20):h<.88?vec3(.10,.22,.78):vec3(.56,.06,.40);pa=1.;float sd=vn(vO.xy*2.+vO.z*3.);emis=(.34+1.35*uBeat*(.4+.7*h31(vec3(idv,1.,2.)))+.3*sd)*(.72+.28*smoothstep(0.,.35,uv.x));hs=0.;alb=.12;spec=.7;ink=line(abs(uv.x-.16),.012)*.5;`,
