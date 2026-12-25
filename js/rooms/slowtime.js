@@ -98,12 +98,12 @@ export const surf = {
   // sea, the way a long exposure sees it
   171: `vec4 a=texture(uPage,uv);float d=uSkin[0]-a.x,q=sqrt(max(d,0.)),t=uSkin[1];float sh=smoothstep(5.2,.2,q);
     float cl=abs(fract(q*1.15+.25*vn(vP.xz*.06)-t*.22)-.5);ink=line(cl,.05)*sh*.75*uSkin[9];alb=mix(.50,.94,smoothstep(3.4,.4,q));pig=mix(vec3(uSkin[2],uSkin[3],uSkin[4]),vec3(.80,.95,.92),smoothstep(2.6,.2,q));pa=.95;hs=0.;
-    vec3 rd=normalize(vP-uCam);float gz=smoothstep(.0,.30,-rd.y);rd.y=-rd.y;vec3 rr=normalize(rd+vec3(0,.012,0));float hit=0.,hy=0.;
+    vec3 rd=normalize(vP-uCam);float gz=smoothstep(.0,.30,-rd.y);lineS=mix(smoothstep(.02,.07,-rd.y),1.,uSkin[9]);rd.y=-rd.y;vec3 rr=normalize(rd+vec3(0,.012,0));float hit=0.,hy=0.;
     #ifdef CROSS
     float s=5.;for(int i=0;i<15;i++){vec3 p=vP+rr*s;s*=1.34;if(length(p.xz)>1050.)break;float hh=texture(uPage,vec2(atan(p.x,-p.z)/2.1+.5,log(length(p.xz)/24.)/3.87)).x;if(hh>p.y+.5){hit=1.;hy=hh-p.y;break;}}
     #endif
     hit*=uSkin[9];float sw=vn(vec2(vP.x*.02,vP.z*.16+t*.2))*3.;float stripe=strokes(vP.z*1.+sw,vP.x*.4,.42,5.,3.);
-    alb*=mix(1.,.62,hit*(1.-.4*sh));ink=max(ink,uSkin[9]*stripe*(.30+.55*hit)*(1.-sh*.7)*smoothstep(1100.,300.,vZ));
+    alb*=mix(1.,.62,hit*(1.-.4*sh));alb=mix(.70,alb,uSkin[9]);ink=max(ink,uSkin[9]*stripe*(.30+.55*hit)*(1.-sh*.7)*smoothstep(1100.,300.,vZ));
     ${SKYF}
     vec3 rs=normalize(vec3(rr.x,max(rr.y,.015),rr.z));float ph=acos(dot(rs,P_)),bw=uSkin[6],bd=smoothstep(bw*2.0,bw*.3,abs(ph-uSkin[5]));float gw=vn(vec2(vP.x*.016+t*.1,vP.z*.42+t*.5))*.62+vn(vec2(vP.x*.05,vP.z*1.1-t*.4))*.38;gw=smoothstep(.22,.74,gw);float gl=smoothstep(.0,.05,bd*1.06-gw)*(1.-hit)*min(1.,uSkin[7]);float gc=smoothstep(.12,.30,bd*1.06-gw);alb=mix(alb,mix(.86,1.5,gc),gl);pig=mix(pig,mix(vec3(1.,.80,.50),vec3(1.,.93,.70),gc),gl);ink*=1.-gl;
     float ic=smoothstep(.45,.6,a.y+uSkin[8]+.2*(vn(vP.xz*.05)-.5));if(ic>.01){alb=mix(alb,1.05,ic);pig=mix(pig,vec3(.9,.97,1.),ic);emis*=1.-ic;float ck=abs(vn(vP.xz*.045)-.5);ink=mix(ink,max(line(ck,.008),line(abs(vn(vP.xz*.11+7.)-.5),.012)*.6),ic);}
