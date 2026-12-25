@@ -19,11 +19,13 @@ const g3 = a => `vec3(${a.map(x => x.toFixed(3)).join(',')})`, css = a => `rgb($
 // ---- leaves. Base, tip, bend, width
 function blade(a, b, bend, w, n) {
   const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L, o = [];
-  const prof = t => { const u = clamp((t - .07) / .93); return Math.max(t < .12 ? .06 : 0, Math.pow(u, .62) * Math.pow(1 - u, 1.05) / .487); };
+  const prof = t => { const u = clamp((t - .07) / .93); return Math.max(t < .12 ? .06 : .025, Math.pow(u, .62) * Math.pow(1 - u, 1.05) / .487); };
   const c = t => { const k = Math.sin(PI * Math.pow(t, .8)) * bend * L; return [a[0] + dx * t + nx * k, a[1] + dy * t + ny * k]; };
   for (let i = 0; i <= n; i++) { const t = i / n, p = c(t), q = c(Math.min(1, t + .01)), r = c(Math.max(0, t - .01)), tx = q[0] - r[0], ty = q[1] - r[1], l = Math.hypot(tx, ty); o.push([p[0], p[1], -ty / l, tx / l, w * .5 * prof(t)]); }
   return o;
 }
+// a point on one: u from base to tip, v from side to side
+const on = (P, u, v) => { const n = P.length - 1, i = Math.min(n - 1, Math.floor(u * n)), f = u * n - i, p = P[i], q = P[i + 1], h = mixn(p[4], q[4], f) * (v - .5) * 2; return [mixn(p[0], q[0], f) + mixn(p[2], q[2], f) * h, mixn(p[1], q[1], f) + mixn(p[3], q[3], f) * h, h]; };
 // the sprays that will turn out to be stripes: where the twig ends, how deep in the grove it hangs, its leaves, and where the twig comes from
 const STRIPES = [
   [[0, 1.50], 11.6, [[[0, .56], 0, .115], [[.17, .80], .08, .09], [[.40, .74], .18, .12], [[.64, .92], .25, .125], [[.80, 1.16], .26, .10], [[-.18, .80], -.08, .09], [[-.41, .73], -.18, .12], [[-.65, .92], -.25, .125], [[-.79, 1.17], -.26, .10]], [[.10, 1.86], [.55, 2.35], [1.3, 2.9]]],
@@ -37,7 +39,7 @@ const STRIPES = [
 // and the ones that are only bamboo: where, how deep, which way they hang, how many leaves, how long
 const WILD = [[-2.35, 1.42, 13, -1.5, 5, .74], [-1.25, 1.98, 17, -1.7, 4, .66], [2.45, 1.52, 15, -1.75, 5, .70], [1.42, 1.90, 18, -1.3, 4, .58], [-2.75, .50, 18, -1.35, 4, .62], [2.72, .62, 19, -1.9, 4, .56], [-2.55, -.62, 11.5, -1.2, 4, .72], [2.62, -.86, 16, -1.8, 4, .6], [-.62, 2.45, 13, -1.4, 5, .72], [.95, 2.62, 15, -1.7, 4, .66]];
 const place = (x, y, d) => V(x * U0 * d / D0, y * U0 * d / D0, -d);
-function leaf(b, a, tip, bend, w, d, n = 18) { const P = blade(a, tip, bend, w, n), k = U0 * d / D0; b.as(203).sheet((u, v) => { const i = Math.min(n, Math.round(u * n)), f = clamp(u * n - i, -1, 1), j = clamp(i + Math.sign(f), 0, n), p = P[i], q = P[j], m = Math.abs(f), hw = mixn(p[4], q[4], m) * (v - .5) * 2, x = mixn(p[0], q[0], m) + mixn(p[2], q[2], m) * hw, y = mixn(p[1], q[1], m) + mixn(p[3], q[3], m) * hw; return V(x * k, y * k, -d - .22 * Math.abs(hw) * k); }, n, 2); }
+function leaf(b, a, tip, bend, w, d, n = 18) { const P = blade(a, tip, bend, w, n), k = U0 * d / D0; b.as(203).sheet((u, v) => { const [x, y, h] = on(P, u, v); return V(x * k, y * k, -d - .22 * Math.abs(h) * k); }, n, 2); }
 const twig = (b, pts, d, r) => b.as(204).tube(curve(pts.map(p => place(p[0], p[1], d)), 22), t => r * d / D0 * (.45 + .75 * t), { seg: 6 });
 function spray(b, x, y, d, a, n, len, s) { twig(b, [[x, y], [x + .10 * Math.sign(x || 1), y + .28], [x + .34 * Math.sign(x || 1), y + .72], [x + .9 * Math.sign(x || 1), y + 1.3]], d, .055); for (let j = 0; j < n; j++) { const t = a + (j - (n - 1) / 2) * (.46 + .14 * rnd(s + j)), L = len * (.72 + .5 * rnd(s * 3 + j * 7)); leaf(b, [x, y], [x + Math.cos(t) * L, y + Math.sin(t) * L], (rnd(s + j * 5) - .5) * .30, .10 + .05 * rnd(s * 2 + j), d); } }
 
@@ -54,7 +56,7 @@ export const says = [["Look at the flower. Keep looking."], ["You know about the
 const two = `chk=0.;pa=1.;alb=0.;emis=2.5*max(pig.r,max(pig.g,pig.b));lift=tone-emis;`;
 export const surf = {
   // snow
-  201: `float st=fbm(vP.xz*.09);float tone=.96-.05*step(.52,st);pig=${g3(DYE.snow)};pig=mix(pig,vec3(1.,.90,.76),step(.52,st)*.7);hp=vP;hs=0.;lineS=.75;${two}`,
+  201: `float st=fbm(vec2(vP.x*.045,vP.z*.17)+.6*vn(vP.xz*.11));float fd=min(length(vP.xz-vec2(${FA.x},${FA.z}.)),length(vP.xz-vec2(${FB.x}.,${FB.z}.)));float sh=max(step(.53,st),smoothstep(.36,.33,fd));float tone=.965-.055*sh;tone=mix(tone,.6,smoothstep(.17,.15,fd));pig=${g3(DYE.snow)};pig=mix(pig,vec3(1.,.90,.76),sh*.7);hp=vP;hs=0.;lineS=.75;${two}`,
   // canes: one side lit, joints every so often, brushed on dry
   202: `float a=dot(n,normalize(vec3(-.62,.25,.74)));float dry=vn(vec2(uv.y*34.+idv*3.,vO.y*.35+idv));float lit=smoothstep(.10,.34,a+.34*(dry-.5));float jy=vO.y/2.6;float j=abs(fract(jy+.5)-.5);float tone=mix(.17,.60,lit);tone=mix(tone,.86,step(.62,a)*step(.3,dry));tone=mix(tone,.92,smoothstep(.030,.022,abs(j-.036)));ink=line(j,.010)*.9;pig=mix(${g3(DYE.cane)},${g3(DYE.cane2)},lit);hp=vP;hd=normalize(vec3(.1,1.,.2));hs=.55;sp=4.4;lineS=.5;${two}`,
   // leaves
@@ -72,11 +74,11 @@ export const cut = {};
 
 // ---- the drawing hand for this one. Two pictures out of one drawing: plain ink with no colour in it at all, and the wrong colours, flat as playing cards.
 function hand(lib) { return /* glsl */`layout(location=0) out vec4 o; in vec2 vUv;
-uniform highp sampler2D tA; uniform sampler2D tB,tC,tPaper,uPlate; uniform vec2 uRes; uniform float uPx,uSeed,uAsp,uWob,uBold; uniform vec3 uPal[5];
+uniform highp sampler2D tA; uniform sampler2D tB,tC,tPaper,uPlate,uGhost; uniform vec2 uRes; uniform float uPx,uSeed,uAsp,uWob,uBold; uniform vec3 uPal[5];
 uniform vec4 uFace; // how big the face is on the page, how sharp, how far the dye has gone in
 uniform vec4 uAir;  // mist, dusk, blank page, how thick the fog is
 uniform vec4 uRing; // how many lights are lit, where the gap is, how far out, how big
-uniform vec4 uSnow; // how much, how far it's fallen
+uniform vec4 uSnow; // how much, how far it's fallen, how much has settled, and how far that's slipped
 ${lib}
 vec4 Af(vec2 uv){vec4 a=texture(tA,uv);if(a.z<=0.)a.z=6000.;return a;}
 float idl(vec4 c,vec4 n){return step(.004,abs(c.w-n.w))*max(step(n.z*1.003,c.z),step(abs(c.z-n.z),c.z*.003)*step(n.w,c.w));}
@@ -85,7 +87,9 @@ float edge(vec2 uv,float w){vec4 c=Af(uv);vec2 e=w*uPx/uRes;vec4 l=Af(uv-vec2(e.
 float blk(float x,float th){float a=clamp(fwidth(x)*.9,.008,.05);return smoothstep(th-a,th+a,x);}
 // the grain of the plank the mist was printed from
 float plank(vec2 p){float w=fbm(p*vec2(.9,2.6)+3.);float k=length((p-vec2(1.25,.9))*vec2(.55,1.5));float s=(p.y*7.+w*3.2+1.2*exp(-k*k*7.)*sin(k*30.));return smoothstep(.62,.98,abs(fract(s*2.6)-.5)*2.)*(.45+.55*vn(p*vec2(3.,60.)));}
-float flakes(vec2 p,float c,float r,float s){vec2 q=p/c;vec2 id=floor(q);float m=0.;vec2 f=fract(q)-.5;vec2 h=h22(id+s);if(h21(id+s*3.)>.18){float R=r/c*(.65+.7*h.x);float a=length(f-(h-.5)*(1.-2.2*R))+.10*R*(vn(f*9.+h*40.)-.5);m=smoothstep(R,R-.9*fwidth(q.x),a);}return m;}
+// is something sitting here? Nothing on the page says so
+vec2 sat(vec2 uv,float l){vec2 k=(uv-.5)/uFace.xy;return textureLod(uGhost,k/${(EXT * 2).toFixed(2)}+.5,l).rg*vec2(smoothstep(-1.02,-.80,k.y+.05*sin(k.x*5.)),1.);}
+float flakes(vec2 p,vec2 o_,float c,float r,float s){vec2 q=(p+o_)/c;vec2 id=floor(q);float m=0.;vec2 f=fract(q)-.5;vec2 h=h22(id+s);if(h21(id+s*3.)>.16){float R=r/c*(.65+.7*h.x);vec2 w=(id+.5+(h-.5)*(1.-2.2*R))*c-o_;R*=1.-sat((w-3.)*min(1.,uAsp)/vec2(uAsp,1.)+.5,2.).r;if(R<.004)return 0.;float a=length(f-(h-.5)*(1.-2.2*R))+.10*R*(vn(f*9.+h*40.)-.5);m=smoothstep(R,R-.9*fwidth(q.x),a);}return m;}
 void main(){
   vec2 px=vUv*uRes/uPx;vec4 pp=texture(tPaper,vUv*vec2(uAsp/1.6,1.)*.98+.005);
   vec2 wob=vec2(vn(px*.021+uSeed)+.35*vn(px*.07+uSeed+4.),vn(px*.021+uSeed+40.)+.35*vn(px*.07+uSeed+44.))-.675;vec2 u1=vUv+wob*uWob*uPx/uRes;
@@ -95,29 +99,34 @@ void main(){
   vec2 f=(vUv-.5)/uFace.xy/${(EXT * 2).toFixed(2)}+.5;vec3 pl;{float ld=(1.-uFace.z)*7.;if(ld<.05)pl=textureLod(uPlate,f,0.).rgb;else{pl=vec3(0.);float R=exp2(ld)/2048.*1.1;for(int i=0;i<9;i++){float a=float(i)*2.4;pl+=textureLod(uPlate,f+vec2(cos(a),sin(a))*sqrt((float(i)+.3)/9.)*R*1.6,ld).rgb;}pl/=9.;}}
   float isM=smoothstep(.10,.02,distance(pl,${g3(DYE.mist)}));vec3 skyD=pl*(1.-.045*gr)*mix(1.,.93+.10*smoothstep(1.,.1,vUv.y),isM);skyD=mix(skyD,skyD*vec3(1.02,.93,.90),isM*smoothstep(.45,.0,vUv.y));
   // four looks at the drawing, so the edges come out clean
-  vec3 D=vec3(0.);float T=0.,I=0.,K=0.,C=0.;vec2 e=.5/uRes;for(int i=0;i<4;i++){vec2 s=u1+e*vec2(i%2==0?-1.:1.,i<2?-1.:1.);float z=texture(tA,s).z;float on=step(1e-4,z);vec4 b=texture(tB,s),c=texture(tC,s);float fk=on*(1.-exp(-pow(max(0.,z-9.)*uAir.w,1.6)));fk=floor(fk*7.+.5+(pp.g-.5)*.4)/7.;fk*=step(.7,c.a);
+  vec3 D=vec3(0.);float T=0.,I=0.,K=0.,C=0.;vec2 e=.5/uRes;for(int i=0;i<4;i++){vec2 s=u1+e*vec2(i%2==0?-1.:1.,i<2?-1.:1.);float z=texture(tA,s).z;float on=step(1e-4,z);vec4 b=texture(tB,s),c=texelFetch(tC,ivec2(s*uRes),0);float fk=on*(1.-exp(-pow(max(0.,z-9.)*uAir.w,1.6)));fk=floor(fk*7.+.5+(pp.g-.5)*.4)/7.;fk*=step(.7,c.a)*mix(1.,step(19.,z),uFace.w);
     float keep=on*(1.-fk);C+=keep;T+=keep*b.g*2.;D+=keep*c.rgb*b.a;I+=keep*(b.r-.5)*2.;K+=on*step(c.a,.8)*(c.a<.55?1.:.5);}C*=.25;T*=.25;D*=.25;I*=.25;K*=.25;
   T+=(1.-C)*skyT;D+=(1.-C)*skyD;
   float ln=edge(u1,uBold*(.55+.8*vn(px*.013+7.)))*(.8+.4*pp.r);float w=T+(pp.r-.5)*.10+(pp.g-.5)*.05;
   // the ink. Not a drop of colour in it
   float g=uPal[0].r;g=mix(g,uPal[1].r,blk(w,.235));g=mix(g,uPal[2].r,blk(w,.46));g=mix(g,uPal[3].r,blk(w,.70));g=mix(g,uPal[4].r,blk(w,.90));g=mix(g,T,.42);g*=.965+.07*pp.r;
   g=mix(g,uPal[0].r*(.9+.3*pp.r),clamp(max(I,0.)*.86,0.,1.));g=mix(g,.80,clamp(-I,0.,1.));g=mix(g,uPal[0].r,clamp(ln,0.,1.)*smoothstep(.06,.2,g));
-  float hasF=step(.55,K);float du=uAir.y*(1.-hasF*.35);g*=1.-du*(.36+.20*up);
+  float hasF=step(.55,K);float du=uAir.y*(1.-hasF*.35);g*=1.-du*mix(.34,.62,smoothstep(.42,.80,vUv.y));
   // the wrong colours
   vec3 d=D*(.975+.05*pp.r);d=mix(d,d*.80,clamp(max(I,0.)*.35,0.,1.));
   vec3 col=mix(vec3(g),d,uFace.w);
   // fog over everything but the flower
-  float mk=uAir.x*(1.-hasF);float v=length((vUv-.5)*vec2(uAsp,1.)/min(1.,uAsp));col=mix(col,vec3(.690)*(1.-.10*smoothstep(.55,1.1,v)),mk);
+  float v=length((vUv-.5)*vec2(uAsp,1.)/min(1.,uAsp));float mk=uAir.x*(1.-hasF)*(1.-.16*smoothstep(uRing.z*1.25,uRing.z*2.1,v));col=mix(col,vec3(.690)*(1.-.10*smoothstep(.55,1.1,v)),mk);
   // twelve lights, no edges to them
   if(uRing.x>0.){vec2 q=(vUv-.5)*vec2(uAsp,1.)/min(1.,uAsp);float a=0.;for(int i=0;i<12;i++){float n=float(i)*.523599;vec2 c=vec2(sin(n),cos(n))*uRing.z;float dd=abs(mod(float(i)-uRing.y+6.,12.)-6.);float on=smoothstep(.30,.62,dd);vec2 h=q-c;a+=on*exp(-dot(h,h)/(2.*uRing.w*uRing.w));}col=mix(col,vec3(.910,.556,.941),min(1.,a)*uRing.x);}
   // snow
-  if(uSnow.x>0.){vec2 q=(vUv-.5)*vec2(uAsp,1.)/min(1.,uAsp)+3.;float s=max(flakes(q+vec2(0.,uSnow.y),.150,.0150,1.),max(flakes(q+vec2(.03,uSnow.y*.80),.104,.0105,7.),flakes(q+vec2(.01,uSnow.y*.62),.072,.0070,13.)*.92));col=mix(col,vec3(.955+.04*pp.r),s*uSnow.x*(1.-hasF));}
+  if(uSnow.x>0.){vec2 q=(vUv-.5)*vec2(uAsp,1.)/min(1.,uAsp)+3.;float s=max(flakes(q,vec2(0.,uSnow.y),.140,.0145,1.),max(flakes(q,vec2(.03,uSnow.y*.80),.096,.0105,7.),flakes(q,vec2(.01,uSnow.y*.62),.066,.0072,13.)));
+    if(uSnow.z>0.){vec2 a_=sat(u1+vec2(0.,uSnow.w),0.);float h_=a_.g-1.+uSnow.z*.64;float fw=fwidth(h_)*.8+.004;s=max(s,smoothstep(-fw,fw,h_)*(1.-smoothstep(.45,.55,a_.r))*smoothstep(.5,.1,uSnow.w));}
+    col=mix(col,vec3(.955+.04*pp.r),s*uSnow.x*(1.-hasF));}
   // the bare page, with only the flower and the footprints left on it
   col=mix(col,vec3(.835)*(.975+.05*pp.r),uAir.z*(1.-step(.2,K)));
   vec2 m=min(vUv,1.-vUv)*vec2(uAsp,1.);float ed=min(m.x,m.y)+.026*(fbm(px*.012+3.)-.5)+.010*(vn(px*.09)-.5);float fin=smoothstep(.003,.012,ed);col=mix(vec3(.90)*(.95+.10*pp.r),col,fin);
   o=vec4(clamp(col,0.,1.),1.);
 }`; }
 
+const HEAD = () => spline(sym([[0, 1.10], [.36, 1.17], [.66, 1.08], [.93, .84], [1.10, .52], [1.17, .18], [1.32, -.04], [1.20, -.16], [1.29, -.36], [1.10, -.42], [1.12, -.64], [.90, -.66], [.72, -.84], [.40, -.93], [0, -.97]]), 8);
+const BODY = () => spline([[1.05, -.35], [1.55, -.42], [2.0, -.72], [2.22, -1.2], [2.2, -2.3], [-2.2, -2.3], [-2.16, -1.2], [-1.9, -.74], [-1.45, -.44], [-1.05, -.35]], 10);
+const TAIL = () => { const T = spline([[1.7, -1.1], [2.05, -.85], [2.4, -.42], [2.36, .12], [2.08, .52], [2.10, .98], [2.5, 1.18]], 16, false), n = T.length, N = T.map((p, i) => { const a = T[Math.max(0, i - 1)], b = T[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }), w = i => .17 * (i < n * .8 ? 1 : 1 - .6 * (i / n - .8) / .2), L = (i, s, m = 1) => [T[i][0] + s * N[i][0] * w(i) * m, T[i][1] + s * N[i][1] * w(i) * m]; return { n, L, edge: T.map((_, i) => L(i, 1)).concat(T.map((_, i) => L(i, -1)).reverse()) }; };
 // ---- the animal, as the page will have it: everything it isn't, in every colour it isn't
 const spline = (P, n, closed = true) => { const N = P.length, o = [], at = i => P[closed ? (i + N) % N : clamp(i, 0, N - 1)]; for (let i = 0; i < (closed ? N : N - 1); i++) { const a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2); for (let j = 0; j < n; j++) { const t = j / n, f = k => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t); o.push([f(0), f(1)]); } } return o; };
 const sym = H => H.concat(H.filter(p => p[0] > 1e-6).reverse().map(p => [-p[0], p[1]]));
@@ -128,10 +137,10 @@ export function plate(S) {
   const fill = (P, col, s = 1) => { x.fillStyle = css(col); x.beginPath(); P.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](S / 2 + p[0] * s * k, S / 2 - p[1] * k)); x.closePath(); x.fill(); }, both = (P, col) => { fill(P, col); fill(P, col, -1); };
   const mark = (a, b, bend, w, col = D.stripe) => { const B = blade(a, b, bend, w, 24); both(B.map(p => [p[0] + p[2] * p[4], p[1] + p[3] * p[4]]).concat(B.map(p => [p[0] - p[2] * p[4], p[1] - p[3] * p[4]]).reverse()), col); };
   // tail
-  { const T = spline([[1.7, -1.1], [2.05, -.85], [2.4, -.42], [2.36, .12], [2.08, .52], [2.10, .98], [2.5, 1.18]], 16, false), n = T.length, N = T.map((p, i) => { const a = T[Math.max(0, i - 1)], b = T[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }), w = i => .17 * (i < n * .8 ? 1 : 1 - .6 * (i / n - .8) / .2), L = (i, s, m = 1) => [T[i][0] + s * N[i][0] * w(i) * m, T[i][1] + s * N[i][1] * w(i) * m]; fill(T.map((_, i) => L(i, 1)).concat(T.map((_, i) => L(i, -1)).reverse()), D.fur); for (let i = 16; i < n - 6; i += 13) fill([L(i - 2, -1, 1.04), L(i + 3, -1, 1.04), L(i + 4, 1, 1.04), L(i - 1, 1, 1.04)], D.stripe); fill([...Array(7)].map((_, i) => L(n - 7 + i, 1, 1.04)).concat([...Array(7)].map((_, i) => L(n - 7 + i, -1, 1.04)).reverse()), D.stripe); }
-  fill(spline([[1.05, -.35], [1.55, -.42], [2.0, -.72], [2.22, -1.2], [2.2, -2.3], [-2.2, -2.3], [-2.16, -1.2], [-1.9, -.74], [-1.45, -.44], [-1.05, -.35]], 10), D.fur);
+  { const { n, L, edge } = TAIL(); fill(edge, D.fur); for (let i = 16; i < n - 6; i += 13) fill([L(i - 2, -1, 1.04), L(i + 3, -1, 1.04), L(i + 4, 1, 1.04), L(i - 1, 1, 1.04)], D.stripe); fill([...Array(7)].map((_, i) => L(n - 7 + i, 1, 1.04)).concat([...Array(7)].map((_, i) => L(n - 7 + i, -1, 1.04)).reverse()), D.stripe); }
+  fill(BODY(), D.fur);
   both(oval(.86, 1.0, .30, .29), D.stripe); both(oval(.85, .98, .25, .24), D.fur); both(oval(.87, 1.0, .15, .15), D.pale); fill(oval(0, -1.35, .36, .62), D.pale);
-  fill(spline(sym([[0, 1.10], [.36, 1.17], [.66, 1.08], [.93, .84], [1.10, .52], [1.17, .18], [1.32, -.04], [1.20, -.16], [1.29, -.36], [1.10, -.42], [1.12, -.64], [.90, -.66], [.72, -.84], [.40, -.93], [0, -.97]]), 8), D.fur);
+  fill(HEAD(), D.fur);
   both(spline([[.80, .12], [1.14, .10], [1.30, -.04], [1.18, -.16], [1.27, -.36], [1.08, -.42], [1.10, -.62], [.88, -.64], [.70, -.82], [.52, -.74], [.62, -.40], [.72, -.10]], 8), D.pale);
   both(oval(.47, .66, .25, .115, 14), D.pale); both(oval(.42, .12, .17, .06, 12), D.pale); both(oval(.25, -.24, .32, .24, -10), D.pale); fill(oval(0, -.62, .36, .28), D.pale);
   // it looks back
@@ -142,31 +151,42 @@ export function plate(S) {
   for (const [a, b, c_, w] of [[[1.16, .26], [.92, .24], .1, .07], [[.96, .70], [.70, .76], .1, .05], [[.56, -1.05], [.34, -1.2], -.1, .10], [[.70, -1.28], [.42, -1.5], -.1, .11], [[1.75, -.62], [1.55, -.95], -.1, .10], [[2.08, -.9], [1.7, -1.35], -.12, .13], [[1.55, -.50], [1.42, -.72], -.1, .07]]) mark(a, b, c_, w);
   return c;
 }
+// where the snow can't fall, because something's in the way (red), and where it settles instead (green)
+export function ghost(S) {
+  const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }), k = S / (EXT * 2); x.fillStyle = '#000'; x.fillRect(0, 0, S, S);
+  const fill = (P, s = 1) => { x.fillStyle = '#f00'; x.beginPath(); P.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](S / 2 + p[0] * s * k, S / 2 - p[1] * k)); x.closePath(); x.fill(); };
+  fill(TAIL().edge); fill(BODY()); fill(HEAD()); for (const s of [1, -1]) fill(oval(.86, 1.0, .30, .29), s);
+  const d = x.getImageData(0, 0, S, S).data, on_ = (X, Y) => X < 0 || Y < 0 || X >= S || Y >= S ? 0 : d[(Y * S + X) * 4] > 127 ? 1 : 0, w = Math.round(.06 * k); x.globalCompositeOperation = 'lighten';
+  for (let X = 2; X < S - 2; X += 2) for (let Y = 2, was = 0; Y < S * .72; Y++) { const v = on_(X, Y); if (v && !was) { let gx = 0, gy = 0; for (let i = -w; i <= w; i += 2) for (let j = -w; j <= w; j += 2) if (on_(X + i, Y + j)) { gx += i; gy += j; } const flat = ss(.45, .95, gy / (Math.hypot(gx, gy) + 1e-3)), r = k * .23 * flat * (.55 + .45 * Math.sin(X / k * 9 + 2 * Math.sin(X / k * 3.1))) + k * .05 * flat; if (r > 3) { const g = x.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, '#0f0'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(X - r, Y - r, 2 * r, 2 * r); } } was = v; }
+  return c;
+}
 
 export function geo(art, Q) {
   const G = {};
   { const b = new Build(); STRIPES.forEach(([n, d, L, tw], i) => { twig(b, [n, ...tw], d, .06); L.forEach(([t, c, w]) => leaf(b, n, t, c, w, d, Q.low ? 14 : 20)); }); WILD.forEach((w, i) => spray(b, ...w, 11 + i * 13)); G.near = b.done(); }
   // more of the same for the rest of the grove, three kinds
-  for (let k = 0; k < 3; k++) { const b = new Build(); for (let j = 0; j < 3 + k; j++) { const n = 3 + k, t = -PI / 2 + (j - (n - 1) / 2) * (.5 + .1 * rnd(k + j)), L = 1.5 + .9 * rnd(k * 7 + j), P = blade([0, 0], [Math.cos(t) * L, Math.sin(t) * L], (rnd(j * 3 + k) - .5) * .3, .34 + .1 * rnd(j + k * 2), 10); b.as(203).sheet((u, v) => { const p = P[Math.min(10, Math.round(u * 10))], h = p[4] * (v - .5) * 2; return V(p[0] + p[2] * h, p[1] + p[3] * h, -.25 * Math.abs(h) + .25 * Math.sin(j * 2) * u); }, 10, 2); } b.as(204).tube(curve([V(0, 0, 0), V(-.25, .8, 0), V(-1.0, 1.7, -.2), V(-2.6, 2.5, -.4)], 10), t => .035 + .05 * t, { seg: 5, cap: false }); G['spray' + k] = b.done(); }
-  { const b = new Build(), pr = [], H = 34, step = 2.6; for (let y = 0; y < H; y += step) for (const [f, r] of [[.0, 1.0], [.012, 1.14], [.03, 1.16], [.045, .95], [.07, 1.05], [.12, 1.0], [.5, .97], [.90, 1.0], [.97, 1.03], [.99, 1.06]]) pr.push([r, y + f * step]); b.lathe(pr, Q.low ? 14 : 22, null, 202); G.cane = b.done(); }
+  for (let k = 0; k < 3; k++) { const b = new Build(); for (let j = 0; j < 3 + k; j++) { const n = 3 + k, t = -PI / 2 + (j - (n - 1) / 2) * (.5 + .1 * rnd(k + j)), L = 1.5 + .9 * rnd(k * 7 + j), P = blade([0, 0], [Math.cos(t) * L, Math.sin(t) * L], (rnd(j * 3 + k) - .5) * .3, .34 + .1 * rnd(j + k * 2), 10); b.as(203).sheet((u, v) => { const [x, y, h] = on(P, u, v); return V(x, y, -.25 * Math.abs(h) + .25 * Math.sin(j * 2) * u); }, 10, 2); } b.as(204).tube(curve([V(0, 0, 0), V(-.25, .8, 0), V(-1.0, 1.7, -.2), V(-2.6, 2.5, -.4)], 10), t => .035 + .05 * t, { seg: 5, cap: false }); G['spray' + k] = b.done(); }
+  { const b = new Build(), pr = [], H = 26, step = 2.6; for (let y = 0; y < H; y += step) for (const [f, r] of [[.0, 1.0], [.014, 1.15], [.032, 1.15], [.046, .95], [.075, 1.04], [.5, .97], [.96, 1.03]]) pr.push([r, y + f * step]); b.lathe(pr, Q.low ? 11 : 18, null, 202); G.cane = b.done(); }
   { const b = new Build(), n = Math.round(150 * Q.tri); b.as(201).sheet((u, v) => { const x = -120 + u * 180, z = 24 - v * 90; return V(x, land(x, z), z); }, n, n); G.snow = b.done(); }
   { const b = new Build(); b.as(205).sheet((u, v) => V((u - .5) * 2, (v - .5) * 2, 0), 1, 1); G.flower = b.done(); }
   { const b = new Build(); b.as(206).sheet((u, v) => V((u - .5) * 2, 0, (.5 - v) * 2), 1, 1); G.paw = b.done(); }
-  { const b = new Build(); b.as(204).tube(curve([V(0, 0, 0), V(.04, -.8, -.05), V(-.10, -2.2, -.1), V(.05, -4.4, 0)], 20), t => .045 + .03 * t, { seg: 7 }); for (const [y, s, l] of [[-1.7, 1, .9], [-2.5, -1, 1.1]]) { const P = blade([0, 0], [s * l, .55], -.12 * s, .22, 12); b.as(203).sheet((u, v) => { const p = P[Math.min(12, Math.round(u * 12))], h = p[4] * (v - .5) * 2; return V(p[0] + p[2] * h - .06, y + p[1] + p[3] * h, .05); }, 12, 2); } G.stem = b.done(); }
+  { const b = new Build(); b.as(204).tube(curve([V(0, 0, 0), V(.04, -.8, -.05), V(-.10, -2.2, -.1), V(.05, -4.4, 0)], 20), t => .030 + .018 * t, { seg: 7 }); for (const [y, s, l] of [[-1.7, 1, .9], [-2.5, -1, 1.1]]) { const P = blade([0, 0], [s * l, .55], -.12 * s, .22, 12); b.as(203).sheet((u, v) => { const [x, z, h] = on(P, u, v); return V(x - .06, y + z, .05 - .2 * Math.abs(h)); }, 12, 2); } G.stem = b.done(); }
   return G;
 }
 
 export function make(C, R, G) {
   const { U, u } = C, M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), UP = V(0, 1, 0), a = V(), b = V(), S1 = V(1, 1, 1);
   const face = u.uFace = { value: new THREE.Vector4(.3, .3, 0, 0) }, air = u.uAir = { value: new THREE.Vector4(0, 0, 0, .03) }, ring = u.uRing = { value: new THREE.Vector4(0, 0, .36, .038) }, snow = u.uSnow = { value: new THREE.Vector4(0, 0, 0, 0) };
-  { const t = new THREE.CanvasTexture(plate(C.Q.low ? 1024 : 2048)); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; u.uPlate = { value: t }; }
+  { const t = new THREE.CanvasTexture(plate(C.Q.low ? 1024 : 2048)); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; u.uPlate = { value: t }; const w = new THREE.CanvasTexture(ghost(1024)); w.colorSpace = THREE.NoColorSpace; w.generateMipmaps = true; w.minFilter = THREE.LinearMipmapLinearFilter; u.uGhost = { value: w }; }
   R.add(G.snow, { kinds: [201], id: 3, noShadow: 1 });
-  const near = R.add(G.near, { kinds: [203, 204], id: 5, noShadow: 1 }); near.position.copy(EYE);
+  // leaves stir a little when nobody has to keep still
+  const stir = 'if(k.x<203.5){float sw_=uRoomU.y*uv.x*uv.x;p.x+=sw_*.16*sin(uTime*1.1+k.y*2.3+p.y*.2);p.y+=sw_*.13*sin(uTime*1.45+k.y*1.3);}';
+  const near = R.add(G.near, { kinds: [203, 204], id: 5, noShadow: 1, vobj: stir }); near.position.copy(EYE);
   // the grove: thick at the back, none where you're looking
   { const P = []; let i = 0; const ok = (x, z) => { if (x > -26 && Math.abs(x) < 5 + .40 * Math.max(0, -z)) return false; const dx = x - FB.x; if (z > -20 + 3 * Math.sin(x) && Math.abs(dx) < 26) return false; if (z > -13) return false; return P.every(p => Math.hypot(p[0] - x, p[1] - z) > 3.3); }; while (P.length < (C.Q.low ? 70 : 120) && i < 4000) { i++; const x = -112 + 160 * rnd(i * 1.7), z = -13 - 40 * Math.pow(rnd(i * 2.9 + 3), 1.3); if (ok(x, z)) P.push([x, z, .24 + .20 * rnd(i * .7), i]); }
     P.push([-7.4, -12.5, .50, 1.1], [-10.2, -17, .42, 2.3], [8.4, -13.5, .46, 3.7], [12.4, -19, .40, 4.4], [FB.x - 12.5, -4, .46, 5.1], [FB.x + 13.5, -9, .42, 6.6], [FB.x + 9.5, -21, .36, 7.2], [FB.x - 8.5, -19, .36, 8.8]);
     const tilt = new THREE.Euler(); R.many(G.cane, { kinds: [202], noShadow: 1 }, P.length, (k, m) => { const [x, z, r, s] = P[k]; Qn.setFromEuler(tilt.set((rnd(s) - .5) * .06, rnd(s + 2) * 6, (rnd(s + 4) - .5) * .09)); m.compose(a.set(x, land(x, z) - .6 - 2 * rnd(s + 5), z), Qn, b.set(r, 1, r)); });
-    const n = C.Q.low ? 60 : 130; for (let k = 0; k < 3; k++) R.many(G['spray' + k], { kinds: [203, 204], noShadow: 1 }, n, (j, m) => { const p = P[(j * 7 + k * 3) % P.length], s = j * 3 + k + .5, h = 3 + 14 * rnd(s), side = rnd(s + 1) < .5 ? -1 : 1, q = .8 + .7 * rnd(s + 2); Qn.setFromEuler(tilt.set(0, side < 0 ? PI + (rnd(s + 3) - .5) : (rnd(s + 3) - .5), 0)); m.compose(a.set(p[0] + side * 2.6 * q, h, p[1] + .5), Qn, b.set(q, q, q)); if (Math.abs(a.x) < 6 + .3 * -a.z && a.x > -20 && a.z > -30) m.makeScale(0, 0, 0); }); }
+    const n = C.Q.low ? 60 : 130; for (let k = 0; k < 3; k++) R.many(G['spray' + k], { kinds: [203, 204], noShadow: 1, vobj: stir }, n, (j, m) => { const p = P[(j * 7 + k * 3) % P.length], s = j * 3 + k + .5, h = 3 + 14 * rnd(s), side = rnd(s + 1) < .5 ? -1 : 1, q = .8 + .7 * rnd(s + 2); Qn.setFromEuler(tilt.set(0, side < 0 ? PI + (rnd(s + 3) - .5) : (rnd(s + 3) - .5), 0)); m.compose(a.set(p[0] + side * 2.6 * q, h, p[1] + .5), Qn, b.set(q, q, q)); if (Math.abs(a.x) < 6 + .3 * -a.z && a.x > -20 && a.z > -30) m.makeScale(0, 0, 0); }); }
   const flower = R.add(G.flower, { kinds: [205], noShadow: 1, id: 71, fog: 0 }), stem = R.add(G.stem, { kinds: [203, 204], noShadow: 1, id: 73, fog: 0 });
   // footprints. Nobody's making them
   const NP = 180, prints = R.many(G.paw, { kinds: [206], noShadow: 1, fog: .25 }, NP, (i, m) => m.makeScale(0, 0, 0)); prints.instanceMatrix.setUsage(THREE.DynamicDrawUsage); const paw = Array.from({ length: NP }, () => ({ x: 0, z: 0, a: 0, t: -1, s: 0 })); let np = 0, foot = 0;
@@ -178,9 +198,10 @@ export function make(C, R, G) {
   const go_ = (c, from = 0) => { walk.c = c; walk.l = c.getLength(); walk.d = 0; walk.n = 0; stride(from, 1); };
   function stride(d, old) { const w = walk; if (!w.c) return; w.d = Math.min(w.l, w.d + d); while (w.n * GAP < w.d) { const k = w.n * GAP / w.l; w.c.getPointAt(k, a); const x = a.x, z = a.z; w.c.getTangentAt(k, b); step1(x, z, Math.atan2(-b.x, -b.z), old); w.n++; } }
   const COME = path([[-5.5, 9], [-3.6, 3], [-2.2, -3], [-2.4, -8.5], [-1.3, -13], [-.5, -17.2]]), AWAY = path([[-1.2, -16.4], [-4.2, -13.4], [-10, -10.6], [-19, -9.4], [-30, -8.2], [-39.5, -7.6]]), OUT = path([[.4, -16.8], [1.2, -14], [1.1, -11], [2.0, -7.6], [2.6, -3.5], [3.0, 1]]);
+  const HOME = path([[FB.x + 1, FB.z - 2.4], [FB.x + 8, FB.z - 4], [-26, -7.6], [-16, -8.8], [-7, -12], [-2.4, -14.2], [-.8, -17]]);
   const RINGP = path(Array.from({ length: 56 }, (_, i) => { const t = i / 55 * TAU * 2.6, r = 5.3 + .55 * Math.sin(i * 1.9) + .3 * Math.sin(i * .7); return [FB.x + Math.sin(t) * r * 1.12, FB.z - Math.cos(t) * r * .86]; }));
   // ---- what happens
-  let st = 0, q = 0, dye = 0, blank = 0, mist = 0, dusk = 0, sharp = 0, open = 0, fall = 0, thick = 0, lit = 0, gap = 0, vel = 0, place_ = 0, zoom = 1, tilt = 0, lookX = 0, lookY = 0, cover = 0, held = 0, seen = 0, said = {}, petal = 0, kit = { x: 0, z: 0, d: 0, w: 0 }, play = 0, wasAt = 0;
+  let st = 0, q = 0, dye = 0, blank = 0, mist = 0, dusk = 0, sharp = 0, open = 0, fall = 0, thick = 0, lit = 0, gap = 0, vel = 0, place_ = 0, zoom = 1, tilt = 0, lookX = 0, lookY = 0, cover = 0, held = 0, settle = 0, slip = 0, breeze = 0, seen = 0, said = {}, petal = 0, kit = { x: 0, z: 0, d: 0, w: 0 }, play = 0, wasAt = 0;
   const say = (k, t, hold = 0) => { if (said[k]) return; said[k] = 1; C.say(t, '', hold, true); }, next = () => { st++; q = 0; }, toward = (v, to, sec, dt) => v < to ? Math.min(to, v + dt / sec) : Math.max(to, v - dt / sec);
   const bell = (m, v = .05, l = 4) => { const s = C.sound; if (!s?.on || !s.c) return; const t = s.c.currentTime, f = 440 * Math.pow(2, (m - 69) / 12); s.tone(f, t, l, v, 'sine', s.band, .012, l * .95); s.tone(f * 2.756, t, l * .4, v * .22, 'sine', s.band, .006, l * .38); };
   // the friendly noise a tiger makes down its nose
@@ -191,7 +212,7 @@ export function make(C, R, G) {
   return {
     own: true, show: 1e9,
     enter() {
-      st = 0; q = 0; dye = blank = mist = dusk = sharp = open = fall = thick = lit = gap = vel = place_ = tilt = lookX = lookY = cover = held = play = petal = 0; zoom = 1; said = {}; wipe(); go_(COME, 13);
+      st = 0; q = 0; dye = blank = mist = dusk = sharp = open = fall = thick = lit = gap = vel = place_ = tilt = lookX = lookY = settle = slip = cover = held = play = petal = 0; zoom = 1; said = {}; wipe(); go_(COME, 13);
       U.uAmb.value = 1; U.uAmbC.value.set(1, 1, 1); u.uWob.value = 1.2; u.uBold.value = 1.5; U.uExp.value = 2;
     },
     step(dt, hero, t, s) {
@@ -201,35 +222,35 @@ export function make(C, R, G) {
       if (st === 0) { // following somebody's tracks into the bamboo
         free = 1; place_ = 0; stride(dt * 3.1, 0); open = .10 * ss(2, 5, q); if (q > 7.2 || (tap && q > 2)) next();
       } else if (st === 1 || st === 10) { // look at the flower. The colours are all wrong
-        wantDye = 1; sharp = st === 1 ? ss(1.6, 6.5, q) : ss(.6, 3, q); open = .10 + .90 * clamp((q - 1.2) / (HOLD - 1.8)); petals((open - .1) / .9); if (q > HOLD || (tap && q > 6)) { chuff(.05); next(); }
+        wantDye = 1; sharp = st === 1 ? .16 * ss(1.5, 6, q) + .84 * ss(6.2, 11, q) : ss(.6, 3, q); open = .10 + .90 * clamp((q - 1.2) / (HOLD - 1.8)); petals((open - .1) / .9); if (q > HOLD || (tap && q > 6)) { chuff(.05); next(); }
       } else if (st === 2) { // and now there's no colour at all
-        open = 1; if (held > .25) { wantDye = 1; q = Math.min(q, 6); } if (q > 4.4) say('sit', "And now it's sitting on these words.", 4.6); if (q > 10.4) say('pic', "Take a picture of it, if you like.", 4.4); free = ss(8, 11, q) * (held ? 0 : .5); if (q > 16.4 || (tap && q > 1.5)) { next(); go_(AWAY); }
+        open = 1; if (held > .25) { wantDye = 1; q = Math.min(q, 6); } if (q > 3.8) say('sit', "And now it's sitting on these words.", 4.6); if (q > 10.4) say('pic', "Take a picture of it, if you like.", 4.4); free = ss(8, 11, q) * (held ? 0 : .5); if (q > 16.4 || (tap && q > 1.5)) { next(); go_(AWAY); }
       } else if (st === 3) { // it's gone. You can see which way
-        free = .6; stride(dt * 6.2, 0); open = 1 - .92 * ss(.2, 2.2, q); place_ = ss(1.6, 8.2, q); if (q > 5.2) say('again', "Look at the flower again.", 3.4); if (q > 8.4) { next(); wipe(); go_(RINGP, 400); petal = 0; }
+        free = .6; stride(dt * 6.2, 0); open = 1 - .92 * ss(.2, 2.2, q); place_ = ss(1.6, 8.2, q); if (q > 5.2) say('again', "Look at the flower again.", 3.4); if (q > 8.4) { next(); wipe(); walk.c = null; petal = 0; }
       } else if (st === 4) { // twelve lights, and one that isn't there
-        place_ = 1; mist = toward(mist, 1, 1.6, dt); lit = toward(lit, q > 1.4 ? 1 : 0, 1.6, dt); if (q > 3) gap = (gap + dt * (calm ? 5 : 8)) % 12; else gap = 0; open = .08 + .92 * clamp((q - 2) / 17); petals((open - .08) / .92); if (q > 20 || (tap && q > 8)) next();
+        place_ = 1; mist = toward(mist, 1, 1.6, dt); lit = toward(lit, q > 1.4 ? 1 : 0, 1.6, dt); if (q > 3) gap = (gap + dt * (calm ? 5 : 8)) % 12; else gap = 0; open = .08 + .92 * clamp((q - 2) / 17); petals((open - .08) / .92); if (q > 20 || (tap && q > 8)) { next(); go_(RINGP, 400); }
       } else if (st === 5) { lit = toward(lit, 0, .3, dt); open = 1; if (q > 4.6) next(); } else if (st === 6) { // it saw it too
         lit = 0; mist = toward(mist, 0, 1.8, dt); dusk = toward(dusk, .55, 5, dt); if (q > 1 && s.auto < .5 && Math.abs(px - wasAt) > .002) play = q; wasAt = px;
         if (q > 1.8) { const on = s.auto < .5; if (!kit.w) { kit = { x: FB.x + 5, z: FB.z + 3, d: 0, w: 1 }; } if (on) { a.set(px, py, .5).unproject(C.cam).sub(C.cam.position); const k = a.y < -.02 ? Math.min(40, -(C.cam.position.y - .2) / a.y) : 40; b.copy(C.cam.position).addScaledVector(a, k); } else b.set(FB.x + 6.5 * Math.sin(q * .8 + 1.2), 0, FB.z + 4 * Math.cos(q * 1.1)); const dx = b.x - kit.x, dz = b.z - kit.z, l = Math.hypot(dx, dz); if (l > 1.1) { const v = Math.min(l - .8, (on ? 9 : 4.5) * dt); kit.x += dx / l * v; kit.z += dz / l * v; kit.d += v; if (kit.d > GAP) { kit.d = 0; step1(kit.x, kit.z, Math.atan2(-dx, -dz)); } } }
         if (q > (play > q - 1.4 && q < 15 ? 99 : 6.4) || q > 15 || (tap && q > 2)) { kit.w = 0; next(); if (calm) { st = 9; } }
       } else if (st === 7) { // snow. It comes down for a while
-        dusk = toward(dusk, 1, 3, dt); thick = toward(thick, 1, 2, dt); vel = toward(vel, 1, 1.5, dt); cover = clamp((q - 3) / 9); open = 1 - .15 * ss(0, 14, q); if (q > 17 || (tap && q > 7)) next();
+        dusk = toward(dusk, 1, 3, dt); thick = toward(thick, 1, 2, dt); vel = toward(vel, 1, 1.5, dt); cover = clamp((q - 3) / 9); settle = ss(4, 16.5, q); open = 1 - .15 * ss(0, 14, q); if (q > 17 || (tap && q > 7)) next();
       } else if (st === 8) { // and then it doesn't
         vel = toward(vel, 0, .35, dt); if (q > 2.4) say('stop', "It's stopped snowing.", 3.4); if (q > 8.6) next();
-      } else if (st === 9) { free = .5; if (q < .1) say('last', "One more time. When it goes white, look at the wall.", 5.6); vel = toward(vel, .5, 1, dt); thick = toward(thick, 0, 2.2, dt); dusk = toward(dusk, 0, 4, dt); place_ = 1 - ss(.4, 6, q); open = toward(open, .10, 3, dt); if (q > 1) { cover = 0; } if (q > 3 && !walk.w) { wipe(); walk.w = 1; } if (q > 7) { walk.w = 0; petal = 0; next(); } } else if (st === 11) { // nothing left
+      } else if (st === 9) { if (!walk.w) { walk.w = 1; wipe(); cover = 0; go_(HOME); } stride(dt * 6.4, 0); free = .5; slip = q * q * .55; if (q < .1) say('last', "One more time. When it goes white, look at the wall.", 5.6); vel = toward(vel, .5, 1, dt); thick = toward(thick, 0, 2.2, dt); dusk = toward(dusk, 0, 4, dt); place_ = 1 - ss(.4, 6, q); open = toward(open, .10, 3, dt); if (q > 7) { walk.w = 0; petal = 0; next(); } } else if (st === 11) { // nothing left
         open = 1; blank = toward(blank, 1, .4, dt); if (q > 3.4 && !walk.o) { walk.o = 1; go_(OUT); } if (walk.o) stride(dt * 3, 0); tilt = ss(2.4, 8, q); if (q > 5.4 && walk.o === 1) { walk.o = 2; chuff(.05); } if (q > 11 || (tap && q > 3)) { walk.o = 0; C.go(null, { x: .5, y: .5 }); st = 12; }
       }
       if (st < 12) { dye = toward(dye, wantDye, wantDye ? (st === 2 ? .5 : 2) : .38, dt); }
-      if (st !== 11 && st !== 12) blank = 0; zoom = mixn(1, 1.3, st >= 9 ? ss(1, 7, st > 9 ? 9 : q) : 0) * (st >= 11 ? 1 - .25 * tilt : 1);
+      if (st !== 11 && st !== 12) blank = 0; zoom = mixn(1, Math.min(1.3, Math.max(1.08, .45 * C.cam.aspect / Math.min(.29, .37 * C.cam.aspect))), st >= 9 ? ss(1, 7, st > 9 ? 9 : q) : 0) * (st >= 11 ? 1 - .25 * tilt : 1);
       fall += vel * dt * .25; const k = 1 - Math.exp(-dt * 2.2); lookX += (px * free - lookX) * k * back(); lookY += (py * free - lookY) * k * back();
       for (let i = 0; i < NP; i++) if (paw[i].t >= 0 && paw[i].t < .3) { paw[i].t += dt; put(i); }
-      U.uRoomT.value.set(open, calm ? 0 : t * 1.1, 0, 0); U.uRoomU.value.x = cover;
-      face.value.z = sharp; face.value.w = dye * dye * (3 - 2 * dye); air.value.set(mist * mist * (3 - 2 * mist), dusk, blank * blank * (3 - 2 * blank), .042); ring.value.x = lit; ring.value.y = gap; snow.value.x = thick; snow.value.y = fall;
+      U.uRoomT.value.set(open, calm ? 0 : t * 1.1, 0, 0); U.uRoomU.value.x = cover; U.uRoomU.value.y = breeze = toward(breeze, calm || wantDye || st > 9 || st === 7 || st === 8 || (st === 0 && q > 5) || (st === 2 && q < 9) ? 0 : 1, 1.6, dt);
+      face.value.z = sharp; face.value.w = dye * dye * (3 - 2 * dye); air.value.set(mist * mist * (3 - 2 * mist), dusk, blank * blank * (3 - 2 * blank), .042); ring.value.x = lit; ring.value.y = gap; snow.value.set(thick, fall, settle, slip);
       R.light(0, a.set(0, 50, 0), [1, 1, 1], 0, 10, 0);
       if (C.test_) C.test_(st, q);
     },
     view(cam, dt, t) {
-      const as = cam.aspect, s = Math.min(.29, .42 * as), tan = .1 / s; cam.up.copy(UP);
+      const as = cam.aspect, s = Math.min(.29, .37 * as), tan = .1 / s; cam.up.copy(UP);
       const inn = ss(0, 6.6, st === 0 ? q : 99), w = place_, h = w * w * (3 - 2 * w);
       // from the tracks, up to the flower
       a.set(mixn(3.4, 0, inn), mixn(8.2, CY, inn), mixn(13, 0, inn)); b.set(mixn(-1.6, 0, ss(0, 5.4, st === 0 ? q : 99)), mixn(-1.2, CY, ss(.3, 6.2, st === 0 ? q : 99)), mixn(-3, -14, inn));
@@ -238,7 +259,7 @@ export function make(C, R, G) {
       a.x += lookX * 1.5; a.y += lookY * .5; cam.position.copy(a); cam.lookAt(b); cam.fov = 2 * Math.atan(tan / zoom) * 180 / PI;
       face.value.x = s * zoom / as; face.value.y = s * zoom;
       // one flower, wherever you're looking
-      const at = h > .5 ? FB : FA, d = h > .5 ? EYEB.distanceTo(FB) : 8, r = .30 * U0 * d / D0 * (h > .5 ? 1 : 1), hid = h > .02 && h < .98 ? 1 - Math.sin(clamp((h < .5 ? h : 1 - h) * 6) * PI / 2) : 1; flower.position.copy(at); flower.quaternion.copy(cam.quaternion); flower.scale.setScalar(Math.max(.001, r * hid)); flower.visible = stem.visible = hid > .02; stem.position.copy(at); stem.position.z -= .05; const sc = d / 8 * hid; stem.scale.set(sc, h > .5 ? .30 : 1, sc);
+      const at = h > .5 ? FB : FA, d = h > .5 ? EYEB.distanceTo(FB) : 8, r = .30 * U0 * d / D0 * (h > .5 ? 1 : 1), hid = h > .02 && h < .98 ? 1 - Math.sin(clamp((h < .5 ? h : 1 - h) * 6) * PI / 2) : 1; flower.position.copy(at); flower.quaternion.copy(cam.quaternion); flower.scale.setScalar(Math.max(.001, r * hid)); flower.visible = stem.visible = hid > .02; stem.position.copy(at); stem.position.z -= .05; const sc = d / 8 * hid; stem.scale.set(sc, sc, sc);
     },
   };
 }
