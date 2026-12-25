@@ -132,7 +132,7 @@ export function layout(q) {
     const fruit = (r0, r1, lift, sp) => (p, n) => { if (!face(p)) return null; const c = cheek(p), r = c < 14 ? mix(r0, r1, c / 14) * (.92 + .2 * R(5)) : r1 * (.85 + .35 * R(5)); if (!free(p, r * .5)) return null; return [r * .86, (p, n) => { const s_ = c < 16 ? (p.x < 0 ? 'peach' : 'peachlet') : p.y > 8 ? (R(7) < .5 ? 'peachlet' : 'apple') : R(7) < .55 ? 'peachlet' : 'apple'; put(s_, p.clone().addScaledVector(n, r * lift), tilt(n, .5), up, s_ === 'pear' ? r * .8 : r, { k, fall: 1 }); }]; };
     for (const s of sides) { const { p, n } = front(s * 20.5, -11.5); got.push({ p, r: 7.6 }); put('peach', p.addScaledVector(n, .5), n.clone().add(V(s * .55, .75, 0)), up, [9.4, 8.8, 9.4], { k, fall: 1, seed: s < 0 ? .34 : .47 }); }
     strew(1500, 3, fr, fruit(5.0, 4.0, .30), 1, got); strew(2600, 5, fr, fruit(3.4, 3.0, .35), 1, got); strew(3000, 7, fr, fruit(2.2, 2.1, .8), 1, got);
-    for (let i = 0; i < 16; i++) { const s = i % 2 ? -1 : 1, { p, n } = front(s * (20 + 11 * cos(i * 2.4)), -12 + 11 * sin(i * 2.4)); if (free(p, 1)) put('leaf', p.addScaledVector(n, 3.6), V(s * .8 * cos(i * 2.4), sin(i * 2.4), .35), n, 4.6 + 2 * R(4), { k, sway: .04 }); }
+    for (let i = 0; i < 16; i++) { const s = i % 2 ? -1 : 1, { p, n } = front(s * (20 + 11 * cos(i * 2.4)), -12 + 11 * sin(i * 2.4)); if (free(p, 1)) put('leaf', p.addScaledVector(n, 3.6), V(s * .8 * cos(i * 2.4), sin(i * 2.4), .35), n, 4.6 + 2 * R(4), { k, sway: .04, l: .85 }); }
     // a furrowed brow: marrows laid one over the other
     for (let j = 0; j < 3; j++) for (const s of sides) { const { p, n } = front(s * (8.8 + j * .4), 23.5 + j * 6.0); put('pod', p.addScaledVector(n, 1.2), V(s, .42 - .08 * j, -.32), n, [8.6 - j * .6, 5.0 - .3 * j, 7.4], { k, fall: 1, seed: .10 + .08 * j }); }
     for (const s of sides) for (let i = 0; i < 19; i++) { const t = (i + .5) / 19, x = s * mix(4.0, 25, t), y0 = 10.8 + 8.2 * t - 4.6 * t * t + 2.4 * (R(4) - .5); const { p, n } = front(x, y0); put('asparagus', p.addScaledVector(n, -1.2), V(s * (.34 + .85 * t), .62 + .22 * R(5), .62 - .40 * t), n, [3.7, 2.5 + .8 * R(6) + .7 * t, 3.7], { k, bone: s < 0 ? 2 : 3, sway: .015, fall: 1 }); }
@@ -141,7 +141,7 @@ export function layout(q) {
     for (const s of sides) for (let i = 0; i < 6; i++) { const t = i / 5; put('leek', V(s * (1.8 + .8 * t), -16.2 - 1.8 * t, 42.0 - 2.6 * t - (i % 2) * 1.2), V(s * (1 - .25 * t), .16 - .62 * t, -.12), V(0, .1, s), [3.7, 3.9 - .30 * t, 3.7], { k, sway: .015, seed: .2 + .1 * i }); }
     put('pepper', V(-4.8, -22.6, 36.6), V(-1, -.42, -.40), V(0, .5, 1), [4.8, 3.9, 4.6], { k, fall: 1 }); put('pepper', V(4.8, -22.6, 36.6), V(1, -.42, -.40), V(0, .5, 1), [4.8, 3.9, 4.6], { k, fall: 1, seed: .6 });
     put('pepper', V(0, -29.2, 36), V(1, .02, 0), V(0, -.6, 1), [6.2, 5.4, 6.0], { k, bone: 1, fall: 1 });
-    for (let i = 0; i < 7; i++) { const x = (i - 3) * 2.7; put('clove', V(x, -24.4 - .035 * x * x, 34.6 - .05 * x * x), V(.06 * (R(3) - .5), 1, 0), fwd, [2.8, 2.2, 2.4], { k, l: 1.25 }); if (i % 2) put('clove', V(x * .9, -27.6 - .02 * x * x, 34.0 - .05 * x * x), V(.1 * (R(4) - .5), -1, 0), fwd, [2.6, 1.7, 2.3], { k, bone: 1, l: 1.25 }); }
+    for (let i = 0; i < 7; i++) { const x = (i - 3) * 2.7; put('clove', V(x, -24.4 - .035 * x * x, 34.6 - .05 * x * x), V(.06 * (R(3) - .5), 1, 0), fwd, [2.8, 2.2, 2.4], { k, l: 1.25, bone: 11 }); if (i % 2) put('clove', V(x * .9, -27.6 - .02 * x * x, 34.0 - .05 * x * x), V(.1 * (R(4) - .5), -1, 0), fwd, [2.6, 1.7, 2.3], { k, bone: 1, l: 1.25 }); }
     put('peach', V(0, -39.5, 26.5), V(0, .30, .9), up, [10.6, 9.4, 9.4], { k, bone: 1, fall: 1, seed: .52 });
     for (const s of sides) { put('ear', V(s * 36, 1, 2), V(s * .12, 1, 0), V(s * .42, 0, .90), [13, 14, 12], { k, sway: .008 }); for (let j = 0; j < 2; j++) put('cherry', V(s * (37 + j * 2.4), -20 - j * 3, 4 + j), V(-s * .12 * (j ? 1 : -.6), 1, 0), fwd, 3.6, { k, sway: .05, fall: 1 }); }
     // hair: dark leaves combed back, with the fruit still in it
@@ -161,7 +161,7 @@ export function layout(q) {
     put('nose', V(.2, -5.6, 41.5), V(.05, 1, -.30), fwd, [10.8, 10.0, 10.4], { k, bone: 10, fall: 1, seed: .91 }); for (const s of sides) put('plum', V(s * 9.4, -12.0, 37), V(s, .5, .3), fwd, 4.8, { k, bone: 10, fall: 1, seed: .2 });
     for (const s of sides) for (let i = 0; i < 9; i++) { const t = i / 8; put('wheat', V(s * (5 + 2.6 * t), -16.5 - 3.4 * t, 41.5 - 1.5 * t - (i % 2)), V(s * (1 - .45 * t), .10 - 1.0 * t, .04), fwd, [6.4, 6.2, 6.4], { k, sway: .02 }); }
     for (const s of sides) put('pod', V(s * 5.0, -23.6, 36.4), V(-s, .46, .34), V(0, .4, 1), [6, 3.2, 6], { k, seed: .8 }); put('pod', V(0, -29.4, 36), V(1, 0, 0), V(0, -.4, 1), [7, 4.8, 7], { k, bone: 1, seed: .9 });
-    for (const x of [-7, -2, 5.5]) put('clove', V(x, -25.4 - .03 * x * x, 34.6 - .05 * x * x), V(.2 * (R(3) - .5), 1, 0), fwd, [2.8, 2.6, 2.2], { k, l: 1.25, seed: .95 });
+    for (const x of [-7, -2, 5.5]) put('clove', V(x, x === -2 ? -25.2 : -29.0 - .01 * x * x, 35.2 - .05 * x * x), V(.2 * (R(3) - .5), x === -2 ? 1 : -1, 0), fwd, [2.8, 2.6, 2.2], { k, l: 1.25, seed: .95, bone: x === -2 ? 11 : 1 });
     put('apple', V(0, -39, 26), V(.1, .5, .8), up, 9.6, { k, bone: 1, fall: 1, seed: .2 });
     for (let i = 0; i < 9; i++) { const x = (i % 3 - 1) * 8.5, r = floor(i / 3); put('grapes', V(x + (r % 2) * 4, -44 - r * 7 + abs(x) * .35, 26 - abs(x) * .5 - r * 1.5), V(-x * .015, 1, -.12), fwd, 7.4, { k, bone: 1, sway: .012, fall: 1 }); }
     for (const s of sides) put('shelf', V(s * 33, 0, 4), V(s * .5, .35, .9), V(s, .1, 0), [15, 11, 11], { k });
@@ -192,7 +192,7 @@ export function layout(q) {
     strew(1600, 61, fr, bloom(7.2, 5.2), 1, got); strew(3000, 63, fr, bloom(4, 3.0), 1, got); for (let i = 0; i < 26; i++) { const { p, n } = front((i * .618034 % 1 - .5) * 44, 22 + 14 * R(5)); put('blossom', p.addScaledVector(n, .4), tilt(n, .2), up, 4.6, { k, tone: 1, fall: .3 }); }
     for (const s of sides) for (let i = 0; i < 13; i++) { const t = (i + .5) / 13, x = s * mix(6, 24, t), { p, n } = front(x, 14.0 + 7 * t - 6.5 * t * t + 1.0 * (R(4) - .5)); put('leaf', p.addScaledVector(n, 1), V(s * (.85 + .3 * t), .42 - .7 * t, .2), n, [6.6, 5.4 + R(6), 6.6], { k, bone: s < 0 ? 2 : 3, sway: .02 }); }
     put('tulip', V(0, 7.5, 34), V(0, -1, .50), fwd, [11.5, 11.5, 11.5], { k, bone: 10, tone: .5 }); for (const s of sides) put('blossom', V(s * 8.2, -9.2, 38), V(s * .8, -.1, .7), up, 4.6, { k, bone: 10, tone: .7 });
-    for (const s of sides) if (s > 0) put('lipUp', V(0, -21.8, 36.4), up, V(0, .12, 1), [10.4, 9.5, 11], { k, seed: .9, tone: .3, l: 1.25 }); put('lipLow', V(0, -23.6, 36.2), up, V(0, -.05, 1), [9.6, 11, 11.5], { k, bone: 1, seed: .4, tone: .3, l: 1.25 });
+    for (const s of sides) if (s > 0) put('lipUp', V(0, -21.8, 36.4), up, V(0, .12, 1), [10.4, 9.5, 11], { k, seed: .9, tone: .3, l: 1.08 }); put('lipLow', V(0, -23.6, 36.2), up, V(0, -.05, 1), [9.6, 11, 11.5], { k, bone: 1, seed: .4, tone: .3, l: 1.08 });
     put('rose', V(0, -38, 27), V(0, -.05, 1), up, 9.6, { k, bone: 1, tone: .5 });
     for (const s of sides) { put('ear', V(s * 34, 1, 2), V(s * .1, 1, 0), V(s * .42, 0, .90), [11, 12, 10], { k, tone: .4 }); put('daisy', V(s * 34, 17, 8), V(s * .4, .3, .9), up, 8.4, { k, tone: 1.6 }); }
     strew(1700, 71, all, (p, n) => { if (!hair(p) || p.y < -10) return null; const h = R(6), r = 5 + 2 * R(5); return [r * .9, (p, n) => put(h < .28 ? 'rose' : h < .50 ? 'daisy' : h < .76 ? 'tulip' : 'blossom', p.clone().addScaledVector(n, h > .50 && h < .76 ? 11 : 6.0), n.clone().add(V(0, h > .50 && h < .76 ? .7 : .2, 0)), up, r * 1.35, { k, sway: .02, tone: .2 + R(8), fall: .3 })]; });
@@ -217,7 +217,7 @@ const ROT = `float rot=smoothstep(.60,1.,ag);if(rot>0.){vec3 rc=normalize(vec3(s
 export const surf = {
   120: HEAD_ + `vec3 o=vO;vec3 on_=normalize(o+1e-3);hs=.8;sp=4.6;hd=normalize(vec3(.50,.35,.79));wrapL=.24;lineS=mix(.62,1.,near);
     float sun_=smoothstep(.22,.78,dot(on_,normalize(vec3(sin(sd*40.),.45,cos(sd*40.))))*.5+.5+.35*(vn(o.xy*2.2+o.z*1.7+sd*50.)-.5));float raw=smoothstep(.34,.10,ag);
-    if(V_<.5){float k_=smoothstep(.15,.95,sun_);pig=mix(vec3(1.,.72,.36),vec3(.86,.22,.17),k_);pig=mix(pig,vec3(1.,.50,.26),smoothstep(.5,0.,abs(k_-.45))*.6);alb=mix(1.06,.70,k_);float dt=vn(vec2(uv.x*110.,uv.y*70.)+sd*30.);ink=smoothstep(.83,.92,dt)*.45*smoothstep(.10,.7,k_)*(1.-smoothstep(.85,1.,k_)*.6)*near;ink=max(ink,line(abs(fract(uv.x+.5)-.5),.004)*smoothstep(.75,.1,uv.y)*.8);wrapL=.34;}
+    if(V_<.5){float k_=smoothstep(.15,.95,sun_);pig=mix(vec3(1.,.72,.36),vec3(.86,.22,.17),k_);pig=mix(pig,vec3(1.,.50,.26),smoothstep(.5,0.,abs(k_-.45))*.6);alb=mix(1.06,.70,k_);float dt=vn(vec2(uv.x*110.,uv.y*70.)+sd*30.);ink=smoothstep(.83,.92,dt)*.45*smoothstep(.10,.7,k_)*(1.-smoothstep(.85,1.,k_)*.6)*near;ink=max(ink,line(abs(fract(uv.x+.5)-.5),.004)*smoothstep(.75,.1,uv.y)*.8);ink=max(ink,strokes(uv.x*26.+.25*vn(uv*9.+sd*7.),uv.y*7.,.10+.26*smoothstep(.45,1.,k_),6.,sd*31.)*.42*near*smoothstep(.06,.16,uv.y));wrapL=.34;}
     else if(V_<1.5){vec3 g_=sd<.45?vec3(.80,.78,.34):vec3(1.,.80,.40);pig=mix(g_,vec3(.78,.13,.11),sun_);alb=mix(.98,.60,sun_);float st=vn(vec2(uv.x*60.+sd*9.,uv.y*2.5));float ed_=smoothstep(.1,.5,sun_)*smoothstep(1.,.6,sun_);ink=smoothstep(.60,.70,st)*.55*ed_*near;float dt=smoothstep(.87,.93,vn(vec2(uv.x*52.,uv.y*34.)));ink=mix(ink,-.7,dt*near);spec=.3;}
     else if(V_<2.5){pig=vec3(.25,.13,.34);alb=mix(.56,.36,sun_);float bm=smoothstep(.45,.65,vn(o.xy*2.6+o.z*2.+sd*20.));alb+=.26*bm;pig=mix(pig,vec3(.42,.40,.62),bm);spec=.12;}
     else if(V_<3.5){pig=mix(vec3(.93,.84,.42),vec3(.84,.42,.20),sun_*.75*smoothstep(.25,.9,uv.y));if(sd>.8)pig=mix(vec3(.80,.62,.32),vec3(.62,.34,.18),sun_);alb=mix(1.04,.82,sun_);float dt=smoothstep(.84,.90,vn(vec2(uv.x*120.,uv.y*84.)+sd*7.));dt*=step(.35,fract(sd*13.+uv.x*3.));ink=dt*.5*near;}
@@ -303,9 +303,12 @@ const TURN = PI / 2, YR = a => ((a / TURN + 1) % 4 + 4) % 4; // stand at nought 
 export function make(C, R, G) {
   const { U, u, hero } = C, bones = Array.from({ length: 12 }, () => new THREE.Matrix4()), poke = { value: new THREE.Vector4(0, 0, 0, 0) }, uni = { uBone: { value: bones }, uPoke: poke };
   const head = new THREE.Group(); R.scene.add(head); const kinds = [1, 120, 121, 122, 123, 124, 125, 126, 127, 128]; const CAST = new Set(['peach', 'apple', 'nose', 'asparagus', 'leek', 'vine', 'cabbage', 'eyes', 'grapes', 'shelf', 'burr', 'branch', 'root', 'stump', 'rose', 'tulip', 'leaf', 'pumpkin', 'ladder']);
+  // a kind of fruit throws a shadow while most of it is out. On a slow machine a few never do
+  const KEEP = { apple: .3, vine: .3, cabbage: .28, nose: .4, rose: .85, tulip: .95, grapes: .75, burr: .75, asparagus: .8, pumpkin: .75 }, THIN = new Set(['grapes', 'leek', 'burr', 'vine', 'cabbage']);
   const crowd = [];
   for (const k in G) { if (!G['at_' + k]) continue; const A = G['at_' + k], n = A.n, big = A.j[3] > 0; const m = R.many(G[k], { kinds, id: 3 + crowd.length * 2, vhead: RIG, vobj: GROW, vworld: FALL, uniforms: uni }, n, (i, M) => M.fromArray(A.m, i * 16), CAST.has(k) ? 0 : 1, head);
-    const aI = new THREE.InstancedBufferAttribute(new Float32Array(A.i), 4), aJ = new THREE.InstancedBufferAttribute(new Float32Array(A.j), 4); m.geometry.setAttribute('aI', aI); m.geometry.setAttribute('aJ', aJ); crowd.push({ k, m, A, aI, aJ, n, cast: CAST.has(k) }); }
+    const aI = new THREE.InstancedBufferAttribute(new Float32Array(A.i), 4), aJ = new THREE.InstancedBufferAttribute(new Float32Array(A.j), 4); m.geometry.setAttribute('aI', aI); m.geometry.setAttribute('aJ', aJ); crowd.push({ k, m, A, aI, aJ, n, cast: CAST.has(k) && !(C.Q.low && THIN.has(k)) ? KEEP[k] ?? .6 : 0 }); if (!crowd.at(-1).cast) m.layers.set(1); }
+  const rung = crowd.find(c => c.k === 'ladder').m;
   const core = R.add(G.core, { kinds: [124], id: 60, vhead: `uniform mat4 uBone[12];uniform vec4 uPoke;`, vobj: `{float b_=uRoomT.x+.24*p.x/36.;float bare=smoothstep(2.2,2.7,b_)*(1.-smoothstep(3.42,3.85,b_));p-=n*(1.-bare)*2.6;n=normalize(mix(normalize(p*vec3(1.,.8,1.2)),n,.15+.85*bare));float jw=smoothstep(-22.5,-26.,p.y)*smoothstep(-6.,14.,p.z)*smoothstep(-52.,-44.,p.y);vec3 q_=(uBone[1]*vec4(p,1.)).xyz;p=mix(p,q_,jw);}`, uniforms: uni }, 0, head);
   const gullet = R.add(G.gullet, { kinds: [16], noShadow: 1 }, 1, head);
   R.add(G.ground, { kinds: [129], noShadow: 1, me: 1, id: 90 }, 1);
@@ -318,7 +321,7 @@ export function make(C, R, G) {
 
   // ---- which pieces are out at the moment
   let last = -9; const m0 = new Float32Array(16);
-  function sow(s) { if (abs(s - last) < .004) return; last = s; for (const c of crowd) { let j = 0; const { A } = c, I = c.m.instanceMatrix.array, a = c.aI.array, b = c.aJ.array; for (let i = 0; i < c.n; i++) { const l = A.i[i * 4 + 1]; if (l < 8) { const t = ((s - A.i[i * 4] + 8) % 4); if (t > l) continue; } for (let k = 0; k < 16; k++) I[j * 16 + k] = A.m[i * 16 + k]; for (let k = 0; k < 4; k++) { a[j * 4 + k] = A.i[i * 4 + k]; b[j * 4 + k] = A.j[i * 4 + k]; } j++; } c.m.count = j; c.m.visible = j > 0; if (c.cast) c.m.layers.set(j > c.n * .2 ? 0 : 1); c.m.instanceMatrix.needsUpdate = c.aI.needsUpdate = c.aJ.needsUpdate = true; } }
+  function sow(s) { if (abs(s - last) < .004) return; last = s; for (const c of crowd) { let j = 0; const { A } = c, I = c.m.instanceMatrix.array, a = c.aI.array, b = c.aJ.array; for (let i = 0; i < c.n; i++) { const l = A.i[i * 4 + 1]; if (l < 8) { const t = ((s - A.i[i * 4] + 8) % 4); if (t > l) continue; } for (let k = 0; k < 16; k++) I[j * 16 + k] = A.m[i * 16 + k]; for (let k = 0; k < 4; k++) { a[j * 4 + k] = A.i[i * 4 + k]; b[j * 4 + k] = A.j[i * 4 + k]; } j++; } c.m.count = j; c.m.visible = j > 0; if (c.cast) c.m.layers.set(j > c.n * c.cast ? 0 : 1); c.m.instanceMatrix.needsUpdate = c.aI.needsUpdate = c.aJ.needsUpdate = true; } }
 
   // ---- his face, and what he does with it
   const Mx = new THREE.Matrix4(), Q1 = new THREE.Quaternion(), E1 = new THREE.Euler(), hinge = (i, x, y, z, rx, ry = 0, rz = 0) => { E1.set(rx, ry, rz); bones[i].makeRotationFromEuler(E1); Mx.makeTranslation(-x, -y, -z); bones[i].multiply(Mx); Mx.makeTranslation(x, y, z); bones[i].premultiply(Mx); };
@@ -336,7 +339,7 @@ export function make(C, R, G) {
   const WALK = [[-37, -40, 27, -25, -18, 33], [-38, -31, 33, -23, -10, 36], [-38, -20, 39, -20, 0, 37], [-36, -9, 42, -17, 5, 35], [-32.5, -2.0, 40.5, -13, 4, 34], [-29.5, .5, 38.6, -11, 4.2, 33.6]];
   const eyeWay = new THREE.CatmullRomCurve3(WALK.map(p => V(p[0], p[1], p[2]))), lookWay = new THREE.CatmullRomCurve3(WALK.map(p => V(p[3], p[4], p[5])));
   const P = V(), N = V(), D = V(), A3 = V(), B3 = V(), cp = V(), cl = V(), cu = V(0, 1, 0), key = V(), at0 = V(0, -8, 0), cu0 = V(0, 1, 0); let act = 0, w = 0, T = 0, az = 0, laz = 0, haz = 0, el = -.05, dist = 215, va = 0, near = 0, said = {}, st = { x: 0, y: 0 }, blow = 0, start = 0, bob = 0, shade = 0, turn = 0, from = { p: V(), l: V(), u: V(), f: 50 };
-  const mouth = V(0, -24, 37), S_ = { x: 0, y: 0 };
+  const mouth = V(0, -28.5, 28), S_ = { x: 0, y: 0 };
   const grumble = () => { const s = C.sound; talk = 1.5; if (!s?.c || !s.on) return; const t = s.c.currentTime; for (let i = 0; i < 6; i++) { const o = s.tone(72 + 26 * Math.random(), t + i * .17, .15, .16, 'sawtooth', s.lp, .03, .06); o.frequency.exponentialRampToValueAtTime(58 + 20 * Math.random(), t + i * .17 + .15); } };
   const mutter = (k, text) => { if (said[k] || said.n > 2) return; said[k] = 1; said.n = (said.n || 0) + 1; C.say(text, '', 0, true); grumble(); };
   const pal = [new THREE.Color(), new THREE.Color()]; const inks = s => { const i = floor(s * 2) % 8, j = (i + 1) % 8, f = ss(.15, .85, s * 2 - floor(s * 2)); for (let k = 0; k < 5; k++) { const a = YEAR[i][k], b = YEAR[j][k], v = u.uPal.value[k]; v.set(mix(a >> 16, b >> 16, f) / 255, mix(a >> 8 & 255, b >> 8 & 255, f) / 255, mix(a & 255, b & 255, f) / 255); } };
@@ -346,8 +349,8 @@ export function make(C, R, G) {
       look.set(60, 60, 60); aim.copy(look); gz[0][0] = gz[1][0] = .7; gz[0][1] = gz[1][1] = .45; act = 0; w = T = va = near = blow = bob = shade = turn = 0; said = {}; start = [0, 1, 3, 2][(R.visits_ - 1) % 4] * TURN; az = laz = haz = start; dist = 215; el = -.05; last = -9; Object.assign(F, { jaw: 0, lid: .55, low: .3, cross: .4, puff: 0, nose: 0 }); Object.assign(W, F); wink[0] = wink[1] = 0; nextBlink = 99; talk = 0; poke.value.w = 0;
       U.uAmb.value = .10; U.uAmbC.value.set(1, 1, 1); U.uSoft.value = .5; u.uFog.value = 0; u.uSky.value.set(.80, 1, .02); u.uQuiet.value = .30; u.uPig.value = .8; u.uBold.value = 2.0; U.uExp.value = 1.35; hero.speed = 4; R.shade = shop;
     },
-    walk(q) { act = 0; w = q; WALK.now = 1; },
-    jump(s, d = 0) { act = 3; T = 20; az = laz = haz = (s - 1) * TURN; va = .13; turn = .30; haz -= .30; 0; near = d; shade = 1; nextBlink = 99; said = { a: 1, b: 1, c: 1 }; Object.assign(W, { lid: .42, low: .55, cross: 1, jaw: 0, puff: 0 }); Object.assign(F, W); },
+    walk(q) { act = 0; w = q; },
+    jump(s, d = 0) { act = 3; T = 20; az = laz = haz = (s - 1) * TURN; va = .13; turn = .30; haz -= .30; near = d; shade = 1; nextBlink = 99; said = { a: 1, b: 1, c: 1 }; Object.assign(W, { lid: .42, low: .55, cross: 1, jaw: 0, puff: 0 }); Object.assign(F, W); },
     step(dt, h, t, s) {
       T += dt; S_.x = ease(S_.x, s.x * (1 - s.auto), 5, dt); S_.y = ease(S_.y, s.y * (1 - s.auto), 5, dt); const calm = C.calm ? .6 : 1;
       if (act === 0) { // an orchard, as far as anyone knows
@@ -359,9 +362,9 @@ export function make(C, R, G) {
         const y = YR(az); if (y > 2.75 && y < 3.4 && T > 6) mutter('b', "I was better looking over there."); if (near > .55) mutter('c', "Hold still."); if (near > .93) { act = 4; T = 0; }
         if (s.tap) { A3.set(s.px, s.py, .5).unproject(C.cam).sub(C.cam.position).normalize(); B3.copy(C.cam.position); let d = 0, ok = 0; for (let i = 0; i < 50; i++) { P.copy(B3).addScaledVector(A3, d); head.worldToLocal(P); const q = skull(P.x, P.y, P.z, 1); if (q < 1.5) { ok = 1; break; } d += max(.5, q * .8); if (d > 500) break; } if (ok) { poke.value.set(...head.localToWorld(P.clone()).toArray(), 5); if (P.z > 0) { wink[P.x < 0 ? 0 : 1] = 1; } C.sound?.pop?.(); mutter('d', "Leave that. It isn't ripe."); } } }
       else if (act === 4) { near = 1; W.jaw = 1; if (!said.z) { said.z = 1; P.copy(mouth).applyMatrix4(head.matrixWorld).project(C.cam); C.go(null, { x: P.x * .5 + .5, y: P.y * .5 + .5 }); } }
-      U.uAmb.value = mix(.17, .10, act < 2 ? 0 : 1); poke.value.w = abs(poke.value.w) < .02 ? 0 : poke.value.w * exp(-dt * 2.4); if (poke.value.w) poke.value.w *= 1; blow = max(0, blow - dt * .35);
+      U.uAmb.value = mix(.17, .10, act < 2 ? 0 : 1); poke.value.w = abs(poke.value.w) < .02 ? 0 : poke.value.w * exp(-dt * 2.4); blow = max(0, blow - dt * .35);
       turn = ease(turn, clamp(va * 2.6, -.34, .34), 1.2, dt); haz = ease(haz, az - turn, 1.8, dt); laz = ease(laz, az, 1.1, dt); head.rotation.y = haz; head.rotation.x = act > 1 ? -.02 - el * .25 : 0; head.updateMatrixWorld(); if (act === 0 || act === 1 && T < .4) { look.set(60, 60, 60); reach = .8; } else { look.copy(C.cam.position); head.worldToLocal(look); reach = act === 1 ? .8 : .55; }
-      const yr = YR(act > 1 ? az : start); U.uRoomT.value.set(yr, az / TURN, 0, blow); sow(yr); core.layers.set(yr > 2.1 && yr < 3.9 ? 0 : 1); inks(yr); pose(dt, t);
+      const yr = YR(act > 1 ? az : start); U.uRoomT.value.set(yr, az / TURN, 0, blow); sow(yr); core.layers.set(yr > 2.1 && yr < 3.9 ? 0 : 1); rung.layers.set(act < 2 ? 0 : 1); inks(yr); pose(dt, t);
       shade = ease(shade, act >= 2 ? 1 : 0, 1.2, dt); R.shadeK = .50 * shade * (rnd(floor(t * 14)) < .02 ? .8 : 1);
       // the key light is somewhere over your shoulder; on his cheek it's the late sun
       const lo = act < 2 ? 0 : ss(0, 3, act === 2 ? T : 9), la = laz - .92; key.set(sin(la) * 250, 150, cos(la) * 250); if (lo < 1) key.lerp(D.set(-200, -25, 135).applyAxisAngle(cu0, haz), 1 - lo); R.light(0, key, [1, .94, .84], mix(3.9, 5.0, lo), 260, 0); R.light(1, D.set(sin(laz + 1.5) * 150, 10, cos(laz + 1.5) * 150), [.72, .84, 1], .55, 120, 0); R.light(2, D.set(sin(laz) * 160, 60, cos(laz) * 160), [1, .96, .9], mix(.55, 1.5, ss(.75, .25, min(yr, 4 - yr))), 200, 0);
@@ -372,13 +375,13 @@ export function make(C, R, G) {
     view(cam, dt, t, snap) {
       const asp = cam.aspect, tall = asp < 1; let fov = tall ? 60 : 40, D0 = tall ? 205 / max(.42, min(1, asp * 1.9)) * 1.02 : 236;
       // round him
-      const e = el, d = mix(D0, 44, ss(0, 1, near)); P.set(sin(az) * cos(e) * d, sin(e) * d - 10 * (1 - near) - 22 * near, cos(az) * cos(e) * d); N.set(0, mix(tall ? 27 : 4, -23, near), 0).addScaledVector(A3.set(sin(haz), 0, cos(haz)), 30 * near);
+      const e = el, d = mix(D0, 90, ss(0, 1, near)); P.set(sin(az) * cos(e) * d, sin(e) * d - 10 * (1 - near) - 22 * near, cos(az) * cos(e) * d); N.set(0, mix(tall ? 27 : 4, -23, near), 0).addScaledVector(A3.set(sin(haz), 0, cos(haz)), 30 * near);
       if (act < 2) { const q = clamp(w), br = C.calm ? 0 : 1; eyeWay.getPoint(q, cp); lookWay.getPoint(q, cl); cu.set(mix(-.42, -.05, ss(.2, .8, q)), mix(-.30, -.10, q), .9).normalize(); A3.copy(cl).sub(cp); B3.crossVectors(A3, cu).normalize(); cp.addScaledVector(B3, S_.x * 2.2 + .25 * br * sin(t * .9)).addScaledVector(cu, .22 * br * sin(t * 1.7) - S_.y * 1.6); cl.addScaledVector(B3, S_.x * 9).addScaledVector(cu, -S_.y * 3); fov = tall ? 74 : 54; head.updateMatrixWorld();
         // the ground tips up on end, and it was never ground
         if (act === 1) { const k = ss(.7, 3.3, T); cp.lerp(A3.set(-16.5, -1.5, 63), k); cl.lerp(A3.set(-14.2, 7.2, 30), ss(.3, 2.4, T)); const a = k * PI / 2; cu.set(mix(-.05, 0, k), sin(a), cos(a)).normalize(); fov = mix(fov, tall ? 62 : 46, k); }
         cp.applyMatrix4(head.matrixWorld); cl.applyMatrix4(head.matrixWorld); cu.transformDirection(head.matrixWorld); from.f = fov; }
       else if (act === 2) { const L = 4.6 / (C.calm ? .6 : 1), k = 1 - pow(1 - clamp(T / L), 3.2), k2 = ss(0, .8, k); A3.copy(P).sub(from.p); cp.copy(from.p).addScaledVector(A3, k); cl.copy(from.l).lerp(N, k2); cu.copy(from.u).lerp(B3.set(0, 1, 0), k2).normalize(); fov = mix(from.f, fov, k2) + (C.calm ? 0 : 14 * sin(k * PI) * (1 - k)); }
-      else { cp.copy(P); cl.copy(N); cu.set(0, 1, 0); }
+      else { cp.copy(P); cl.copy(N); cu.set(0, 1, 0); if (near > .4) { const k = ss(.4, .93, near), g = act === 4 ? ss(0, 1.1, T) : 0; head.updateMatrixWorld(); cp.lerp(head.localToWorld(A3.set(0, mix(-35, -30, g), mix(88, 46, g))), k); cl.lerp(head.localToWorld(A3.set(0, -28.5, 20)), k); if (tall) fov = mix(fov, 50, k); } }
       cam.position.copy(cp); cam.up.copy(cu); cam.fov = fov; cam.near = act < 2 ? .3 : 2; cam.lookAt(cl);
     },
     shadow: () => ({ at: at0, fov: act < 2 ? 24 : 30, near: 60, far: 480 }),
