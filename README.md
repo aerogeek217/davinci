@@ -1,6 +1,8 @@
 # The great bird
 
-Leonardo's flying machine gets up off the page and leaves. You fly it (or his corkscrew, or his linen parachute) through nine rooms drawn in ink as you watch. Everything is in the old manner except the shadows, which have got ahead of themselves.
+Leonardo's flying machine gets up off the page and leaves. You fly it (or his corkscrew, or his linen parachute) through rooms drawn in ink as you watch. Everything is in the old manner except the shadows, which have got ahead of themselves.
+
+Some of the worlds have nothing to do with Leonardo. In those there's no machine; each one works in its own way.
 
 It runs in a browser with WebGL 2. There's nothing to install or build.
 
