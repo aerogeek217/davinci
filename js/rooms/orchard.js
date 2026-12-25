@@ -203,7 +203,7 @@ export function layout(q) {
   // shoulders: a heap, every season
   for (let k = 0; k < 4; k++) for (let i = 0; i < 44; i++) { const a = (i * .618034 % 1) * TAU, t = R(4), rr = mix(26, 72, t), y = -68 - 22 * t * t - 3 * R(5); const sp = [['leaf', 'daisy', 'leaf'], ['cabbage', 'cabbage', 'cabbage'], ['vine', 'pumpkin', 'vine'], ['root', 'vine', 'root']][k][floor(R(6) * 2.99)], lf = sp === 'cabbage' || sp === 'vine' || sp === 'leaf'; const n = V(sin(a) * .5, 1, cos(a) * .5); put(sp, V(sin(a) * rr, y, cos(a) * rr * .8 - 10), lf ? V(sin(a), .5, cos(a)) : tilt(n, .3), sp === 'root' ? n : up, sp === 'root' ? [8, 7, 8] : lf ? 15 + 5 * R(7) : 11 + 4 * R(7), { k, fall: 0, tone: 1.6 }); }
   // somebody was picking him
-  { put('ladder', V(-34.5, -20, 28), V(.30, .34, .86), V(-.8, -.5, .3), 2.9, { l: 9 }); const e = front(-20, -17); put('basket', e.p.addScaledVector(e.n, 5.2), e.n, up, 2.2, { l: 9 }); }
+  { const foot = V(-34.5, -20, 28), lean = V(.30, .34, .86).normalize(), hang = V(-.22, -.20, .9).normalize(); put('ladder', foot, lean, V(-.8, -.5, .3), 2.9, { l: 9 }); put('basket', foot.clone().addScaledVector(lean, 2.9 * 2.93).addScaledVector(hang, -2.15).add(V(-.35, -.9, 0)), hang, fwd, 2.1, { l: 9 }); }
   // the basket goes along with the ladder, in one piece
   L.ladder.with = new THREE.Matrix4().fromArray(L.ladder.m, 0).invert().multiply(new THREE.Matrix4().fromArray(L.basket.m, 0)); delete L.basket;
   for (const k in L) { L[k].n = L[k].i.length / 4; for (const a of ['m', 'i', 'j']) L[k][a] = new Float32Array(L[k][a]); }
