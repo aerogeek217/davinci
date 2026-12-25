@@ -44,7 +44,7 @@ export function make(C, R, G) {
   const ropes = seeds.map((_, i) => { const g = new THREE.CylinderGeometry(1, 1, 1, 7, 14, true).translate(0, .5, 0); const n = g.attributes.position.count; g.setAttribute('aK', new THREE.BufferAttribute(new Float32Array(n * 4), 4)); return R.add(g, { kinds: [21], kind: 21, noShadow: 1, vobj: `float t_=p.y;float w_=${(.05).toFixed(3)}*(.25+pow(abs(t_-.5)*2.,3.)*1.6);p.xz*=w_;p.x+=sin(t_*9.+uId)*.04;` }, 1, strands); });
   const fresh = { p: false };
   return {
-    ghost: 'jet', level: 1, g: 7, cruise: 13, shadeFrom: (h, o) => o.copy(R.L[0].p), cages: [V(-14, 24, -92), V(120, 44, 32), V(-96, 52, -52)], cam: { d: 15, h: 5.2, ahead: 9, fov: 52 }, mirror: { p: mir.position, q: mir.quaternion, r: 11 },
+    reach: 170, ghost: 'jet', level: 1, g: 7, cruise: 13, shadeFrom: (h, o) => o.copy(R.L[0].p), cages: [V(-14, 24, -92), V(120, 44, 32), V(-96, 52, -52)], cam: { d: 15, h: 5.2, ahead: 9, fov: 52 }, mirror: { p: mir.position, q: mir.quaternion, r: 11 },
     enter(first) { U.uPage.value = page; fresh.p = first; up = first ? 0 : 1; grown = first ? 0 : 1; T = 0; this.hold = first; for (const p of pop) p.v = 0; if (first) { hero.place(V(0, .05, 2), V(0, .05, -10)); U.uMorph.value.set(20, 28, 1, 0); U.uRoomU.value.set(0, 0, 0, 0); } else hero.place(V(-10, 40, 60), V(0, 22, -20)); strands.visible = first; u.uFogC.value.set(.02, .012, .008); u.uFog.value = .0009; u.uSky.value.set(.40, 1.75, .18); u.uSkyH.value = .8; U.uAmb.value = .13; u.uWob.value = 1.6; },
     up: (p, o) => o.set(0, 1, 0),
     surface(p) { if (T < 14 && fresh.p) return 9; const on = Math.abs(p.x) < PW / 2 && Math.abs(p.z) < PH / 2 ? lie(p.x, p.z) : -3.2; return p.y - on; },

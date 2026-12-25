@@ -44,7 +44,7 @@ export async function make(C, R, G) {
   const altars = [0, 1].map(() => { const g = new THREE.Group(); R.scene.add(g); const h = R.add(G.heart, { kinds: [4, 13], vhead: 'in vec3 aC;uniform vec4 uHeart;', vobj: boom, uniforms: { uHeart: Uh }, noShadow: 1 }, 1, g); h.position.y = HY; const v = R.add(G.vessels, { kinds: [3, 13], vobj: `p+=n*.16*uBeat;`, noShadow: 1 }, 1, g); v.position.y = HY; R.add(G.organ, { kinds: [1, 4, 7, 9, 18, 31] }, 1, g); R.add(G.selfie, { kinds: [0] }, 2, g); return g; });
   return { ghost: 'shuttle', g: 5, cruise: 17, level: 1, turn: .9, cages: [V(6, 12, -40), V(-7, 40, -150), V(9, 24, -190)], cam: { d: 14, h: 4, ahead: 12, fov: 60 },
     enter() { hero.place(V(-3, 13, 34), V(0, 17, -40)); up.set(0, 1, 0); this.sgn = 1; bt = 9; swim = 1.9 + C.rng() * 4; U.uNave.value.set(HW, BZ, 8.6, 37); U.uSun.value.set(-.80, .58, .18).normalize(); U.uSunC.value.set(1, .97, .9, 8.0); U.uAmb.value = .05; U.uAmbC.value.set(.7, .75, 1); u.uShaft.value = .036; u.uFogC.value.set(.05, .028, .030); u.uFog.value = .0046; u.uHat.value = .5; u.uQuiet.value = .2; },
-    up: (p, o) => o.copy(up), surface: p => Math.min(p.y, vy(p.x) - p.y + .5), wrapCage(k) { k.g.position.z = k.p.z + Math.round((hero.p.z - k.p.z + (hero.f.z < 0 ? -80 : 80)) / LOOP) * LOOP; },
+    seat: p => { p.x *= .3; }, up: (p, o) => o.copy(up), surface: p => Math.min(p.y, vy(p.x) - p.y + .5), wrapCage(k) { k.g.position.z = k.p.z + Math.round((hero.p.z - k.p.z + (hero.f.z < 0 ? -80 : 80)) / LOOP) * LOOP; },
     path(w) { return D.set(9 * Math.sin(w * .5), up.y > 0 ? 19 + 7 * Math.sin(w * .37) : 36 + 6 * Math.sin(w * .4), hero.p.z - 40); },
     step(dt, h, t) {
       // it beats: two thumps and a rest, and each one shoves the air along

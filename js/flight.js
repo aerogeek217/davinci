@@ -1,7 +1,7 @@
 // One flying machine, many ideas about gravity.
 import * as THREE from './lib/three.module.js';
 import { V } from './build.js';
-const f = V(), r = V(), u = V(), t = V(), a = V(), q1 = new THREE.Quaternion(), m = new THREE.Matrix4(), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1);
+const f = V(), r = V(), u = V(), t = V(), a = V(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), m = new THREE.Matrix4(), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1);
 export class Flyer {
   constructor() { this.p = V(); this.q = new THREE.Quaternion(); this.speed = 14; this.w = V(); this.f = V(0, 0, -1); this.up = V(0, 1, 0); this.r = V(1, 0, 0); this.flap = 0; this.phase = 1.2; this.amp = .1; this.bank = 0; this.sx = 0; this.sy = 0; this.lift = 0; this.vis = new THREE.Quaternion(); this.beat = 0; this.mode = 'wings'; this.v = V(); this.spin = 0; this.sway = [0, 0, 0, 0]; }
   axes() { this.f.set(0, 0, -1).applyQuaternion(this.q); this.up.set(0, 1, 0).applyQuaternion(this.q); this.r.set(1, 0, 0).applyQuaternion(this.q); }
@@ -31,5 +31,13 @@ export class Flyer {
     this.bank = (screw ? S[0] - this.sx * .22 : S[0]) + wb * Math.cos(wf); this.vis.copy(this.q); q1.setFromAxisAngle(Z, this.bank); this.vis.multiply(q1); q1.setFromAxisAngle(X, (screw ? -.30 * fl - S[1] * .5 : S[1]) + wb * Math.sin(wf * (screw ? 1 : .73))); this.vis.multiply(q1);
   }
   // which way to lean to get somewhere
+  // the air thickens near anything hard, so you slide along it instead of hitting it. Says how hard you leaned on it
+  skim(dt, room) {
+    const f = p => room.surface(p), d = f(this.p); if (d > 10) return 0; const e = .7, n = a; n.set(0, 0, 0); for (const k of ['x', 'y', 'z']) { t.copy(this.p); t[k] += e; const hi = f(t); t[k] -= 2 * e; n[k] = hi - f(t); } if (n.lengthSq() < 1e-6) room.up(this.p, n); n.normalize();
+    const near = 1 - Math.max(0, Math.min(1, (d - 2) / 8)); let into = 0;
+    if (this.mode === 'wings') { into = Math.max(0, -this.f.dot(n)); if (into > 0 || d < 3) { t.copy(this.f).addScaledVector(n, into + .20 * near).normalize(); q1.setFromUnitVectors(this.f, t); q2.identity().slerp(q1, 1 - Math.exp(-dt * (1 + 9 * near * near))); this.q.premultiply(q2).normalize(); this.axes(); } }
+    else { const s = -this.v.dot(n); if (s > 0) { into = s / Math.max(6, this.speed); this.v.addScaledVector(n, s * (1 - Math.exp(-dt * 14 * near * near))); } }
+    const w = -this.w.dot(n); if (w > 0) this.w.addScaledVector(n, w * near); if (d < 2.4) this.p.addScaledVector(n, d < .9 ? .9 - d + 1.5 * Math.min(1, dt * 8) : (2.4 - d) * Math.min(1, dt * 8)); return d < 4 ? into : 0;
+  }
   aim(p, out) { t.copy(p).sub(this.p); const d = t.length(); t.multiplyScalar(1 / (d || 1)); const x = t.dot(this.r), y = t.dot(this.up), z = t.dot(this.f); const yaw = Math.atan2(x, Math.max(z, -.999)), k = z < 0 ? Math.sign(x || 1) : Math.max(-1, Math.min(1, yaw * 1.7)); out.x = k * .8; out.y = Math.max(-1, Math.min(1, Math.asin(Math.max(-1, Math.min(1, y))) * 1.8)) * .75; return d; }
 }

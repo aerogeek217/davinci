@@ -19,7 +19,7 @@ Then open http://localhost:8000.
 - Steer with the mouse, a finger or the arrow keys. Push up to dive, pull down to climb.
 - Press and hold (or hold the space bar) to flap.
 - 1, 2 and 3 swap machines. The icons are in the bottom left corner, the sound and the "What is this?" page in the top right. Both hide while you fly; point at the corner or tap to bring them back.
-- Fly into your own shadow to change rooms.
+- After a while your shadow gets up and stands in front of you with the next room showing through it. Fly into it to go there, or turn away and it'll come back later. Flying low calls it sooner. You can't crash.
 
 ## Find your way round
 

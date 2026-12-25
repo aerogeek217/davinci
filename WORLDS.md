@@ -60,14 +60,15 @@ What a module can export:
 
 What `make` returns decides how you get about:
 
-- **You fly.** Leave `own` out and copy the shape of `js/rooms/stair.js` or `sea.js`: `path`, `surface`, `up`, `cam`, `cruise` and so on. Crossing `surface` leaves the room.
+- **You fly.** Leave `own` out and copy the shape of `js/rooms/stair.js` or `sea.js`: `path`, `surface`, `up`, `cam`, `cruise` and so on. `surface(p)` is how far a point is from anything solid; the machine slides along it and never crashes. The way out is looked after for you: after a while the person's shadow stands up ahead of them with the next room showing through it (`js/door.js`). `reach` is how far from the middle it may stand, `seat(p)` nudges it somewhere sensible, and `maw(p)`, if you want one, is the distance to something you can fall into.
 - **Anything else.** `own: true`. The machines are put away and the world is all yours: walk, sink, get carried, sit still. You get `step(dt, hero, t, steer)` and `view(cam, dt, t, snap)`, which must set the camera's position, up, fov and direction. `steer` has:
   - `x`, `y`: mouse from the middle, finger drag, or arrow keys, -1 to 1. Up on the mouse or arrows gives a **negative** `y`.
   - `px`, `py`: where the pointer is, -1 to 1, up is positive. `held`: pressing. `tap`: true for one step after a short press.
   - `auto`: 0 to 1. At 1 nobody is touching it, so the world should run itself beautifully.
   - `press: 'word'` puts a button with that word on phones, which counts as `held`. Leave it out for no button.
   - `show`: seconds before moving on when nobody's there. 45 if you don't say.
-- Every world needs a way out that belongs to it. Call `G.go()`, or `G.go(null, { x, y })` to say where on the screen the ink starts to spread. People who find nothing must still get out in a minute or two.
+- Every world needs a way out that belongs to it. Call `G.go()`, or `G.go(null, { x, y })` to say where on the screen the ink starts to spread. People who find nothing must still get out in a minute or two. `G.go(null, { x, y, picture: true })` floods the page with a picture of the next room instead of black.
+- Every world needs a picture for that, 640 by 640, in `art/glimpse/NAME.jpg`: no machine, no words, the best thing in the middle. `tools/glimpse.sh "room=NAME&t=9"` takes one.
 - `enter(first)` must put everything back to the start. People come back. `defaults()` in `main.js` lists the settings that get reset for you.
 - `shadow(hero)`: where the main shadow looks: `{ at, fov, near, far }`. Light 0 casts it. Shadows are drawn from layer 0 (seen and casts) and 2 (casts only); layer 1 is seen only.
 

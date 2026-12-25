@@ -170,6 +170,9 @@ void main(){
   gA=vec4(vn_.xy*.5+.5,vZ,fract(idv*.6180339+float(K)*.137)*.98+.01+HERO);
   gB=vec4(.5+.5*I-.5*chalk*(1.-I),clamp(L*.5,0.,1.),lineS,clamp(emis*.4,0.,1.));
   gC=vec4(P/max(pm,1e-3),uFoggy);
+  #ifdef DOOR
+  gA=vec4(.5,.5,vZ,4.5);gB=vec4(.5,0.,1.,0.);gC=vec4(1.,1.,1.,.5);
+  #endif
 }`;
 const FRAG_SH = o => /* glsl */`layout(location=0) out vec4 o_;${HEAD(o)}
 void main(){int K=int(vK.x+.5);vec2 uv=vUv;${o.kinds.filter(k => SURF_DISCARD[k]).map(k => `if(K==${k}){${SURF_DISCARD[k]}}`).join('')} o_=vec4(1.);}`;
@@ -181,7 +184,7 @@ export function ink(opts = {}) {
   const o = { ...opts, kinds, lights: Math.max(1, r.lights || 1), warp: r.warp, sun: r.sun };
   const defines = { SHN: quality.shadowTaps, HERO: opts.hero ? '2.' : '0.' }; if (quality.cross) defines.CROSS = 1; if (r.sun === 'glass') defines.GLAZED = 1;
   for (const k of ['WING', 'MORPH', 'RIBBON', 'STRETCH']) if (opts[k]) defines[k] = 1;
-  if (r.warp && r.warp !== 'none' && !opts.WING) defines.BENT = 1;
+  if (r.warp && r.warp !== 'none' && !opts.WING) defines.BENT = 1; if (opts.door) defines.DOOR = 1;
   const uniforms = Object.assign({}, U, {
     uKind: { value: opts.kind || 0 }, uId: { value: opts.id ?? (nextId = (nextId * 1.7 + 5) % 97) }, uSelf: { value: opts.noShadow ? 1 : 0 }, uKeyG: { value: opts.keyGain ?? 1 },
     uTile: { value: v2(...(Array.isArray(opts.tile) ? opts.tile : [opts.tile || 6, opts.tile || 6])) }, uGlow: { value: opts.glow ?? 1 }, uRelief: { value: opts.relief || null }, uRibbon: { value: opts.ribbon ?? 1 }, uFoggy: { value: .5 + .5 * (opts.fog ?? 1) }, uSeeMe: { value: opts.me ?? (opts.WING || opts.RIBBON ? 0 : 1) },
@@ -222,7 +225,7 @@ void main(){float z=texture(tA,vUv).z;vec2 U0=vUv;${RAY}vec3 s_=vec3(0.);float t
 
 // The drawing pass.
 const DRAW_F = o => /* glsl */`layout(location=0) out vec4 o; in vec2 vUv;
-uniform highp sampler2D tA; uniform sampler2D tB,tC,tPaper,tL; uniform vec2 uRes; uniform float uPx,uBoil,uSeed,uAsp,uFog,uWob,uErase,uEdgeFade,uNight,uTime,uPig,uBold,uSkyH,uQuiet,uHat;uniform vec4 uSkyC,uHs; uniform float uHb; uniform vec3 uPal[5]; uniform vec3 uFogC,uSky;
+uniform highp sampler2D tA; uniform sampler2D tB,tC,tPaper,tL; uniform vec2 uRes; uniform float uPx,uBoil,uSeed,uAsp,uFog,uWob,uErase,uEdgeFade,uNight,uTime,uPig,uBold,uSkyH,uQuiet,uHat;uniform vec4 uSkyC,uHs; uniform float uHb,uDoorK; uniform vec4 uDoor; uniform sampler2D uGlimpse; uniform vec3 uPal[5]; uniform vec3 uFogC,uSky;
 ${o.hole ? 'uniform float uHoleR,uHoleZ,uLeaf; uniform vec2 uHoleS;' : ''}
 ${NOISE}${LINE}
 vec4 A(vec2 uv){return texture(tA,uv);}
@@ -270,6 +273,11 @@ void main(){
   float lum=dot(col,lumw);float bite=.86+.26*pp.r;float dark=smoothstep(.115,.055,lum);vec3 inkc=uPal[0]*(.85+.3*pp.r);
   col=mix(col,inkc,clamp(hatch*bite*(1.-dark)*.86,0.,1.));col=mix(col,inkc,clamp(ln*bite*(1.-dark),0.,1.));col=mix(col,mix(uPal[2],uPal[3],uNight)*mix(vec3(1.),pg,.4),clamp(ln*bite*mix(.62,.95,uNight)*dark,0.,1.));
   col=mix(col,uPal[4]*mix(vec3(1.),pg,.2),clamp(chalk*(.70+.6*pp.r)*.95*(1.-dark*(1.-uNight)),0.,1.));
+  // your shadow, standing up: ink at the edge, and the next room inside it
+  if(uDoor.w>0.){vec2 ps=uPx/uRes;vec2 g=(vUv-uDoor.xy)*vec2(uAsp,1.)/uDoor.z;if(length(g)<1.25||uDoor.z>.9){vec4 a0=A(u1);float me=step(3.5,a0.w),a=1.,b=0.,c_=0.,dz=9999.;float w1=2.4+1.6*vn(px*.05+uTime*.7),w2=6.5+4.*vn(px*.022-uTime*.9),w3=w2+2.2;
+    for(int i=0;i<12;i++){float t=float(i)*.5236+.2;vec2 q=vec2(cos(t),sin(t))*ps;a=min(a,step(3.5,A(u1+q*2.6).w));vec4 n_=A(u1+q*w1);if(n_.w>3.5){b=1.;dz=n_.z;}n_=A(u1+q*w3);if(n_.w>3.5)dz=min(dz,n_.z);c_=max(c_,step(3.5,n_.w));}
+    if(me>.5){vec2 gu=clamp(g+.5,.004,.996);vec3 pc=texture(uGlimpse,gu).rgb;float op=smoothstep(.0,.10,uDoorK*1.25-length(g)*.95-.22*(1.-uDoorK)*vn(g*9.+3.));vec3 ik=vec3(.032,.015,.010)+.02*pp.r;col=mix(ik,pc*1.04,op*mix(a,1.,smoothstep(.6,1.2,uDoor.z)));}
+    else if((a0.z<=0.||a0.z>dz)&&(a0.w<1.5)){float in2=0.;for(int i=0;i<8;i++){float t=float(i)*.7854;in2=max(in2,step(3.5,A(u1+vec2(cos(t),sin(t))*ps*w2).w));}col=mix(col,uPal[4]*mix(vec3(1.),pg,.1)*1.05,b);float ring=(1.-b)*(c_-in2*c_);col=mix(col,mix(uPal[0],uPal[4],step(dot(col,lumw),.22)),ring*.85);col=mix(col,uPal[4],(1.-b)*in2*.30);}}}
   // it's still paper
   col*=.95+.10*pp.r;col=mix(col,col*vec3(.80,.62,.44),pp.b*.30);col*=1.-.10*pp.a;
   ${o.hole ? `if(!fr){vec2 d=(vUv-uHoleS)*vec2(uAsp,1.);float r=length(d),R=uHoleR;float a=atan(d.y,d.x);float w=1.+.006*vn(vec2(a*9.,1.));float k=smoothstep(R*w,R*.965*w,r);col=mix(col,vec3(.012,.006,.004)+.018*pp.r,k);
@@ -286,7 +294,7 @@ void main(){
 }`;
 
 // Last: smooth the pen, then whatever is happening to the page itself.
-const FINAL_F = /* glsl */`layout(location=0) out vec4 o; in vec2 vUv; uniform sampler2D tD; uniform vec2 uRes; uniform float uAsp,uTime,uFlip,uFold,uSwirl,uPx; uniform vec4 uBlot; uniform vec3 uBlotS;
+const FINAL_F = /* glsl */`layout(location=0) out vec4 o; in vec2 vUv; uniform sampler2D tD,uGlimpse; uniform vec2 uRes; uniform float uAsp,uTime,uFlip,uFold,uSwirl,uPx; uniform vec4 uBlot; uniform vec3 uBlotS;
 ${NOISE}
 vec2 bend(vec2 uv){
   if(uFlip>.5)uv.x=1.-uv.x;
@@ -298,7 +306,7 @@ void main(){vec2 uv=bend(vUv);vec2 e=.75/uRes;vec3 c=texture(tD,uv).rgb*.40+(tex
   if(uBlot.w>0.){ // the shadow opens, or closes: a pool of ink with a wandering edge
     vec2 p=(vUv-uBlot.xy)*vec2(uAsp,1.);float a=atan(p.y,p.x);float r=length(p);float n=vn(vec2(a*2.2+9.,uBlotS.x))*.5+vn(vec2(a*6.+3.,uBlotS.x+4.))*.28+vn(p*14.+uBlotS.x)*.22;float R=uBlot.z*2.1*(.62+.76*n);
     float fing=smoothstep(.72,.95,vn(vec2(a*13.,uBlotS.x+2.)))*.35*uBlot.z;float m=smoothstep(R+fing+.012,R+fing-.012,r);if(uBlot.w>1.5)m=1.-m;
-    vec3 ik=vec3(.030,.014,.008)+.02*vn(vUv*vec2(900.,900.));float rim=smoothstep(.0,.06,abs(r-R-fing));c=mix(c,ik,m);c=mix(c*vec3(.72,.55,.38),c,mix(1.,rim,1.-m));}
+    vec3 ik=vec3(.030,.014,.008)+.02*vn(vUv*vec2(900.,900.));if(uBlotS.y>0.)ik=texture(uGlimpse,clamp((uv-.5)*vec2(uAsp,1.)/(max(1.,uAsp)*1.02)+.5,.004,.996)).rgb*1.02;float rim=smoothstep(.0,.06,abs(r-R-fing));c=mix(c,ik,m);c=mix(c*vec3(.72,.55,.38),c,mix(1.,rim,1.-m));}
   o=vec4(c,1.);}`;
 
 const rgb = h => v3((h >> 16) / 255, (h >> 8 & 255) / 255, (h & 255) / 255);
@@ -324,7 +332,7 @@ export class Ink {
       tA: { value: this.g.textures[0] }, tB: { value: this.g.textures[1] }, tC: { value: this.g.textures[2] }, tPaper: { value: this.paper.texture }, tL: { value: this.air.texture }, tD: { value: this.d.texture },
       uRes: { value: v2(4, 4) }, uSeed: { value: 0 }, uIPV: { value: new THREE.Matrix4() }, uPV: { value: new THREE.Matrix4() }, uFw: { value: v3() }, uShaft: { value: 0 }, uFog: { value: 0 }, uFogC: { value: v3(.1, .07, .05) }, uSky: { value: v3(.0, 1, 0) },
       uWob: { value: 1.6 }, uPig: { value: .5 }, uBold: { value: 2.1 }, uSkyH: { value: 0 }, uQuiet: { value: .45 }, uHat: { value: 1 }, uSkyC: { value: new THREE.Vector4(0, 0, 0, 0) }, uPal: { value: Array.from({ length: 5 }, () => v3()) }, uAsp: { value: 1 }, uEdgeFade: { value: 1 }, uErase: { value: 0 }, uNight: { value: 0 }, uHoleR: { value: .1 }, uHoleZ: { value: 120 }, uHoleS: { value: v2(.5, .5) }, uLeaf: { value: .8 },
-      uHs: { value: v4(0, 0, 1, 0) }, uHb: { value: 9 }, uFlip: { value: 0 }, uFold: { value: 0 }, uSwirl: { value: 0 }, uBlot: { value: v4() }, uBlotS: { value: v3() },
+      uHs: { value: v4(0, 0, 1, 0) }, uHb: { value: 9 }, uDoor: { value: v4(0, 0, 1, 0) }, uDoorK: { value: 0 }, uGlimpse: { value: null }, uFlip: { value: 0 }, uFold: { value: 0 }, uSwirl: { value: 0 }, uBlot: { value: v4() }, uBlotS: { value: v3() },
     });
     this.fin = this.pass(FINAL_F, this.u); this.variants = {}; this.shCam = new THREE.PerspectiveCamera(70, 1, 2, 1500); this.shCam.layers.set(0); this.shCam.layers.enable(2);
   }

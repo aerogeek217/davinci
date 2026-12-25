@@ -42,5 +42,5 @@ export class Visits {
   stop() { if (this.on) { this.on.w.stop?.(this); if (this.on.m) this.on.m.visible = false; this.on = null; } }
   step(dt, r) { const G = this.G, h = G.hero; F.copy(h.f); F.y *= .45; F.normalize(); R.set(-F.z, 0, F.x).normalize(); this.guide = null; this.mate.step(dt, r);
     if (this.on) { const o = this.on; o.t += dt; if (o.w.step(this, o.m, o.t, dt, h, r) || o.t > o.w.len) this.stop(); return; }
-    if (r.came || !r.guest || r.hold || this.mate.busy) return; this.wait -= dt; if (this.wait > 0) return; r.came = 1; this.recent.push(r.guest); if (this.recent.length > 4) this.recent.shift(); const w = WHO[r.guest]; this.f0.copy(F); this.on = { w, m: r.gm, t: 0 }; if (r.gm) r.gm.visible = true; w.start?.(this, r.gm, r, h); }
+    if (r.came || !r.guest || r.hold || this.mate.busy || G.door.on) return; this.wait -= dt; if (this.wait > 0) return; r.came = 1; this.recent.push(r.guest); if (this.recent.length > 4) this.recent.shift(); const w = WHO[r.guest]; this.f0.copy(F); this.on = { w, m: r.gm, t: 0 }; if (r.gm) r.gm.visible = true; w.start?.(this, r.gm, r, h); }
 }

@@ -30,7 +30,7 @@ export async function make(C, R, G) {
     enter() { hero.place(V(-6, 15, 48), V(0, 18, -80)); U.uHole.value.set(hole.x, hole.y, hole.z, HR); U.uAmb.value = .17; U.uAmbC.value.set(1, .92, .80); U.uSun.value.set(.45, .52, .72).normalize(); U.uSunC.value.set(1, .95, .82, .62); u.uFogC.value.set(.62, .42, .20); u.uFog.value = .0007; u.uSky.value.set(.72, 1, .5); u.uSkyH.value = .35; u.uSkyC.value.set(.50, .70, .82, 1); u.uHat.value = .5; u.uHoleZ.value = 120; },
     // down is ahead; the floor only gets half a vote
     up(p, o) { const d = p.distanceTo(hole), k = Math.max(0, 1 - d / 330); o.set(p.x - hole.x, p.y - hole.y, p.z - hole.z).normalize().multiplyScalar(k * .9); o.y += 1 - k * .8; return o.normalize(); },
-    surface: p => Math.min(p.y, p.distanceTo(hole) - HR * .85), path(w) { const a = w * .4; return D.set(9 * Math.sin(a), 20 + 5 * Math.sin(a * .7), hero.p.z - 50); },
+    seat: p => { p.x *= .4; p.y = Math.max(14, Math.min(26, p.y)); }, surface: p => p.y, maw: p => p.distanceTo(hole) - HR * .85, path(w) { const a = w * .4; return D.set(9 * Math.sin(a), 20 + 5 * Math.sin(a * .7), hero.p.z - 50); },
     step(dt, h, t) {
       const d = h.p.distanceTo(hole), n = Math.max(0, 1 - d / 330); R.near = n; const pull = 2600 / Math.max(500, d * d * .16); D.copy(hole).sub(h.p).normalize(); h.w.addScaledVector(D, dt * pull * 2.4); R.rate = 1 - .82 * Math.pow(n, 1.5); // the closer you are, the slower your candles burn
       U.uHoleK.value = 1.05 + .5 * n; U.uTwist.value.set(.75 + .5 * Math.sin(t * .11), 0, 0, 0); U.uStretch.value.set(D.x, D.y, D.z, Math.min(1.9, Math.pow(Math.max(0, 1 - (d - HR) / 120), 2.2) * 1.9));
