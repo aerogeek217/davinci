@@ -81,7 +81,7 @@ People click. Whatever they click ought to notice. A short press (or a tap, or E
 - `puff`: what flies out if nobody answers: `'bird'`, `'bubble'`, `'star'`, or your own `{ g, o, life, step(b, dt, i, M, G) }`.
 - `smoke`: which ribbon surface to draw smoke with. 35 is pale, 29 is dark for pale rooms.
 
-A room with `own: true` gets none of this until it returns `touch` or `poke`, so an old one that reads `steer.tap` for itself still works. The pointer turns into a hand over anything in `touch`.
+A room with `own: true` gets none of this until it returns `touch` or `poke`, so an old one that reads `steer.tap` for itself still works. The pointer turns into a hand over anything in `touch`. If `poke` answers nearly everywhere, give the room `hand: () => true` and it stays a hand.
 
 `G.touch.ring(p, R)` draws rings running out from a spot over whatever's there. `ring(p, R, 1)` leaves a blot of ink as well. `G.touch.puff(p, hit, n)` and `G.touch.smoke(p, size)` do what they say. `Wicks` looks after candles that can be pinched out and relit, and `Heads` after statues that turn to look.
 
