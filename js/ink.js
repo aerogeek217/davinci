@@ -329,7 +329,8 @@ export class Ink {
     this.fin = this.pass(FINAL_F, this.u); this.variants = {}; this.shCam = new THREE.PerspectiveCamera(70, 1, 2, 1500); this.shCam.layers.set(0); this.shCam.layers.enable(2);
   }
   print(name) { PRINTS[name].forEach((h, i) => this.u.uPal.value[i].copy(rgb(h))); this.pal = name; }
-  passes(room) { const key = `${room.warp}|${room.sun}|${room.lights}|${!!room.hole}`; return this.variants[key] ||= { draw: this.pass(DRAW_F({ hole: room.hole }), this.u), air: this.pass(AIR_F({ warp: room.warp, sun: room.sun, lights: Math.max(1, room.lights || 1) }), this.u, { STEPS: this.steps }) }; }
+  passes(room) { const key = `${room.warp}|${room.sun}|${room.lights}|${!!room.hole}|${room.draw?.name || ''}`; return this.variants[key] ||= { draw: this.pass(room.draw ? room.draw(NOISE + LINE) : DRAW_F({ hole: room.hole }), this.u), // a room can bring its own drawing hand: info.draw, a function that returns the shader
+    air: this.pass(AIR_F({ warp: room.warp, sun: room.sun, lights: Math.max(1, room.lights || 1) }), this.u, { STEPS: this.steps }) }; }
   fs(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.qs, this.cam2); }
   size(w, h, px) { w = Math.max(16, Math.round(w)); h = Math.max(16, Math.round(h)); this.g.setSize(w, h); this.d.setSize(w, h); this.air.setSize(w >> 1, h >> 1); this.u.uRes.value.set(w, h); U.uPx.value = px; this.u.uAsp.value = w / h; }
   // own: { from, at, r } — where the light that draws your shadow stands, and how big you are to it
