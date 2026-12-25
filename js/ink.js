@@ -337,8 +337,9 @@ export class Ink {
     this.fin = this.pass(FINAL_F, this.u); this.variants = {}; this.shCam = new THREE.PerspectiveCamera(70, 1, 2, 1500); this.shCam.layers.set(0); this.shCam.layers.enable(2);
   }
   print(name) { PRINTS[name].forEach((h, i) => this.u.uPal.value[i].copy(rgb(h))); this.pal = name; }
-  passes(room) { const key = `${room.warp}|${room.sun}|${room.lights}|${!!room.hole}|${room.draw?.name || ''}`; return this.variants[key] ||= { draw: this.pass(room.draw ? room.draw(NOISE + LINE) : DRAW_F({ hole: room.hole }), this.u), // a room can bring its own drawing hand: info.draw, a function that returns the shader
-    air: this.pass(AIR_F({ warp: room.warp, sun: room.sun, lights: Math.max(1, room.lights || 1) }), this.u, { STEPS: this.steps }) }; }
+  passes(room) { const key = `${room.warp}|${room.sun}|${room.lights}|${!!room.hole}|${room.draw?.name || ''}|${room.lens?.id}`, ln = room.lens, hand = room.draw ? room.draw(NOISE + LINE) : DRAW_F({ hole: room.hole }); // a room can bring its own drawing hand: info.draw, a function that returns the shader
+    return this.variants[key] ||= { lens: ln && this.pass(ln.f, ln.u), draw: this.pass(ln ? ln.ink(hand) : hand, ln ? Object.assign({}, this.u, ln.u) : this.u),
+      air: this.pass(AIR_F({ warp: room.warp, sun: room.sun, lights: Math.max(1, room.lights || 1) }), this.u, { STEPS: this.steps }) }; }
   fs(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.qs, this.cam2); }
   size(w, h, px) { w = Math.max(16, Math.round(w)); h = Math.max(16, Math.round(h)); this.g.setSize(w, h); this.d.setSize(w, h); this.air.setSize(w >> 1, h >> 1); this.u.uRes.value.set(w, h); U.uPx.value = px; this.u.uAsp.value = w / h; }
   // own: { from, at, r } — where the light that draws your shadow stands, and how big you are to it
@@ -355,6 +356,8 @@ export class Ink {
     U.uShOn.value = shadow ? 1 : 0; camera.layers.set(0); camera.layers.enable(1);
     r.setRenderTarget(this.g); r.render(scene, camera);
     this.u.uPV.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); this.u.uIPV.value.copy(this.u.uPV.value).invert(); camera.getWorldDirection(this.u.uFw.value);
+    // a room with a `lens` bends what was seen before the pen goes over it (see js/rooms/missing.js)
+    let g = this.g; if (P.lens) { g = this.bent ||= Object.assign(this.g.clone(), { depthBuffer: false }); if (g.width !== this.g.width || g.height !== this.g.height) g.setSize(this.g.width, this.g.height); ['gA', 'gB', 'gC'].forEach((k, i) => { room.lens.u[k].value = this.g.textures[i]; }); this.fs(P.lens, g); } ['tA', 'tB', 'tC'].forEach((k, i) => { this.u[k].value = g.textures[i]; });
     this.fs(P.air, this.air); this.fs(P.draw, this.d); this.fs(this.fin, target);
   }
 }
