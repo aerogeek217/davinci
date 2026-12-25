@@ -105,7 +105,8 @@ let paused = false; document.addEventListener('visibilitychange', () => sound.qu
 // ---- the small print
 const panel = $('about'), hush = $('hush'), band = () => { hush.textContent = sound.on ? 'Hush the musicians' : 'Wake the musicians'; hush.setAttribute('aria-pressed', sound.on ? 'true' : 'false'); };
 $('info').onclick = () => { panel.showModal?.(); paused = true; }; panel?.addEventListener('close', () => { paused = false; canvas.focus?.(); }); panel?.addEventListener('click', e => { if (e.target === panel) panel.close(); });
-hush.onclick = e => { sound.toggle(); store.set('hush', sound.on ? '' : '1'); band(); if (e.detail) canvas.focus?.(); }; // so the space bar goes back to flapping const stir = e => { if (hush.contains(e.target)) return; removeEventListener('pointerdown', stir); removeEventListener('keydown', stir); if (!sound.c && !store.get('hush')) { sound.wake(); band(); } }; addEventListener('pointerdown', stir); addEventListener('keydown', stir); band();
+hush.onclick = e => { sound.toggle(); store.set('hush', sound.on ? '' : '1'); band(); if (e.detail) canvas.focus?.(); }; // so the space bar goes back to flapping
+const stir = e => { if (hush.contains(e.target)) return; removeEventListener('pointerdown', stir); removeEventListener('keydown', stir); if (!sound.c && !store.get('hush')) { sound.wake(); band(); } }; addEventListener('pointerdown', stir); addEventListener('keydown', stir); band();
 for (const b of document.querySelectorAll('#fleet button')) b.onclick = () => { input.touched = true; input.idle = 0; look(2.4); board(b.dataset.ship); canvas.focus?.(); }; addEventListener('keydown', e => { const k = { Digit1: 0, Digit2: 1, Digit3: 2 }[e.code]; if (k !== undefined && !panel.open) { input.idle = 0; board(FLEET[k]); } });
 if (coarse) $('wing').textContent = 'flap';
 (async () => {
