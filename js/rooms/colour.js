@@ -69,10 +69,14 @@ export const surf = {
     if(tone<0.)discard;pig=mix(pc,vec3(.04,.20,.26),ed*.75);ink=ed;hs=0.;lineS=.0;${two}`,
   // where it's been
   206: `vec2 q=(uv-.5)*2.;float d=length((q-vec2(0.,-.30))*vec2(1.,1.18)-vec2(0.,.10*cos(q.x*7.)))-.40;for(int i=0;i<4;i++){float k=float(i)-1.5;vec2 c=vec2(k*.40,.50-.17*k*k*.72);d=min(d,length((q-c)*vec2(1.18,.92))-.185);}float wb=(vn(q*4.+idv)-.5)*.07;if(d+wb>.0)discard;float cover=smoothstep(uRoomU.x*1.25-.1,uRoomU.x*1.25,vn(vP.xz*3.1)*.75+.25*vn(vP.xz*9.));if(cover<.5)discard;float tone=mix(.30,.62,smoothstep(-.02,-.17,d+q.y*.10-q.x*.06));pig=mix(vec3(.90,.52,.40),vec3(.97,.70,.52),step(.5,tone));hs=0.;lineS=0.;${two}`,
+  // a bit of snow that got kicked up
+  207: `vec2 q=(uv-.5)*2.;float r=length(q)+.30*(vn(q*2.1+idv*5.)-.5);if(r>.82)discard;float tone=1.02;pig=vec3(1.,.93,.86);hs=0.;lineS=.25;${two}`,
 };
 export const cut = {};
 
 // ---- the drawing hand for this one. Two pictures out of one drawing: plain ink with no colour in it at all, and the wrong colours, flat as playing cards.
+// the bit of its face with an eye in it: left, bottom, width, height
+const LID = ['.10', '.08', '.74', '.52'];
 function colourHand(lib) { return /* glsl */`layout(location=0) out vec4 o; in vec2 vUv;
 uniform highp sampler2D tA; uniform sampler2D tB,tC,tPaper,uCoPlate,uCoGhost; uniform vec2 uRes; uniform float uPx,uSeed,uAsp,uWob,uBold; uniform vec3 uPal[5];
 uniform vec4 uCoFace; // how big the face is on the page, how sharp, how far the dye has gone in
@@ -80,6 +84,11 @@ uniform vec4 uCoAir;  // mist, dusk, blank page, how thick the fog is
 uniform vec4 uCoRing; // how many lights are lit, where the gap is, how far out, how big
 uniform float uCoLife; // the page breathes, very slightly, which keeps what you're seeing from fading
 uniform vec4 uCoSnow; // how much, how far it's fallen, how much has settled, and how far that's slipped
+uniform sampler2D uCoLid; // its eyes the other way: shut if they're open, open if they're shut
+uniform vec4 uCoEye;  // how far each lid has gone, and 1 if it was asleep to begin with
+uniform vec4 uCoEar;  // how far round each ear is, how hard the tail's going, and where it's got to
+uniform vec4 uCoShake; // how hard it's shaking, how long since the snow came off, a gust, and where the shake has got to
+uniform float uCoLit[12]; // each of the lights
 ${lib}
 vec4 Af(vec2 uv){vec4 a=texture(tA,uv);if(a.z<=0.)a.z=6000.;return a;}
 float idl(vec4 c,vec4 n){return step(.004,abs(c.w-n.w))*max(step(n.z*1.003,c.z),step(abs(c.z-n.z),c.z*.003)*step(n.w,c.w));}
@@ -89,15 +98,20 @@ float blk(float x,float th){float a=clamp(fwidth(x)*.9,.008,.05);return smoothst
 // the grain of the plank the mist was printed from
 float plank(vec2 p){float w=fbm(p*vec2(.9,2.6)+3.);float k=length((p-vec2(1.25,.9))*vec2(.55,1.5));float s=(p.y*7.+w*3.2+1.2*exp(-k*k*7.)*sin(k*30.));return smoothstep(.62,.98,abs(fract(s*2.6)-.5)*2.)*(.45+.55*vn(p*vec2(3.,60.)));}
 // is something sitting here? Nothing on the page says so
-vec2 sat(vec2 uv,float l){vec2 k=(uv-.5)/uCoFace.xy;return textureLod(uCoGhost,k/${(EXT * 2).toFixed(2)}+.5,l).rg*vec2(smoothstep(-1.02,-.80,k.y+.05*sin(k.x*5.)),1.);}
+vec2 sat(vec2 uv,float l){vec2 k=(uv-.5)/uCoFace.xy;k.x+=uCoShake.x*sin(uCoShake.w-k.y*2.1);return textureLod(uCoGhost,k/${(EXT * 2).toFixed(2)}+.5,l).rg*vec2(smoothstep(-1.02,-.80,k.y+.05*sin(k.x*5.)),1.);}
 float flakes(vec2 p,vec2 o_,float c,float r,float s){vec2 q=(p+o_)/c;vec2 id=floor(q);float m=0.;vec2 f=fract(q)-.5;vec2 h=h22(id+s);if(h21(id+s*3.)>.16){float R=r/c*(.65+.7*h.x);vec2 w=(id+.5+(h-.5)*(1.-2.2*R))*c-o_;R*=1.-sat((w-3.)*min(1.,uAsp)/vec2(uAsp,1.)+.5,2.).r;if(R<.004)return 0.;float a=length(f-(h-.5)*(1.-2.2*R))+.10*R*(vn(f*9.+h*40.)-.5);m=smoothstep(R,R-.9*fwidth(q.x),a);}return m;}
+// what comes off when it shakes itself: every lump starts where the snow was lying, and goes outwards
+float flung(vec2 q,float b,float c,float r,float v,float s){vec2 p=(q+vec2(0.,.55*b*b))/(1.+v*b),i0=floor(p/c-.5);float m=0.;for(int j=0;j<4;j++){vec2 id=i0+vec2(j&1,j>>1),h=h22(id+s),o=(id+.5+(h-.5)*.7)*c;float on=step(.24,sat(o*min(1.,uAsp)/vec2(uAsp,1.)+.5,1.).g);vec2 d=(p-o)*(1.+v*b);float R=r*(.35+.8*h.y)*(1.-b*b*.8),a=length(d)+.30*R*(vn(d/r*1.7+h*40.)-.5);m=max(m,on*smoothstep(R,R-1.2/min(uRes.x,uRes.y),a));}return m;}
 void main(){
   vec2 px=vUv*uRes/uPx;vec4 pp=texture(tPaper,vUv*vec2(uAsp/1.6,1.)*.98+.005);
   vec2 wob=vec2(vn(px*.021+uSeed)+.35*vn(px*.07+uSeed+4.),vn(px*.021+uSeed+40.)+.35*vn(px*.07+uSeed+44.))-.675;vec2 u1=vUv+wob*uWob*uPx/uRes;
   vec2 P=vec2(vUv.x*uAsp,vUv.y);float gr=plank(P);
   // the empty air: mist in the ink, and in the dye whatever isn't bamboo
   float up=smoothstep(.15,1.,vUv.y);float skyT=.80+.05*smoothstep(.9,.2,vUv.y)-.05*up*up-.022*gr;
-  vec2 f=(vUv-.5)/uCoFace.xy/${(EXT * 2).toFixed(2)}+.5;vec3 pl;{float ld=(1.-uCoFace.z)*7.;if(ld<.05)pl=textureLod(uCoPlate,f,0.).rgb;else{pl=vec3(0.);float R=exp2(ld)/2048.*1.1;for(int i=0;i<9;i++){float a=float(i)*2.4;pl+=textureLod(uCoPlate,f+vec2(cos(a),sin(a))*sqrt((float(i)+.3)/9.)*R*1.6,ld).rgb;}pl/=9.;}}
+  vec2 k_=(vUv-.5)/uCoFace.xy;{float sd=k_.x<0.?-1.:1.;vec2 b=vec2(sd*.66,.72);float an=(sd<0.?uCoEar.x:uCoEar.y)*smoothstep(.66,.34,length(k_-vec2(sd*.90,1.04)))*sd,c=cos(an),s=sin(an);k_=b+mat2(c,s,-s,c)*(k_-b);k_.x+=uCoEar.z*sin(uCoEar.w-k_.y*1.7)*smoothstep(1.45,1.75,k_.x)*smoothstep(-.9,.9,k_.y);}
+  vec2 f=k_/${(EXT * 2).toFixed(2)}+.5;vec3 pl;{float ld=(1.-uCoFace.z)*7.;if(ld<.05)pl=textureLod(uCoPlate,f,0.).rgb;else{pl=vec3(0.);float R=exp2(ld)/2048.*1.1;for(int i=0;i<9;i++){float a=float(i)*2.4;pl+=textureLod(uCoPlate,f+vec2(cos(a),sin(a))*sqrt((float(i)+.3)/9.)*R*1.6,ld).rgb;}pl/=9.;}}
+  // its eyelids
+  {vec2 e=(vec2(abs(k_.x),k_.y)-vec2(${LID[0]},${LID[1]}))/vec2(${LID[2]},${LID[3]});float m=k_.x<0.?uCoEye.x:uCoEye.y;if(m>0.&&e.x>0.&&e.x<1.&&e.y>0.&&e.y<1.){bool dz=uCoEye.z>.5;vec3 q=textureLod(uCoLid,e,0.).rgb,op=dz?q:pl;float y=mix(.90,.10,dz?1.-m:m)+.16*(1.-pow((e.x-.52)*2.2,2.));float bl=step(.12,distance(op,${g3(DYE.fur)}));pl=(dz?e.y<y:e.y>y)?q:pl;pl=mix(pl,${g3(DYE.pale)},bl*step(abs(e.y-y),.035));}}
   float isM=smoothstep(.10,.02,distance(pl,${g3(DYE.mist)}));vec3 skyD=pl*(1.-.045*gr)*mix(1.,.93+.10*smoothstep(1.,.1,vUv.y),isM);skyD=mix(skyD,skyD*vec3(1.02,.93,.90),isM*smoothstep(.45,.0,vUv.y));
   // four looks at the drawing, so the edges come out clean
   vec3 D=vec3(0.);float T=0.,I=0.,K=0.,C=0.;vec2 e=.5/uRes;for(int i=0;i<4;i++){vec2 s=u1+e*vec2(i%2==0?-1.:1.,i<2?-1.:1.);float z=texture(tA,s).z;float on=step(1e-4,z);vec4 b=texture(tB,s),c=texelFetch(tC,ivec2(s*uRes),0);float fk=on*(1.-exp(-pow(max(0.,z-9.)*uCoAir.w,1.6)));fk=floor(fk*7.+.5+(pp.g-.5)*.4)/7.;fk*=step(.7,c.a)*mix(1.,step(19.,z),uCoFace.w);
@@ -114,9 +128,9 @@ void main(){
   // fog over everything but the flower
   float v=length((vUv-.5)*vec2(uAsp,1.)/min(1.,uAsp));float mk=uCoAir.x*(1.-hasF)*(1.-.16*smoothstep(uCoRing.z*1.25,uCoRing.z*2.1,v)*step(K,.2));col=mix(col,vec3(.690)*(1.-.10*smoothstep(.55,1.1,v)),mk);
   // twelve lights, no edges to them
-  if(uCoRing.x>0.){vec2 q=(vUv-.5)*vec2(uAsp,1.)/min(1.,uAsp);float a=0.;for(int i=0;i<12;i++){float n=float(i)*.523599;vec2 c=vec2(sin(n),cos(n))*uCoRing.z;float dd=abs(mod(float(i)-uCoRing.y+6.,12.)-6.);float on=smoothstep(.30,.62,dd);vec2 h=q-c;a+=on*exp(-dot(h,h)/(2.*uCoRing.w*uCoRing.w));}col=mix(col,vec3(.910,.556,.941),min(1.,a)*uCoRing.x);}
+  if(uCoRing.x>0.){vec2 q=(vUv-.5)*vec2(uAsp,1.)/min(1.,uAsp);float a=0.;for(int i=0;i<12;i++){float n=float(i)*.523599;vec2 c=vec2(sin(n),cos(n))*uCoRing.z;float dd=abs(mod(float(i)-uCoRing.y+6.,12.)-6.);float on=smoothstep(.30,.62,dd);vec2 h=q-c;a+=on*uCoLit[i]*exp(-dot(h,h)/(2.*uCoRing.w*uCoRing.w));}col=mix(col,vec3(.910,.556,.941),min(1.,a)*uCoRing.x);}
   // snow
-  if(uCoSnow.x>0.){vec2 q=(vUv-.5)*vec2(uAsp,1.)/min(1.,uAsp)+3.;float s=max(flakes(q,vec2(0.,uCoSnow.y),.140,.0145,1.),max(flakes(q,vec2(.03,uCoSnow.y*.80),.096,.0105,7.),flakes(q,vec2(.01,uCoSnow.y*.62),.066,.0072,13.)));
+  if(uCoSnow.x>0.){vec2 q=(vUv-.5)*vec2(uAsp,1.)/min(1.,uAsp)+3.;float s=max(flakes(q,vec2(uCoShake.z,uCoSnow.y),.140,.0145,1.),max(flakes(q,vec2(.03+uCoShake.z*.8,uCoSnow.y*.80),.096,.0105,7.),flakes(q,vec2(.01+uCoShake.z*.62,uCoSnow.y*.62),.066,.0072,13.)));if(uCoShake.y>0.&&uCoShake.y<1.)s=max(s,max(flung(q-3.,uCoShake.y,.040,.022,1.15,3.),flung(q-3.,uCoShake.y,.031,.015,1.9,8.)));
     if(uCoSnow.z>0.){vec2 a_=sat(u1+vec2(0.,uCoSnow.w),0.);float h_=a_.g-1.+uCoSnow.z*.64;float fw=fwidth(h_)*.8+.004;s=max(s,smoothstep(-fw,fw,h_)*(1.-smoothstep(.45,.55,a_.r))*smoothstep(.5,.1,uCoSnow.w));}
     col=mix(col,vec3(.955+.04*pp.r),s*uCoSnow.x*(1.-hasF));}
   // the bare page, with only the flower and the footprints left on it
@@ -133,8 +147,8 @@ const TAIL = () => { const T = spline([[1.7, -1.1], [2.05, -.85], [2.4, -.42], [
 const spline = (P, n, closed = true) => { const N = P.length, o = [], at = i => P[closed ? (i + N) % N : clamp(i, 0, N - 1)]; for (let i = 0; i < (closed ? N : N - 1); i++) { const a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2); for (let j = 0; j < n; j++) { const t = j / n, f = k => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t); o.push([f(0), f(1)]); } } return o; };
 const sym = H => H.concat(H.filter(p => p[0] > 1e-6).reverse().map(p => [-p[0], p[1]]));
 const oval = (x, y, rx, ry, a = 0, n = 40) => { a *= PI / 180; return Array.from({ length: n }, (_, i) => { const t = i / n * TAU, p = rx * Math.cos(t), q = ry * Math.sin(t); return [x + p * Math.cos(a) - q * Math.sin(a), y + p * Math.sin(a) + q * Math.cos(a)]; }); };
-export function plate(S, asleep) {
-  const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), k = S / (EXT * 2), D = DYE;
+export function plate(S, asleep, eye) {
+  const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), k = S / (EXT * 2), D = DYE; if (eye) { const [l, b, w, h] = LID.map(Number); c.width = Math.round(w * k); c.height = Math.round(h * k); x.translate(-S / 2 - l * k, -S / 2 + (b + h) * k); }
   x.fillStyle = css(D.mist); x.fillRect(0, 0, S, S);
   const fill = (P, col, s = 1) => { x.fillStyle = css(col); x.beginPath(); P.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](S / 2 + p[0] * s * k, S / 2 - p[1] * k)); x.closePath(); x.fill(); }, both = (P, col) => { fill(P, col); fill(P, col, -1); };
   const mark = (a, b, bend, w, col = D.stripe) => { const B = blade(a, b, bend, w, 24); both(B.map(p => [p[0] + p[2] * p[4], p[1] + p[3] * p[4]]).concat(B.map(p => [p[0] - p[2] * p[4], p[1] - p[3] * p[4]]).reverse()), col); };
@@ -173,6 +187,7 @@ export function geo(art, Q) {
   { const b = new Build(), n = Math.round(150 * Q.tri); b.as(201).sheet((u, v) => { const x = -120 + u * 180, z = 24 - v * 90; return V(x, land(x, z), z); }, n, n); G.snow = b.done(); }
   { const b = new Build(); b.as(205).sheet((u, v) => V((u - .5) * 2, (v - .5) * 2, 0), 1, 1); G.flower = b.done(); }
   { const b = new Build(); b.as(206).sheet((u, v) => V((u - .5) * 2, 0, (.5 - v) * 2), 1, 1); G.paw = b.done(); }
+  { const b = new Build(); b.as(207).sheet((u, v) => V((u - .5) * 2, (v - .5) * 2, 0), 1, 1); G.clod = b.done(); }
   { const b = new Build(); b.as(204).tube(curve([V(0, 0, 0), V(.04, -.8, -.05), V(-.10, -2.2, -.1), V(.05, -4.4, 0)], 20), t => .030 + .018 * t, { seg: 7 }); for (const [y, s, l] of [[-1.7, 1, .9], [-2.5, -1, 1.1]]) { const P = blade([0, 0], [s * l, .55], -.12 * s, .22, 12); b.as(203).sheet((u, v) => { const [x, z, h] = on(P, u, v); return V(x - .06, y + z, .05 - .2 * Math.abs(h)); }, 12, 2); } G.stem = b.done(); }
   return G;
 }
@@ -184,15 +199,16 @@ export function make(C, R, G) {
   const face = u.uCoFace = { value: new THREE.Vector4(.3, .3, 0, 0) }, air = u.uCoAir = { value: new THREE.Vector4(0, 0, 0, .03) }, ring = u.uCoRing = { value: new THREE.Vector4(0, 0, .36, .038) }, snow = u.uCoSnow = { value: new THREE.Vector4(0, 0, 0, 0) };
   const paint = (k, f) => { if (kept[k]) return kept[k]; const t = kept[k] = new THREE.CanvasTexture(f()); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t; }, big = C.Q.low ? 1024 : 2048, dozy = been++ % 2 === 1;
   const awake = paint('awake', () => plate(big)), asleep = dozy ? paint('asleep', () => plate(big, true)) : awake, sheet = u.uCoPlate = { value: awake }, life = u.uCoLife = { value: 0 }; u.uCoGhost = { value: paint('ghost', () => ghost(1024)) };
+  const lidO = paint('lidO', () => plate(big, false, true)), lidS = paint('lidS', () => plate(big, true, true)), lid = u.uCoLid = { value: lidS }, eye = u.uCoEye = { value: new THREE.Vector4(0, 0, 0, 0) }, ear = u.uCoEar = { value: new THREE.Vector4(0, 0, 0, 0) }, shake = u.uCoShake = { value: new THREE.Vector4(0, 0, 0, 0) }, lamp = u.uCoLit = { value: new Float32Array(12).fill(1) };
   R.add(G.snow, { kinds: [201], id: 3, noShadow: 1 });
   // leaves stir a little when nobody has to keep still
-  const stir = 'if(k.x<203.5){float sw_=uRoomU.y*uv.x*uv.x;p.x+=sw_*.16*sin(uTime*1.1+k.y*2.3+p.y*.2);p.y+=sw_*.13*sin(uTime*1.45+k.y*1.3);}';
-  const near = R.add(G.near, { kinds: [203, 204], id: 5, noShadow: 1, vobj: stir }); near.position.copy(EYE);
+  const stir = 'if(k.x<203.5){float sw_=uRoomU.y*uv.x*uv.x;p.x+=sw_*.16*sin(uTime*1.1+k.y*2.3+p.y*.2);p.y+=sw_*.13*sin(uTime*1.45+k.y*1.3);if(uMorph.w>0.){vec3 wq=(M*vec4(p,1.)).xyz-uMorph.xyz;float fq=uMorph.w*exp(-dot(wq,wq)*uFlap.x)*uv.x;p.x+=fq*.62*sin(uTime*25.+k.y*1.9);p.y-=fq*(.42+.40*sin(uTime*21.+k.y*2.3));}}', tug = { value: new THREE.Vector4(0, 0, 0, 0) }, wide = { value: new THREE.Vector4(.05, 0, 0, 0) }, leafy = { uMorph: tug, uFlap: wide };
+  const near = R.add(G.near, { kinds: [203, 204], id: 5, noShadow: 1, vobj: stir, uniforms: leafy }); near.position.copy(EYE);
   // the grove: thick at the back, none where you're looking
   { const P = []; let i = 0; const ok = (x, z) => { if (x > -26 && Math.abs(x) < 5 + .40 * Math.max(0, -z)) return false; const dx = x - FB.x; if (z > -20 + 3 * Math.sin(x) && Math.abs(dx) < 26) return false; if (z > -13) return false; return P.every(p => Math.hypot(p[0] - x, p[1] - z) > 3.3); }; while (P.length < (C.Q.low ? 70 : 120) && i < 4000) { i++; const x = -112 + 160 * rnd(i * 1.7), z = -13 - 40 * Math.pow(rnd(i * 2.9 + 3), 1.3); if (ok(x, z)) P.push([x, z, .24 + .20 * rnd(i * .7), i]); }
     P.push([-7.4, -12.5, .50, 1.1], [-10.2, -17, .42, 2.3], [8.4, -13.5, .46, 3.7], [12.4, -19, .40, 4.4], [FB.x - 12.5, -4, .46, 5.1], [FB.x + 13.5, -9, .42, 6.6], [FB.x + 9.5, -21, .36, 7.2], [FB.x - 8.5, -19, .36, 8.8]);
     const tilt = new THREE.Euler(); R.many(G.cane, { kinds: [202], noShadow: 1 }, P.length, (k, m) => { const [x, z, r, s] = P[k]; Qn.setFromEuler(tilt.set((rnd(s) - .5) * .06, rnd(s + 2) * 6, (rnd(s + 4) - .5) * .09)); m.compose(a.set(x, land(x, z) - .6 - 2 * rnd(s + 5), z), Qn, b.set(r, 1, r)); });
-    const n = C.Q.low ? 60 : 130; for (let k = 0; k < 3; k++) R.many(G['spray' + k], { kinds: [203, 204], noShadow: 1, vobj: stir }, n, (j, m) => { const p = P[(j * 7 + k * 3) % P.length], s = j * 3 + k + .5, h = 3 + 14 * rnd(s), side = rnd(s + 1) < .5 ? -1 : 1, q = .8 + .7 * rnd(s + 2); Qn.setFromEuler(tilt.set(0, side < 0 ? PI + (rnd(s + 3) - .5) : (rnd(s + 3) - .5), 0)); m.compose(a.set(p[0] + side * 2.6 * q, h, p[1] + .5), Qn, b.set(q, q, q)); if (Math.abs(a.x) < 6 + .3 * -a.z && a.x > -20 && a.z > -30) m.makeScale(0, 0, 0); }); }
+    const n = C.Q.low ? 60 : 130; for (let k = 0; k < 3; k++) R.many(G['spray' + k], { kinds: [203, 204], noShadow: 1, vobj: stir, uniforms: leafy }, n, (j, m) => { const p = P[(j * 7 + k * 3) % P.length], s = j * 3 + k + .5, h = 3 + 14 * rnd(s), side = rnd(s + 1) < .5 ? -1 : 1, q = .8 + .7 * rnd(s + 2); Qn.setFromEuler(tilt.set(0, side < 0 ? PI + (rnd(s + 3) - .5) : (rnd(s + 3) - .5), 0)); m.compose(a.set(p[0] + side * 2.6 * q, h, p[1] + .5), Qn, b.set(q, q, q)); if (Math.abs(a.x) < 6 + .3 * -a.z && a.x > -20 && a.z > -30) m.makeScale(0, 0, 0); }); }
   const flower = R.add(G.flower, { kinds: [205], noShadow: 1, id: 71, fog: 0 }), stem = R.add(G.stem, { kinds: [203, 204], noShadow: 1, id: 73, fog: 0 });
   // footprints. Nobody's making them
   const NP = 180, prints = R.many(G.paw, { kinds: [206], noShadow: 1, fog: .25 }, NP, (i, m) => m.makeScale(0, 0, 0)); prints.instanceMatrix.setUsage(THREE.DynamicDrawUsage); const paw = Array.from({ length: NP }, () => ({ x: 0, z: 0, a: 0, t: -1, s: 0 })); let np = 0, foot = 0;
@@ -211,18 +227,69 @@ export function make(C, R, G) {
   const say = (k, t, hold = 0) => { if (said[k]) return; said[k] = 1; C.say(t, '', hold, true); }, next = () => { st++; q = 0; }, toward = (v, to, sec, dt) => v < to ? Math.min(to, v + dt / sec) : Math.max(to, v - dt / sec);
   const bell = (m, v = .05, l = 4) => { const s = C.sound; if (!s?.on || !s.c) return; const t = s.c.currentTime, f = 440 * Math.pow(2, (m - 69) / 12); s.tone(f, t, l, v, 'sine', s.band, .012, l * .95); s.tone(f * 2.756, t, l * .4, v * .22, 'sine', s.band, .006, l * .38); };
   // the friendly noise a tiger makes down its nose
-  const chuff = v => { const s = C.sound; if (!s?.on || !s.c) return; const t = s.c.currentTime; for (let k = 0; k < 2; k++) for (let i = 0; i < 9; i++) s.hiss(t + k * .62 + i * .042, .05, v * Math.sin((i + 1) / 10 * PI), 300 + 40 * i, 'lowpass', 1.2, .012); };
+  const chuff = (v, d = 0) => { const s = C.sound; if (!s?.on || !s.c) return; const t = s.c.currentTime + d; for (let k = 0; k < 2; k++) for (let i = 0; i < 9; i++) s.hiss(t + k * .62 + i * .042, .05, v * Math.sin((i + 1) / 10 * PI), 300 + 40 * i, 'lowpass', 1.2, .012); };
   const NOTES = [62, 65, 69, 72, 74, 77, 81, 77, 74, 72, 69, 65, 74, 77, 81, 86];
   const petals = k => { const n = Math.floor(k * 16); if (n > petal && n <= 16) bell(NOTES[n - 1], .035, 3.2); petal = n; };
   const HOLD = 17.6, back = () => C.calm ? 0 : 1;
+  // ---- what it does when you poke it
+  // ate: something has already answered this click, so it doesn't move things along as well
+  let ate = 0, fold = 99, peep = 99, way = 1, stay = 0, shk = 99, bald = 0, gust = 0, jolt = 0, leap = { t: 99, x: 0, z: 0, a: 0, next: 0, nx: 0, nz: 0 }; const lids = [99, 99], slow = [0, 0], ears = [99, 99], dark = new Float32Array(12).fill(99); let tail = 99;
+  const there = (t, a, b, c) => ss(0, a, t) * (1 - ss(a + b, a + b + c, t)), head = HEAD(), body = BODY(), tailE = TAIL().edge, within = (P, x, y) => { let k = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > y !== P[j][1] > y && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) k = !k; return k; };
+  const onIt = (x, y) => y > -.95 && (within(head, x, y) || within(body, x, y) || within(tailE, x, y) || Math.hypot(Math.abs(x) - .86, y - 1) < .3);
+  // a place on its face, d in front of you
+  const spot = (x, y, d, o) => o.set(x * face.value.x * 2, y * face.value.y * 2, .5).unproject(C.cam).sub(C.cam.position).normalize().multiplyScalar(d).add(C.cam.position), clear = () => (st === 1 || st === 10) && sharp > .9 && dye > .9;
+  const rustle = (v = .05) => { const s = C.sound; if (!s?.on || !s.c) return; const t = s.c.currentTime; for (let i = 0; i < 9; i++) s.hiss(t + i * .055, .07, v * (1 - i / 11), 3000 + 420 * (i % 3), 'bandpass', 1.1, .01); };
+  const shiver = (p, k = 1, r = .05) => { tug.value.set(p.x, p.y, p.z, k * (C.calm ? .4 : 1)); wide.value.x = r; rustle(.05 * k); };
+  // bamboo's hollow, so it knocks
+  const tok = () => { const s = C.sound; if (!s?.on || !s.c) return; const t = s.c.currentTime; [[0, 330, .10], [.13, 294, .055], [.24, 349, .03]].forEach(([d, f, v]) => { s.tone(f * (.97 + .06 * C.rng()), t + d, .13, v, 'sine', s.master, .003, .12); s.hiss(t + d, .025, v * .5, 1300, 'bandpass', 3, .002); }); };
+  // snow that flies up, and comes down
+  const NC = 18, clods = R.many(G.clod, { kinds: [207], noShadow: 1, id: 75, fog: 0 }, NC, (i, m) => m.makeScale(0, 0, 0)), bits = Array.from({ length: NC }, () => ({ t: 99, p: V(), v: V(), s: 0 })); clods.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const kick = (x, z, n, k) => { for (const b of bits) { if (n <= 0) break; if (b.t < 9) continue; n--; const q = C.rng() * TAU; b.t = 0; b.p.set(x + Math.sin(q) * .5, land(x, z) + .1, z + Math.cos(q) * .3); b.v.set(Math.sin(q) * (1.2 + 2.2 * C.rng()), 3.2 + 3.4 * C.rng(), Math.cos(q) * 1.3).multiplyScalar(k); b.s = (.10 + .15 * C.rng()) * k; } };
+  const soft = v => { const s = C.sound; if (!s?.on || !s.c) return; const t = s.c.currentTime; s.drum(t, v, 62); s.hiss(t, .16, v * .45, 700, 'lowpass', .8, .015); };
+  // a foot comes down where you pressed
+  const print = (x, z, ang, size) => { const p = paw[np]; p.x = x; p.z = z; p.a = ang; p.t = 1e-4; p.s = size; put(np); np = (np + 1) % NP; }, pat = (p, ang) => { print(p.x, p.z, ang + (C.rng() - .5) * .3, .66); kick(p.x, p.z, 5, .7); soft(.16); };
+  const jump = (x, z) => { const dx = x - kit.x, dz = z - kit.z; leap.a = Math.atan2(-dx, -dz); leap.x = x; leap.z = z; leap.t = 0; leap.next = 0; const c = Math.cos(leap.a), n = Math.sin(leap.a); for (const o of [-.42, .42]) print(kit.x + c * o, kit.z - n * o, leap.a, .60); kick(kit.x, kit.z, 4, .7); C.sound.whoosh(.6); };
+  const shut = i => { lids[i] = 0; slow[i] = 0; }, dozing = () => dozy && sheet.value === asleep;
+  const aims = [
+    { on: () => st < 11 && flower.visible && (place_ < .02 || place_ > .98), p: flower.position, r: () => flower.scale.x * 1.05, f() { ate = 1; if (fold < 1.3) return; fold = 0; NOTES.forEach((m, i) => { const s = C.sound; if (!s?.on || !s.c) return; const t = s.c.currentTime + .16 + i * .075, f = 440 * Math.pow(2, (m - 69) / 12); s.tone(f, t, 1.6, .022, 'sine', s.band, .01, 1.5); }); } },
+    // the one that isn't there. If you do catch it, it turns round and goes the other way
+    { on: () => st === 4 && q > 3 && lit > .5, p: () => bulb(gap), r: () => .62, f() { ate = 1; if (stay > 0) return; stay = .55; way = -way; bell(way > 0 ? 86 : 81, .05, 2.4); C.voice.once('nearly', "Nearly.", '', 2.2, true); } },
+    ...Array.from({ length: 12 }, (_, i) => ({ on: () => st === 4 && lit > .5, p: () => bulb(i), r: () => .62, f() { ate = 1; dark[i] = 0; bell(NOTES[i], .05, 2.6); } })),
+    ...[-1, 1].map((sd, i) => ({ on: clear, p: () => spot(sd * .455, .355, 7, a), r: .34, f() { ate = 1; shut(i); if (dozing()) chuff(.02); else bell(86, .02, .6); } })),
+    ...[-1, 1].map((sd, i) => ({ on: clear, p: () => spot(sd * .88, 1.04, 7, a), r: .40, f() { ate = 1; ears[i] = 0; rustle(.03); } })),
+    { on: clear, p: () => spot(2.24, .25, 7, a), r: 1.0, last: 1, f() { ate = 1; if (tail > 1.2) tail = 0; C.sound.whoosh(.5); } },
+    ...[...STRIPES.map(([n, d, L]) => { let x = n[0], y = n[1]; for (const [t] of L) { x += t[0]; y += t[1]; } const k = L.length + 1; return [x / k, y / k, d, .42]; }), ...WILD.map(([x, y, d, ang, , l]) => [x + Math.cos(ang) * l * .5, y + Math.sin(ang) * l * .5, d, l * .55])].map(([x, y, d, r]) => { const p = place(x, y, d).add(EYE); return { on: () => place_ < .3 && !clear(), p, r: r * U0 * d / D0, last: 1, f() { ate = 1; shiver(p); } }; }),
+  ], live = [];
+  const bulb = i => { const n = i * TAU / 12, m = Math.min(1, C.cam.aspect), r = ring.value.z * m * 2; return a.set(Math.sin(n) * r / C.cam.aspect, Math.cos(n) * r, .5).unproject(C.cam).sub(C.cam.position).normalize().multiplyScalar(7).add(C.cam.position); };
+  function poke(h) {
+    const X = h.x * .5 / face.value.x, Y = h.y * .5 / face.value.y, it = onIt(X, Y), low = !h.sky && h.p.y < land(h.p.x, h.p.z) + .6;
+    if ((st === 1 || st === 10) && it) { ate = 1; if (sharp < .9) { if (peep > 1.2) peep = 0; } else if (lids[0] > 1.2 && lids[1] > 1.2) { lids[0] = lids[1] = 0; slow[0] = slow[1] = 1; if (dozing()) ears[X < 0 ? 0 : 1] = 0; chuff(.045); } } // a slow blink. It's what they do when they like you
+    else if (st === 2 && it) { shiver(place(0, .3, 13).add(EYE), 1.6, .006); chuff(.05); } // it was sitting there all right
+    else if ((st === 0 || st === 2 || st === 3 || st === 9) && low) { ate = 1; pat(h.p, st === 2 ? PI : 0); }
+    else if (st === 6 && q > .4) { const l = Math.min(40, h.p.distanceTo(h.o)); if (!kit.w) kit = { x: FB.x + 5, z: FB.z + 3, d: 0, w: 1 }; b.copy(h.o).addScaledVector(h.d, h.d.y < -.02 ? Math.min(40, (h.o.y - .2) / -h.d.y) : l); if (leap.t < .6) { leap.next = 1; leap.nx = b.x; leap.nz = b.z; } else jump(b.x, b.z); }
+    else if ((st === 7 || st === 8) && it) { ate = 1; if (shk > 1.1) { shk = 0; const s = C.sound; if (s?.on && s.c) { const t0 = s.c.currentTime; for (let i = 0; i < 13; i++) s.hiss(t0 + i * .062, .06, .10 * Math.sin((i + 1.5) / 15 * PI), i % 2 ? 420 : 760, 'bandpass', .8, .012); } chuff(.05, 1.0); } }
+    else if ((st < 4 || st > 8) && st < 11 && !clear() && !h.sky && h.z < 70) { ate = 1; shiver(h.p, h.z < 16 ? 1 : 1.5, h.z < 16 ? .5 : .03); if (h.z > 13) tok(); }
+    else if (st === 7) { gust += h.x < 0 ? .30 : -.30; C.sound.gust(1.5); } else if (st === 8 && q > .5) { jolt = 1; bell(98, .02, .5); }
+    return true; }
+  // and everything goes back to how it was
+  function settleDown(dt) {
+    ate = 0; fold += dt; peep += dt; tail += dt; for (let i = 0; i < 2; i++) { lids[i] += dt; ears[i] += dt; } const dz = dozing(), lk = i => dz ? slow[i] ? .34 * there(lids[i], .5, .5, .6) : there(lids[i], .30, 1.5, .5) : slow[i] ? there(lids[i], .34, .24, .42) : there(lids[i], .08, .13, .16);
+    lid.value = dz ? lidO : lidS; eye.value.set(lk(0), lk(1), dz ? 1 : 0, 0); const fl = i => ears[i] > 1.5 ? 0 : -.62 * Math.sin(ears[i] * 21) * Math.exp(-ears[i] * 4.6); ear.value.set(fl(0), fl(1), tail > 4 ? 0 : (C.calm ? .10 : .20) * Math.exp(-tail * 1.1) * ss(0, .08, tail) * (1 - ss(3, 4, tail)), tail * 8.5);
+    tug.value.w = tug.value.w < .004 ? 0 : tug.value.w * Math.exp(-dt * 2.7);
+    for (let i = 0; i < 12; i++) { dark[i] += dt; lamp.value[i] = Math.max(1 - ss(0, .05, dark[i]), ss(3.6, 4.4, dark[i])); }
+    shk += dt; if (shk > .16 && shk < .5) bald = 1; else if (st === 7) bald = toward(bald, 0, 6.5, dt); shake.value.x = shk > 1.1 ? 0 : (C.calm ? .025 : .075) * there(shk, .05, .55, .45); shake.value.y = shk > .1 && shk < 1.7 ? (shk - .1) / 1.6 : 0; shake.value.w = shk * 36; shake.value.z += (gust - shake.value.z) * (1 - Math.exp(-dt * 2)); fall += jolt * dt * .55; jolt = jolt < .01 ? 0 : jolt * Math.exp(-dt * 8);
+    if (leap.t < 9) { const was = leap.t; leap.t += dt; if (was < .28 && leap.t >= .28) { const c = Math.cos(leap.a), n = Math.sin(leap.a); for (const [o, f] of [[-.46, .5], [.46, .62], [-.55, -.75], [.50, -.6]]) print(leap.x + c * o - n * f, leap.z - n * o - c * f, leap.a + o * .3, .66); kit.x = leap.x; kit.z = leap.z; kit.d = 0; kick(leap.x, leap.z, 11, 1.1); soft(.34); } if (leap.t > .6 && leap.next && st === 6) jump(leap.nx, leap.nz); }
+    let any = 0; for (let i = 0; i < NC; i++) { const c = bits[i]; if (c.t > 9) continue; any = 1; c.t += dt; c.v.y -= 15 * dt; c.p.addScaledVector(c.v, dt); if (c.v.y < 0 && c.p.y < land(c.p.x, c.p.z)) c.t = 99; const e = c.t > 9 ? 0 : c.s * (1 + .12 * Math.sin(c.t * 14 + i)); M.compose(c.p, C.cam.quaternion, b.set(e, e, e)); clods.setMatrixAt(i, M); } if (any) clods.instanceMatrix.needsUpdate = true;
+  }
   return {
-    own: true, show: 1e9, stage: () => st,
+    own: true, show: 1e9, stage: () => st, touch: () => { live.length = 0; for (const t of aims) if (t.on()) live.push(t); return live; }, poke,
     enter() {
+      ate = shk = gust = jolt = bald = stay = 0; way = 1; fold = peep = tail = shk = leap.t = 99; leap.next = 0; lids.fill(99); slow.fill(0); ears.fill(99); dark.fill(99); lamp.value.fill(1); tug.value.w = 0; eye.value.set(0, 0, 0, 0); ear.value.set(0, 0, 0, 0); shake.value.set(0, 0, 0, 0); for (let i = 0; i < NC; i++) { bits[i].t = 99; clods.setMatrixAt(i, M.makeScale(0, 0, 0)); } clods.instanceMatrix.needsUpdate = true;
       sheet.value = asleep; life.value = 0; st = 0; q = 0; dye = blank = mist = dusk = sharp = open = fall = thick = lit = gap = vel = place_ = tilt = lookX = lookY = settle = slip = cover = held = play = petal = 0; zoom = 1; said = {}; kit.w = walk.w = walk.o = 0; wipe(); go_(COME, 13);
       U.uAmb.value = 1; U.uAmbC.value.set(1, 1, 1); u.uWob.value = 1.2; u.uBold.value = 1.5; U.uExp.value = 2;
     },
     step(dt, hero, t, s) {
-      q += dt; U.uBoil.value = 0; const tap = s.tap && !(st === 2 && held > .25), calm = C.calm;
+      q += dt; U.uBoil.value = 0; const tap = s.tap && !ate && !(st === 2 && held > .25), calm = C.calm;
       held = s.held ? held + dt : 0; const px = s.auto > .5 ? 0 : clamp(s.px, -1, 1), py = s.auto > .5 ? 0 : clamp(s.py, -1, 1);
       let free = 0, wantDye = 0;
       if (st === 0) { // following somebody's tracks into the bamboo
@@ -234,10 +301,10 @@ export function make(C, R, G) {
       } else if (st === 3) { // it's gone. You can see which way
         free = .6; stride(dt * 6.2, 0); open = 1 - .92 * ss(.2, 2.2, q); place_ = ss(1.6, 8.2, q); if (q > 5.2) say('again', "Look at the flower again.", 3.4); if (q > 8.4) { next(); wipe(); walk.c = null; petal = 0; }
       } else if (st === 4) { // twelve lights, and one that isn't there
-        place_ = 1; mist = toward(mist, 1, 1.6, dt); lit = toward(lit, q > 1.4 ? 1 : 0, 1.6, dt); if (q > 3) gap = (gap + dt * (calm ? 5 : 8)) % 12; else gap = 0; open = .08 + .92 * clamp((q - 2) / 17); petals((open - .08) / .92); if (q > 20 || (tap && q > 8)) next();
+        place_ = 1; mist = toward(mist, 1, 1.6, dt); lit = toward(lit, q > 1.4 ? 1 : 0, 1.6, dt); if (stay > 0) stay -= dt; else if (q > 3) gap = (gap + way * dt * (calm ? 5 : 8) + 12) % 12; else gap = 0; open = .08 + .92 * clamp((q - 2) / 17); petals((open - .08) / .92); if (q > 20 || (tap && q > 8)) next();
       } else if (st === 5) { lit = toward(lit, 0, .3, dt); open = 1; if (q > 4.6) { next(); go_(RINGP, 400); } } else if (st === 6) { // it saw it too
         lit = 0; mist = toward(mist, 0, 1.8, dt); dusk = toward(dusk, .55, 5, dt); if (q > 1 && s.auto < .5 && (s.tap || s.held || Math.abs(px - wasAt) > .002)) play = q; wasAt = px;
-        if (q > 1.8) { const on = s.auto < .5; if (!kit.w) { kit = { x: FB.x + 5, z: FB.z + 3, d: 0, w: 1 }; } if (on) { a.set(px, py, .5).unproject(C.cam).sub(C.cam.position); const k = a.y < -.02 ? Math.min(40, -(C.cam.position.y - .2) / a.y) : 40; b.copy(C.cam.position).addScaledVector(a, k); } else b.set(FB.x + 6.5 * Math.sin(q * .8 + 1.2), 0, FB.z + 4 * Math.cos(q * 1.1)); const dx = b.x - kit.x, dz = b.z - kit.z, l = Math.hypot(dx, dz); if (l > 1.1) { const v = Math.min(l - .8, (on ? 9 : 4.5) * dt); kit.x += dx / l * v; kit.z += dz / l * v; kit.d += v; if (kit.d > GAP) { kit.d = 0; step1(kit.x, kit.z, Math.atan2(-dx, -dz)); } } }
+        if (q > 1.8) { const on = s.auto < .5; if (!kit.w) { kit = { x: FB.x + 5, z: FB.z + 3, d: 0, w: 1 }; } if (on) { a.set(px, py, .5).unproject(C.cam).sub(C.cam.position); const k = a.y < -.02 ? Math.min(40, -(C.cam.position.y - .2) / a.y) : 40; b.copy(C.cam.position).addScaledVector(a, k); } else b.set(FB.x + 6.5 * Math.sin(q * .8 + 1.2), 0, FB.z + 4 * Math.cos(q * 1.1)); const dx = b.x - kit.x, dz = b.z - kit.z, l = Math.hypot(dx, dz); if (l > 1.1 && leap.t > .6) { const v = Math.min(l - .8, (on ? 9 : 4.5) * dt); kit.x += dx / l * v; kit.z += dz / l * v; kit.d += v; if (kit.d > GAP) { kit.d = 0; step1(kit.x, kit.z, Math.atan2(-dx, -dz)); } } }
         if (q > (play > q - 1.4 && q < 15 ? 99 : 6.4) || q > 15) { kit.w = 0; next(); if (calm) { st = 9; } }
       } else if (st === 7) { // snow. It comes down for a while
         dusk = toward(dusk, 1, 3, dt); thick = toward(thick, 1, 2, dt); vel = toward(vel, 1, 1.5, dt); cover = clamp((q - 3) / 9); settle = ss(4, 16.5, q); open = 1 - .15 * ss(0, 14, q); if (q > 17 || (tap && q > 7)) next();
@@ -249,10 +316,10 @@ export function make(C, R, G) {
       if (st < 12) { dye = toward(dye, wantDye, wantDye ? (st === 2 ? .5 : 2) : .38, dt); }
       if (st !== 11 && st !== 12) blank = 0; zoom = mixn(1, Math.min(1.3, Math.max(1.08, .45 * C.cam.aspect / Math.min(.29, .37 * C.cam.aspect))), st >= 9 ? ss(1, 7, st > 9 ? 9 : q) : 0) * (st >= 11 ? 1 - .25 * tilt : 1);
       life.value = (st === 2 && !wantDye) || st === 11 ? .075 * (.5 - .5 * Math.cos(Math.max(0, q - 1) * TAU / 3.8)) * ss(1, 2, q) : 0;
-      fall += vel * dt * .25; const k = 1 - Math.exp(-dt * 2.2); lookX += (px * free - lookX) * k * back(); lookY += (py * free - lookY) * k * back();
+      settleDown(dt); fall += vel * dt * .25; const k = 1 - Math.exp(-dt * 2.2); lookX += (px * free - lookX) * k * back(); lookY += (py * free - lookY) * k * back();
       for (let i = 0; i < NP; i++) if (paw[i].t >= 0 && paw[i].t < .3) { paw[i].t += dt; put(i); }
-      U.uRoomT.value.set(open, calm ? 0 : t * 1.1, 0, 0); U.uRoomU.value.x = cover; U.uRoomU.value.y = breeze = toward(breeze, calm || wantDye || st > 9 || st === 7 || st === 8 || (st === 0 && q > 5) || (st === 2 && q < 9) ? 0 : 1, 1.6, dt);
-      face.value.z = sharp; face.value.w = dye * dye * (3 - 2 * dye); air.value.set(mist * mist * (3 - 2 * mist), dusk, blank * blank * (3 - 2 * blank), .042); ring.value.x = lit; ring.value.y = gap; snow.value.set(thick, fall, settle, slip);
+      U.uRoomT.value.set(open * (fold > 1.5 ? 1 : 1 - there(fold, .12, .03, 1.3)), calm ? 0 : t * 1.1, 0, 0); U.uRoomU.value.x = cover; U.uRoomU.value.y = breeze = toward(breeze, calm || wantDye || st > 9 || st === 7 || st === 8 || (st === 0 && q > 5) || (st === 2 && q < 9) ? 0 : 1, 1.6, dt);
+      face.value.z = peep > 1.5 ? sharp : Math.max(sharp, .95 * there(peep, .10, .45, .6)); face.value.w = dye * dye * (3 - 2 * dye); air.value.set(mist * mist * (3 - 2 * mist), dusk, blank * blank * (3 - 2 * blank), .042); ring.value.x = lit; ring.value.y = gap; snow.value.set(thick, fall, settle * (1 - bald), slip);
       R.light(0, a.set(0, 50, 0), [1, 1, 1], 0, 10, 0);
     },
     view(cam, dt, t) {

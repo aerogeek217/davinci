@@ -15,7 +15,7 @@ import { SPIN } from './contraptions.js';
 import { Touch } from './touch.js';
 const qs = new URLSearchParams(location.search), TEST = qs.has('test'), $ = id => document.getElementById(id);
 const store = { get(k) { try { return localStorage.getItem('bird.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('bird.' + k, v); } catch { } } };
-const coarse = matchMedia('(pointer:coarse)').matches, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const coarse = matchMedia('(pointer:coarse)').matches, calm = qs.has('calm') || matchMedia('(prefers-reduced-motion:reduce)').matches;
 const small = qs.has('low') || (coarse && Math.min(screen.width, screen.height) < 900) || (navigator.hardwareConcurrency || 8) <= 4 && !TEST;
 const Q = { tri: small ? .55 : 1, low: small }; quality.shadowTaps = small ? 5 : 10; quality.cross = !small;
 const canvas = $('c');

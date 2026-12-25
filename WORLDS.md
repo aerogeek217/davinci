@@ -117,7 +117,7 @@ node tools/shot.mjs "room=NAME&t=4@one;room=NAME&t=12@two" 960 600
 python3 tools/sheet.py 2 one two
 ```
 
-That writes `prev/one.jpg`, `prev/two.jpg` and `prev/sheet.jpg`. Useful extras in the address: `manual&sx=.5&sy=0&flap` holds the controls, `do=JS&t2=3` runs some code (`G` is there) then waits three more seconds, `low` is the weak-machine version, `seed=5` changes the luck.
+That writes `prev/one.jpg`, `prev/two.jpg` and `prev/sheet.jpg`. Useful extras in the address: `manual&sx=.5&sy=0&flap` holds the controls, `do=JS&t2=3` runs some code (`G` is there) then waits three more seconds, `low` is the weak-machine version, `calm` is less motion, `seed=5` changes the luck.
 
 ```bash
 tools/crash.sh NAME
