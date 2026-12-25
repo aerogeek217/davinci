@@ -15,7 +15,8 @@ import * as firstlight from './firstlight.js';
 import * as orchard from './orchard.js';
 import * as laststar from './laststar.js';
 import * as missing from './missing.js';
+import * as everyone from './everyone.js';
 import { SURF, SURF_DISCARD } from '../surfaces.js';
-export const rooms = { page, city, nave, hall, sea, stair, orrery, flock, word, colour, deluge, body, forest, firstlight, orchard, laststar, missing };
+export const rooms = { page, city, nave, hall, sea, stair, orrery, flock, word, colour, deluge, body, forest, firstlight, orchard, laststar, missing, everyone };
 // a world can bring its own materials with it
 for (const k in rooms) { Object.assign(SURF, rooms[k].surf); Object.assign(SURF_DISCARD, rooms[k].cut); }
