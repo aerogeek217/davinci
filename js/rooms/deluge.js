@@ -184,7 +184,7 @@ const TAUS = 15, hill = (x, z) => -7 + 21 * Math.exp(-Math.pow((x + 6) / 27, 2) 
 const mound = (x, z) => -6 + 13 * Math.exp(-Math.pow((x - 10) / 24, 2) - Math.pow((z + 98) / 15, 2)) + .6 * Math.sin(x * .4) * Math.cos(z * .5);
 export function geo(art, Q) {
   const G = {}, l = Q.low;
-  G.great = wave(13, l ? 64 : 112, l ? 7 : 12, l ? 2 : 4, l ? 20 : 28, l ? 5 : 7); G.wave = wave(l ? 7 : 9, l ? 32 : 58, l ? 6 : 7, l ? 1 : 2, l ? 14 : 18, 5);
+  G.great = wave(13, l ? 60 : 112, l ? 7 : 12, l ? 2 : 4, l ? 20 : 28, l ? 5 : 7); G.wave = wave(l ? 7 : 9, l ? 32 : 58, l ? 6 : 7, l ? 1 : 2, l ? 14 : 18, 5);
   G.sea = (() => { const b = new Build(); b.as(102).sheet((u, v) => { const a = u * TAU, r = 1 + 1400 * Math.pow(v, 3.2); return V(Math.sin(a) * r, 0, Math.cos(a) * r); }, 120, 64); return b.done(); })();
   G.sky = (() => { const b = new Build(); b.as(101).sheet((u, v) => { const a = u * TAU, e = -.25 + v * (Math.PI / 2 + .25); return V(Math.sin(a) * Math.cos(e) * 1500, Math.sin(e) * 1500, Math.cos(a) * Math.cos(e) * 1500); }, 48, 24); return b.done(); })();
   // the town, which comes undone from the top down
@@ -227,7 +227,7 @@ export function make(C, R, G) {
   // petals behind the town
   for (let i = 0; i < 8; i++) { const a = mix(.10, 1.75, (i + .5) / 8), left = a > Math.PI / 2; put(40 + Math.cos(a) * 14, 0, -215 - 14 * (i % 2), (left ? Math.PI : 0) - .2, left ? Math.PI - a : a, 0, 130 + 60 * rnd(i + 3), 1, 1 + 6 * rnd(i + 8), 0, 9 + 4 * rnd(i + 5), { wide: .12, hang: .1 }); }
   // the rest go round and round, like everything in a whirlpool, so you always see them side on
-  const ring = [[-40, 62, 24, .62], [45, 60, 34, .28], [50, 88, 44, .74], [113, 66, 20, .62], [124, 80, 30, .16], [150, 88, 26, .60], [186, 60, 14, .20], [204, 72, 24, .42], [222, 60, 34, .34], [229, 88, 44, .82], [294, 66, 20, .72], [305, 82, 30, .22]];
+  const ring = [[-40, 62, 24, .62], [58, 62, 32, .28], [57, 90, 44, .74], [113, 66, 20, .62], [124, 80, 30, .16], [150, 88, 26, .60], [186, 60, 14, .20], [204, 72, 24, .42], [222, 60, 34, .34], [229, 88, 44, .82], [294, 66, 20, .72], [305, 82, 30, .22]];
   ring.forEach(([az, r, size, off], i) => { const a = az * Math.PI / 180; put(Math.sin(a) * r, -1.2, -Math.cos(a) * r, -a - .28 - .2 * rnd(i + 4), 0, 0, size, 0, 0, 12, off, { wide: .5 + .4 * rnd(i + 33), hang: .2 }); });
   const fill = (geo, list, N, ly) => { const g = geometry(geo), aI = new Float32Array(list.length * 4), aJ = new Float32Array(list.length * 4); list.forEach((l, i) => { aI.set([l.start, l.life, l.off, l.seed], i * 4); aJ.set([l.size, l.kind, l.wide, l.hang], i * 4); });
     g.setAttribute('aI', new THREE.InstancedBufferAttribute(aI, 4)); g.setAttribute('aJ', new THREE.InstancedBufferAttribute(aJ, 4));
