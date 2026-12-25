@@ -1,0 +1,12 @@
+// The real thing, driven by a script: node tools/live.mjs ./steps.mjs 640x400 [phone] [calm]
+// steps.mjs exports default async (page, log, shot) => { ... }. window.G is there to look at. Q='test&noworker&room=city&t=1' changes the address.
+import { createRequire } from 'module'; import http from 'http'; import fs from 'fs'; import path from 'path';
+import { fileURLToPath } from 'url'; import { slot } from './slot.mjs'; await slot(); fs.mkdirSync('prev', { recursive: true });
+const { chromium, devices } = createRequire('/')('playwright'); const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), T = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', jpg: 'image/jpeg', woff2: 'font/woff2' };
+const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); fs.readFile(f, (e, d) => { if (e) { console.log('404', q.url); r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': T[f.split('.').pop()] || 'application/octet-stream' }); r.end(d); } }); }).listen(0);
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=user-gesture-required'] });
+const steps = (await import(path.resolve(process.argv[2]))).default; const [W, H] = (process.argv[3] || '640x400').split('x').map(Number); const phone = process.argv[4] === 'phone';
+const ctx = await b.newContext(phone ? { viewport: { width: W, height: H }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, reducedMotion: process.argv[5] === 'calm' ? 'reduce' : 'no-preference' } : { viewport: { width: W, height: H }, reducedMotion: process.argv[5] === 'calm' ? 'reduce' : 'no-preference' }); const p = await ctx.newPage(); const t0 = Date.now(); const log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1), ...a);
+p.on('console', m => { if (!/ReadPixels|GPU stall/.test(m.text())) log('C', m.type(), m.text().slice(0, 500)); }); p.on('pageerror', e => log('PAGE', e.stack)); p.on('requestfailed', r => log('FAIL', r.url().slice(0, 120), r.failure()?.errorText));
+await p.goto(`http://localhost:${srv.address().port}/?${process.env.Q || 'peek'}`, { waitUntil: 'commit' });
+try { await steps(p, log, n => p.screenshot({ path: `prev/${n}.jpg`, quality: 88, type: 'jpeg', timeout: 60000 }), ctx); } catch (e) { log('STEP', e.stack); } await b.close(); process.exit();

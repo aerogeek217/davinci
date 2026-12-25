@@ -1,0 +1,10 @@
+import * as page from './page.js';
+import * as city from './city.js';
+import * as nave from './nave.js';
+import * as hall from './hall.js';
+import * as sea from './sea.js';
+import * as stair from './stair.js';
+import * as orrery from './orrery.js';
+import * as flock from './flock.js';
+import * as word from './word.js';
+export const rooms = { page, city, nave, hall, sea, stair, orrery, flock, word };

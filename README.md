@@ -1,0 +1,40 @@
+# The great bird
+
+Leonardo's flying machine gets up off the page and leaves. You fly it (or his corkscrew, or his linen parachute) through nine rooms drawn in ink as you watch. Everything is in the old manner except the shadows, which have got ahead of themselves.
+
+It runs in a browser with WebGL 2. There's nothing to install or build.
+
+## Run it
+
+Any plain web server will do:
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000.
+
+## Fly it
+
+- Steer with the mouse, a finger or the arrow keys. Push up to dive, pull down to climb.
+- Press and hold (or hold the space bar) to flap.
+- 1, 2 and 3 swap machines. The icons are in the bottom left corner, the sound and the "What is this?" page in the top right. Both hide while you fly; point at the corner or tap to bring them back.
+- Fly into your own shadow to change rooms.
+
+## Find your way round
+
+- `js/main.js` runs everything: loading, flight, the camera, changing rooms.
+- `js/ink.js` is the drawing. The scene is rendered once for shape and distance, then drawn over with pen lines, hatching and five colours a room.
+- `js/surfaces.js` says what things are made of.
+- `js/rooms/` has one file for each room.
+- `js/visits.js` and `js/mate.js` are the surprises.
+- `js/words.js` is what people say, `js/sound.js` is the music, all made up on the spot.
+- `tools/` takes test shots and flies the machines about to look for crashes. The scripts in `tools/art/` made the files in `art/`; they're kept for reference and expect the original scans and pictures beside them.
+- `sketches/` has the first concept drawings.
+
+## Whose work this is
+
+- Pictures by Leonardo, Raphael, Botticelli, Michelangelo and Dürer. The dead man holding up his heart is Ligier Richier's.
+- Statues and rhinoceros scanned by Oliver Laric for [Three D Scans](https://threedscans.com).
+- Letters: Igino Marini's Fell Types and Vernon Adams's Meddon, from Google Fonts.
+- Drawn with [three.js](https://threejs.org) (MIT licence), which is included in `js/lib/`.
