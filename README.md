@@ -1,15 +1,15 @@
 # The great bird
 
-![A winged wooden machine flies over a town made of candles. The shadows on the wall behind it are skyscrapers and a jumbo jet.](pictures/city.jpg)
+![A winged wooden machine flies over a town made of candles. The shadows on the wall behind it are the Eiffel Tower, a big wheel, the first skyscrapers and the Wright brothers' aeroplane.](pictures/city.jpg)
 
-Leonardo's flying machine gets up off the page and leaves. You fly it (or his corkscrew, or his linen parachute) through rooms drawn in ink as you watch. Everything is in the old manner except the shadows, which have got ahead of themselves.
+Leonardo's flying machine gets up off the page and leaves. You fly it (or his corkscrew, or his linen parachute) through rooms drawn in ink as you watch. Everything is in the old manner except the shadows, which have got about four hundred years ahead of themselves: Lilienthal's glider, Ader's bat, a zeppelin, a kite that carried a man.
 
 <img src="pictures/lift-off.webp" width="100%" alt="The machine draws itself on a sheet of paper, lifts off the page and flies away over the desk.">
 
-| ![A cathedral with an enormous stained glass heart beating in the nave](pictures/heart.jpg) | ![Red brick domes adrift in a deep green sea, trailing tentacles](pictures/sea.jpg) |
+| ![A cathedral with an enormous stained glass heart beating in the nave](pictures/heart.jpg) | ![The machine under a deep green sea among drifting brick domes. A zeppelin-shaped hole in the water shows the next world](pictures/sea.jpg) |
 |---|---|
 | ![A long Renaissance hall with a black hole at the far end](pictures/hall.jpg) | ![A flock of birds in the sky, making the Mona Lisa's face](pictures/flock.jpg) |
-| ![A skull going round among the stars, half inside a wooden cage](pictures/skull.jpg) | ![The machine by an endless stair. Its shadow is a drone](pictures/stair.jpg) |
+| ![A skull going round among the stars, half inside a wooden cage](pictures/skull.jpg) | ![The machine by an endless stair. Its shadow is a gyroplane from 1907, which got two feet off the ground](pictures/stair.jpg) |
 
 Some of the worlds have nothing to do with Leonardo. In those there's no machine; each one works in its own way.
 
@@ -52,6 +52,7 @@ Then open http://localhost:8000.
 
 - Steer with the mouse, a finger or the arrow keys. Push up to dive, pull down to climb.
 - Press and hold (or hold the space bar) to flap.
+- Click things (or tap them, or press Enter for whatever's ahead). Candles go out, statues turn to look, words get crossed out and rewritten. It's different in every world.
 - 1, 2 and 3 swap machines. The icons are in the bottom left corner, the sound and the "What is this?" page in the top right. Both hide while you fly; point at the corner or tap to bring them back.
 - After a while your shadow gets up and stands in front of you with the next room showing through it. Fly into it to go there, or turn away and it'll come back later. Flying low calls it sooner. You can't crash.
 
@@ -62,6 +63,8 @@ Then open http://localhost:8000.
 - `js/surfaces.js` says what things are made of.
 - `js/rooms/` has one file for each room.
 - `WORLDS.md` explains how to build a new one. Add `#city` (or any room's file name) to the address to go straight there.
+- `js/touch.js` works out what you clicked and what it does about it.
+- `js/contraptions.js` has the old flying machines that throw the shadows.
 - `js/visits.js` and `js/mate.js` are the surprises.
 - `js/words.js` is what people say, `js/sound.js` is the music, all made up on the spot.
 - `tools/` takes test shots and flies the machines about to look for crashes. The scripts in `tools/art/` made the files in `art/`; they're kept for reference and expect the original scans and pictures beside them.

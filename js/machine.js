@@ -1,4 +1,4 @@
-// Leonardo's flapping machine, joint by joint, and the aircraft that its shadow belongs to.
+// Leonardo's flapping machine, joint by joint. The ones its shadow belongs to are in contraptions.js.
 import * as THREE from './lib/three.module.js';
 import { Build, V, curve, rnd } from './build.js';
 const mir = p => V(-p.x, p.y, p.z);
