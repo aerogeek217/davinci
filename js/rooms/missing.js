@@ -2,7 +2,7 @@
 import * as THREE from '../lib/three.module.js';
 import { NOISE, U } from '../ink.js';
 import { Build, V, rnd, curve } from '../build.js';
-import { at, mat, bird, BIRD_FLAP } from '../kit.js';
+import { at, mat } from '../kit.js';
 const PI = Math.PI, TAU = PI * 2, E = (x, y, z) => new THREE.Euler(x, y, z), v4 = (...a) => new THREE.Vector4(...a);
 const { sin, cos, exp, sqrt, abs, min, max, atan2, hypot } = Math;
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k;
@@ -44,7 +44,8 @@ const LENS = {
 uniform highp sampler2D gA,hA;uniform sampler2D gB,gC,hB,hC;uniform vec4 uG[${NB}],uL,uM;uniform float uAsp;
 ${NOISE}
 vec2 S(vec2 p){return p/vec2(uAsp,1.)+.5;}
-float Z(vec2 p){float z=texture(gA,S(p)).z;return z<=0.?1e5:z;}
+float Z(vec2 p){vec4 a=texture(gA,S(p));return a.w>.958&&a.w<.985?-1.:a.z<=0.?1e5:a.z;}
+bool stays(float w){return w>.958&&w<.985;}
 void main(){vec2 th=(vUv-.5)*vec2(uAsp,1.);float z0=texture(gA,vUv).z;
   // nearer than it is: nothing happens to you
   oA=texture(gA,vUv);oB=texture(gB,vUv);oC=texture(gC,vUv);if((z0>0.&&z0<uL.x-.6)||(z0<=0.&&th.y<uM.y))return;
@@ -57,10 +58,10 @@ void main(){vec2 th=(vUv-.5)*vec2(uAsp,1.);float z0=texture(gA,vUv).z;
     // and in the middle, where you'd look, it's too bright
     float g=0.;for(int i=1;i<7;i++){if(i==5)continue;vec2 q=(th-uG[i].xy)/uG[i].z;g+=exp(-dot(q,q)*1.7);}float c=smoothstep(.35,1.05,g),c2=smoothstep(.75,1.15,g);
     oA=vec4(mix(A.xyz,vec3(.5,.5,uL.x),c2),A.w+4.);oB=vec4(mix(oB.r,.5,c),mix(oB.g,.56,c),oB.b*(1.-c),oB.a*(1.-c));oC.rgb=mix(oC.rgb,vec3(1.),c);return;}
-  if(z0>0.&&z0<uL.x+.5)return;float ff=z0<=0.?1.:smoothstep(uL.x+.5,uL.x+10.,z0),zm=z0<=0.?uL.x+7.5:min(uL.x+7.5,z0-1.);
+  if(z0>0.&&(z0<uL.x+.5||stays(oA.w)))return;float ff=z0<=0.?1.:smoothstep(uL.x+.5,uL.x+10.,z0),zm=z0<=0.?uL.x+9.5:min(uL.x+9.5,z0-1.);
   float W=w*uM.z+op;vec2 al=n*W*W/(W+d)*ff;float kp=0.;vec2 best=th-al;const int N=22;
   for(int i=1;i<=N;i++){float k=float(i)/float(N);k=1.-(1.-k)*(1.-k);if(i==N)k=.9999;vec2 p=th-al*k;float zs=Z(p),zr=uL.x*pow(1.-k,-.45);if(zs<zm)continue;
-    if(zs<=zr*1.0005){if(zr-zs<zs*.35+2.){float lo=kp,hi=k;for(int j=0;j<5;j++){float c=(lo+hi)*.5;if(Z(th-al*c)<=uL.x*pow(1.-c,-.45))hi=c;else lo=c;}best=th-al*hi;break;}}else best=p;kp=k;}
+    if(zs<=zr*1.0005){if(zr-zs<zs*.35+2.){float lo=kp,hi=k;for(int j=0;j<5;j++){float c=(lo+hi)*.5,zc=Z(th-al*c);if(zc>0.&&zc<=uL.x*pow(1.-c,-.45))hi=c;else lo=c;}best=th-al*hi;if(Z(best)<0.)best=p;break;}}else best=p;kp=k;}
   vec2 uv=S(best);oA=texture(gA,uv);oB=texture(gB,uv);oC=texture(gC,uv);
   // light piles up along the edge
   float gl=exp(-d/(uL.y*.42));oB.g+=.30*gl;oB.r=mix(oB.r,.5,gl);oC.rgb=mix(oC.rgb,vec3(1.,.95,.80),gl);
@@ -221,10 +222,11 @@ export function make(C, R, G) {
   const SKY = { kinds: [152], noShadow: 1, fog: 0, vhead: WORLD, vobj: `{vec2 q=position.xz;float f=position.y,m=uRoomT.z;vec2 b=q*f*uRoomT.x;vec3 box=vec3(b.x,${HT}*uRoomT.y,b.y);float e=(1.-f)*1.5708-.10;vec2 d=normalize(q+vec2(1e-5,0.));p=mix(box,vec3(d.x*cos(e),sin(e),d.y*cos(e))*3300.,m*m);n=vec3(0.,-1.,0.);}` };
   const both = (g, o, layer = 0) => [R.add(g, { ...o, uniforms: now }, layer), R.add(g, { ...o, uniforms: then }, layer, old)];
   both(G.ground, GROUND, 1); both(G.sky, SKY, 1);
-  const NEAR = { vhead: LEAN, vobj: `p=lean(p);` };
+  // the furniture carries a mark, so the lens knows to leave it be
+  const stay = K => `vK.y=${(((.972 - K * .137) % 1 + 1) % 1 / .6180339).toFixed(5)}+.028*fract(k.y*.37);`, NEAR = { vhead: LEAN, vobj: stay(1) + `p=lean(p);` };
   both(G.table, { kinds: [1], ...NEAR }); both(G.chair, { kinds: [1], ...NEAR });
   const lamp = both(G.lamp, { kinds: [154], noShadow: 1 }, 1), cord = both(G.cord, { kinds: [3], RIBBON: 1, ribbon: 1.6, noShadow: 1 }, 1), ball = both(G.ball, { kinds: [154] });
-  for (const m of both(G.loaf, { kinds: [43] })) { m.position.set(11.6, 8.1, -1.6); m.rotation.y = .5; } for (const m of both(G.slice, { kinds: [156] })) { m.position.set(9.2, 7.52, .9); m.rotation.set(-.22, .12, 0); }
+  for (const m of both(G.loaf, { kinds: [43], vobj: stay(43) })) { m.position.set(11.6, 8.1, -1.6); m.rotation.y = .5; } for (const m of both(G.slice, { kinds: [156], vobj: stay(156) })) { m.position.set(9.2, 7.52, .9); m.rotation.set(-.22, .12, 0); }
   // the shelf. piece, along the wall, how high, and where in the valley it's bound for
   const POTS = [['jug', -14.4, 0, -10.6, -9.4], ['cup', -11.9, 0, -8.6, -7.8], ['teapot', -8.9, 0, -7.1, -9.6], ['jar', -5.4, 0, -4.2, -9.2], ['mill', -14.5, 1, -6.0, -8.2], ['pan', -11.8, 1, -9.0, -10.4], ['cup', -8.2, 1, -5.1, -7.2], ['jug', -5.6, 1, -4.9, -10.4], ['jar', -10.2, 1, -7.4, -7.0],
     ['teapot', 9.4, 0, 9.4, 9.1, 1], ['cup', 12.4, 0, 7.6, 8.0, 1], ['jar', 6.4, 0, 6.1, 9.7, 1], ['jug', 3.9, 0, 5.2, 7.6, 1], ['pan', 7.2, 1, 8.4, 10.6, 1], ['mill', 10.6, 1, 7.2, 9.0, 1], ['cup', 13.3, 1, 10.6, 8.2, 1]].map(([k, x, up, px, pz, front], i) => ({ k, x, z: front ? HZ : -HZ, h: (11.4 + up * 4.3) / HT, px, pz, ry: rnd(i + 2) * 1.4 - .7 }));
@@ -270,8 +272,8 @@ export function make(C, R, G) {
   // ---- birds. They were on the wallpaper
   const BIRDS = Array.from({ length: NBIRD }, (_, i) => { const per = rnd(i + 3.3) * 62, side = per < 17 ? 0 : per < 31 ? 1 : per < 48 ? 2 : 3, k = (Math.floor(rnd(i + 8) * 5) + .25 + .5 * (i % 2)) / 5; const [x, z] = side === 0 ? [mix(-HX, HX, k), -HZ] : side === 1 ? [HX, mix(-HZ, HZ, k)] : side === 2 ? [mix(-HX, HX, k), HZ] : [-HX, mix(-HZ, HZ, k)];
     return { x, z, h: (8.9 + 1.9 + 3.5 * (i % 3)) / HT, side, off: .205 + .13 * rnd(i + 21), a: rnd(i + 5) * TAU, r: 26 + 30 * rnd(i + 6), y: 17 + 17 * rnd(i + 7), w: .8 + .4 * rnd(i + 9), X: (rnd(i + 31) + rnd(i + 32) - 1) * 26, Y: 2 + 28 * rnd(i + 33), s: -75 - 110 * rnd(i + 34), p: V(), v: V(0, 0, -1), up: 0 }; });
-  const F = V(), Rt = V(), Q0 = V(), Q1 = V(), Q2 = V(), Zc = V();
-  function fly(dt, g, t) { const on = g > .15 && g < .86; birds.visible = true; if (g < .6) st.str = 0; else if (!st.str) { st.str = 1; st.sT = 0; st.fw = V(-sin(st.az), 0, -cos(st.az)); st.rt = V(cos(st.az), 0, -sin(st.az)); } if (st.str) st.sT += dt;
+  const Q0 = V(), Q1 = V(), Q2 = V(), Zc = V();
+  function fly(dt, g, t) { if (g < .6) st.str = 0; else if (!st.str) { st.str = 1; st.sT = 0; st.fw = V(-sin(st.az), 0, -cos(st.az)); st.rt = V(cos(st.az), 0, -sin(st.az)); } if (st.str) st.sT += dt;
     for (let i = 0; i < NBIRD; i++) { const b = BIRDS[i], e1 = smooth(b.off, b.off + .035, g); let sc = 1.7;
       Wd(T, b.x, b.z, 1, b.h, Q0); const nx = b.side === 1 ? -1 : b.side === 3 ? 1 : 0, nz = b.side === 0 ? 1 : b.side === 2 ? -1 : 0; Q0.x += nx * .08; Q0.z += nz * .08;
       if (e1 < .001) { const sm = .62 * Math.pow(T.x, .8), vis = nx * (cam_.position.x - Q0.x) + nz * (cam_.position.z - Q0.z) > 0 ? 1 : 0; M.makeBasis(D.set(-nz, 0, nx), X.set(nx, 0, nz), Y.set(0, -1, 0)); M.scale(s_.setScalar(sm * vis + 1e-4)); M.setPosition(Q0); birds.setMatrixAt(i, M); b.p.copy(Q0); b.up = 0; continue; }
@@ -302,7 +304,7 @@ export function make(C, R, G) {
       if (f > T0) { const h = f - T0; trail.visible = h < 5.2; arc.k.value.set(clamp((h - 3.1) / 2) , min(1, h / 3.5)); if (h < .1) { arc.a.value.set(.6 * right.x, 11.5, .6 * right.z); arc.b.value.copy(LAND); } }
       if (f > T0) { const h = f - T0, u_ = min(1, h / 3.5), o = V(.6 * right.x, 11.5, .6 * right.z); BP.copy(o).lerp(LAND, u_); BP.y = mix(o.y, LAND.y, u_) + 4 * 62 * u_ * (1 - u_); if (u_ >= 1) { const q = h - 3.5; for (const [a, b, H_] of [[0, .8, 9], [.8, 1.35, 4], [1.35, 1.7, 1.2]]) if (q >= a && q < b) { const w = (q - a) / (b - a); BP.y += 4 * H_ * w * (1 - w); } BP.addScaledVector(BV, 22 * (1 - exp(-q * 1.1))); BP.y = max(BP.y, dip(T, BP.x, BP.z) + 1); } lx = BP.x; ly = BP.y; lz = BP.z; }
       // out a little way, and then he looks back
-      const st1 = clamp((f - T0 - 1.5) / 1.1), a0 = atan2(HOME.z, HOME.x), aL = atan2(LAND.z, LAND.x); let da = atan2(sin(aL - a0), cos(aL - a0)); const run = max(0, f - T0 - 5.0), R0 = 19.5, L0 = 13 + abs(da) * R0; const go_ = st1 * 7 + (run < .5 ? run * run * 56 : run * 56 - 14); const at_ = (l, o) => { const l1 = 13; if (l < l1) { const k = l / l1, r = mix(hypot(HOME.x, HOME.z), R0, smooth(0, 1, k)), a = a0 + da * .25 * k; return o.set(cos(a) * r, 0, sin(a) * r); } const l2 = L0 * 1 - l1 - 13 * 0; if (l < l1 + abs(da) * .75 * R0) { const a = a0 + da * .25 + Math.sign(da) * (l - l1) / R0; return o.set(cos(a) * R0, 0, sin(a) * R0); } const l3 = l - l1 - abs(da) * .75 * R0; o.set(cos(aL) * (R0 + l3), 0, sin(aL) * (R0 + l3)); return o; };
+      const st1 = clamp((f - T0 - 1.5) / 1.1), a0 = atan2(HOME.z, HOME.x), aL = atan2(LAND.z, LAND.x); let da = atan2(sin(aL - a0), cos(aL - a0)); const run = max(0, f - T0 - 5.0), R0 = 19.5, L0 = 13 + abs(da) * R0; const go_ = st1 * mix(7, 2.5, tall) + (run < .5 ? run * run * 56 : run * 56 - 14); const at_ = (l, o) => { const l1 = 13; if (l < l1) { const k = l / l1, r = mix(hypot(HOME.x, HOME.z), R0, smooth(0, 1, k)), a = a0 + da * .25 * k; return o.set(cos(a) * r, 0, sin(a) * r); } const l2 = L0 * 1 - l1 - 13 * 0; if (l < l1 + abs(da) * .75 * R0) { const a = a0 + da * .25 + Math.sign(da) * (l - l1) / R0; return o.set(cos(a) * R0, 0, sin(a) * R0); } const l3 = l - l1 - abs(da) * .75 * R0; o.set(cos(aL) * (R0 + l3), 0, sin(aL) * (R0 + l3)); return o; };
       const end = 13 + abs(da) * .75 * R0 + hypot(LAND.x, LAND.z) + 16 - R0; let l = go_, back = 0; if (l > end) { back = l - end; l = end - max(0, back - 26) * .8; } at_(l, D); at_(l + 1.5, X); D.y = dip(T, D.x, D.z); d.m.position.copy(D); let yaw = atan2(-(X.z - D.z), X.x - D.x); { const w = atan2(sin(yaw - yaw0), cos(yaw - yaw0)); yaw = yaw0 + (st1 > 0 ? w * smooth(0, .5, st1) : 0); } if (back > 0) yaw += PI * smooth(4, 26, back); st.yaw = yaw; d.m.rotation.y = yaw; const dc = d.m.position.distanceTo(cam_.position); d.m.scale.setScalar(1 + smooth(60, 260, dc) * .7);
       const mv = (st1 > 0 && st1 < 1 ? .55 : 0) + smooth(0, .5, run); if (mv > 0) { gallop(st.ph += dt * (run > 0 ? 13.5 : 9), W1); lerpP(W2, W2, W1, min(1, mv)); rate = 40; }
       if (st1 >= 1 && run <= 0) { lx = 0; ly = 12; lz = 0; W2[8] = .2; } if (run > 0 && back < 22) lookK = .25; if (back > 22) { st.has = 1; lookK = 0; }
