@@ -1,0 +1,213 @@
+// The end of the world, the way Leonardo drew it: water as hair, water as wood shavings.
+// Row at the storm and time runs on. Row away from it and time runs back.
+import * as THREE from '../lib/three.module.js';
+import { Build, V, rnd, curve, geometry, stand } from '../build.js';
+import { at, mat } from '../kit.js';
+export const info = { lights: 2, sun: 'day' };
+export const print = [0x17130f, 0x3d4247, 0x8b8674, 0xd3c4a0, 0xf8efd8];
+export const band = { bpm: 50, lute: .8, organ: .6, sparse: .7, wet: .75 };
+export const says = [["First show the clouds scattered and torn.", "Leonardo"], ["Emptying the boats of the rain water.", "Leonardo"]];
+const TAU = Math.PI * 2, NC = 96, NR = 48, SP = 4;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), sm = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t;
+
+// ---- the curls
+// Every curl in here is one lock of water. Its middle line is worked out beforehand, for every
+// moment of its life, and kept in a picture the shader reads: across is along the lock, down is time.
+const KINDS_OF_CURL = [
+  // a breaking wave: rears up off the sea, bows over, winds itself up, falls
+  ph => { const g = sm(0, .40, ph) * (1 - sm(.80, 1, ph)), c = sm(.06, .62, ph); return { x: -.75 + 1.1 * ph, y: -.12 * (1 - g), a: .02, up: 1.35 * g, su: mix(.5, .30, c), c: 4.6 * c, s1: mix(.80, .24, c), len: .40 + .85 * g, w: .01 + .085 * g }; },
+  // a petal of the storm: shoots out and rolls up at the end
+  ph => { const c = sm(.05, .95, ph); return { x: 0, y: 0, a: 0, up: .8 * sm(0, .5, ph), su: .5, c: mix(.6, 4.8, c), s1: mix(.8, .30, c), len: .06 + .94 * sm(0, .7, ph), w: .012 + .085 * sm(0, .6, ph) }; },
+  // the mother of them all: a long run along the sea, a slow climb, and then over
+  ph => { const c = sm(.10, .95, ph); return { x: 0, y: -.02, a: 0, up: 1.62 * sm(0, .45, ph), su: mix(.46, .30, c), c: mix(.3, 4.5, c), s1: mix(.76, .20, c), len: .30 + .95 * sm(0, .55, ph), w: .015 + .085 * sm(0, .5, ph) }; },
+  // a small fresh one, for breaking off the backs of the others
+  ph => ({ x: 0, y: 0, a: 0, up: .5 * ph, su: .3, c: mix(.8, 4.2, sm(.05, .8, ph)), s1: mix(.7, .2, sm(.05, .8, ph)), len: .1 + .9 * sm(0, .6, ph), w: .02 + .1 * sm(0, .5, ph) }),
+];
+const along = x => 1 - Math.pow(1 - x, 1.7);
+function bake() {
+  const D = new Float32Array(NC * NR * SP * 4), S = 1.012, sub = 8;
+  KINDS_OF_CURL.forEach((f, k) => { for (let j = 0; j < NR; j++) {
+    const o = f(j / (NR - 1)); let x = o.x, y = o.y, th = o.a; const fat = s => (S - s) / Math.sqrt(1 + o.c * o.c) * (1 - Math.exp(-TAU / Math.max(o.c, .2))) * .53;
+    for (let i = 0; i < NC; i++) {
+      const s = along(i / (NC - 1)), s2 = along((i + 1) / (NC - 1)), ds = (s2 - s) / sub, w = Math.min(o.w, fat(Math.max(s, o.s1))) * (.22 + .78 * sm(0, o.s1 * 1.1, s)) * Math.min(1, (S - s) * 14);
+      D.set([x, y, th, w * o.len], ((k * NR + j) * NC + i) * 4);
+      for (let q = 0; q < sub; q++) { const ss = Math.min(s + (q + .5) * ds, .9999); const kap = o.up / o.su * (ss < o.su ? 2 * (1 - ss / o.su) : 0) - o.c / (S - ss) * sm(o.s1 - .14, o.s1 + .14, ss); th += kap * ds; x += Math.cos(th) * ds * o.len; y += Math.sin(th) * ds * o.len; }
+    } } });
+  const t = new THREE.DataTexture(D, NC, NR * SP, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t;
+}
+const CURL_HEAD = `
+in vec4 aC; in vec4 aI; in vec4 aJ; uniform sampler2D uCurl; uniform float uTau;
+vec4 lk(float s,float ph,float k){float x=clamp(s,0.,1.)*${NC - 1}.,y=clamp(ph,0.,1.)*${NR - 1}.;float i=min(floor(x),${NC - 2}.),j=min(floor(y),${NR - 2}.);x-=i;y-=j;int I=int(i),J=int(j+k*${NR}.);
+  return mix(mix(texelFetch(uCurl,ivec2(I,J),0),texelFetch(uCurl,ivec2(I+1,J),0),x),mix(texelFetch(uCurl,ivec2(I,J+1),0),texelFetch(uCurl,ivec2(I+1,J+1),0),x),y);}
+`;
+// aI: when it starts, how long it lives (0 for ever), where in its life, seed. aJ: size, which kind, how wide the wave is, how much its ends hang back
+// aC: where on the parent it grows (0 to 1), how big (0 for a strand of the wave itself), which strand it is, -1 to 1, its own luck
+const CURL = `{
+  float tt=uTau-aI.x,ph,gr=1.,kd=aJ.y,q=aC.z,lk1=fract(aC.w*7.13+aI.w*3.7),lk2=fract(aC.w*13.7+aI.w*5.1);
+  if(aI.y>0.){ph=fract(tt/aI.y+aI.z);gr=smoothstep(0.,1.,tt/aI.y+aI.z);}else{ph=kd>1.5?clamp(tt/aI.z,0.,1.):1.-exp(-max(0.,tt)/aI.z);ph*=.95+.05*sin(uTau*.5+aI.w*9.);}
+  float s=p.x,cp=p.y,sp=p.z;vec2 P;float th,w,z,h,lag=q*q*aJ.w+(lk1-.5)*.10,big=(1.-.30*q*q)*(1.+.12*(lk2-.5));
+  ph=aI.y>0.?ph-lag*4.*ph*(1.-ph):ph*(1.-lag);float W=aJ.z,hz=W*NSTR;
+  if(aC.y>0.){vec4 b=lk(aC.x,ph,kd);float cph=clamp(ph*1.5-.35*lk1-.1,0.,1.);if(aI.y>0.)cph*=smoothstep(1.,.8,ph);vec4 c=lk(s,cph,3.);float a0=b.z+.45;float sc=aC.y*b.w*7.;th=c.z+a0;w=c.w*sc;
+    P=b.xy+vec2(-sin(b.z),cos(b.z))*b.w*.6+sc*vec2(cos(a0)*c.x-sin(a0)*c.y,sin(a0)*c.x+cos(a0)*c.y);z=q*W*(1.+.25*aC.x)+(lk2-.5)*sc*.7*s;h=w*.8;}
+  else{vec4 c=lk(s,ph,kd);P=c.xy;th=c.z;w=c.w;float open=smoothstep(.12,.62,s);z=q*W*(1.+.25*s)+(lk2-.5)*hz*1.1*open;h=mix(hz*1.12,min(hz*1.05,w*.9+hz*.18),open)*smoothstep(1.02,.86,s);}
+  vec2 N2=vec2(-sin(th),cos(th));P.x-=q*q*W*.45;
+  p=vec3(P+N2*w*cp,z+h*sp)*vec3(big,big,1.)*aJ.x*gr;n=normalize(vec3(N2*cp*h,sp*w)+1e-5);
+  vO=vec3(s,aC.y>0.?1.:0.,uTau);vUv=vec2(s,uv.y);vK.y+=floor(aC.w*61.);vK.z=lk2;vK.w=ph;}
+`;
+// one wave: strands laid side by side, and the little curls that break off their backs
+function wave(strands, along, round, kids, kAlong, kRound) {
+  const b = new Build(), C = []; b.as(100);
+  const tube = (n, m, c) => { const o = b.count; for (let i = 0; i <= n; i++) { const s = i / n; for (let j = 0; j <= m; j++) { const a = j / m * TAU; b.v(V(s, Math.cos(a), Math.sin(a)), V(0, Math.cos(a), Math.sin(a)), s, j / m); C.push(...c); } } for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = o + i * (m + 1) + j, q = a + m + 1; b.i.push(a, a + 1, q, q, a + 1, q + 1); } };
+  for (let k = 0; k < strands; k++) { const q = strands > 1 ? k / (strands - 1) * 2 - 1 : 0; tube(along, round, [0, 0, q, rnd(k * 2.7 + 1)]);
+    for (let i = 0; i < kids; i++) { const r = rnd(k * 5.1 + i * 3.3 + 7); if (r < .25) continue; tube(kAlong, kRound, [.14 + .42 * (i + r) / kids, .35 + .75 * rnd(k * 3 + i * 7 + 5), q, r]); } }
+  const g = b.done(); g.aC = new Float32Array(C); g.cSize = 4; return g;
+}
+// ---- things that break
+// Everything that can be carried off is made of loose pieces. aC says where a piece belongs and when it lets go.
+class Stones extends Build {
+  constructor() { super(); this.C = []; this.when = () => 99; }
+  // wrap whatever f adds into one loose piece
+  piece(f, late = 0) { const a = this.count; f(); const c = V(), n = this.count; for (let i = a; i < n; i++) c.add(V(this.p[i * 3], this.p[i * 3 + 1], this.p[i * 3 + 2])); c.multiplyScalar(1 / (n - a)); const t = this.when(c) + late; for (let i = a; i < n; i++) this.C.push(c.x, c.y, c.z, t); return this; }
+  // a block between two corners of a wall, in the wall's own measure so the windows carry across the joints
+  block(M, x0, x1, y0, y1, z0, z1, kind, part, u0 = 0, plain = 0) { this.piece(() => { const q = [[0, 0, 1], [0, 0, -1], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]], X = [x0, x1], Y = [y0, y1], Z = [z0, z1], N = new THREE.Matrix3().setFromMatrix4(M); this.kind = kind; this.part = part; for (const [a, b, c] of q) { const o = this.count, n = V(a, b, c).applyMatrix3(N); for (const [i, j] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const p = a ? V(X[a > 0 ? 1 : 0], Y[j], Z[a > 0 ? 1 - i : i]) : b ? V(X[i], Y[b > 0 ? 1 : 0], Z[b > 0 ? 1 - j : j]) : V(X[c > 0 ? i : 1 - i], Y[j], Z[c > 0 ? 1 : 0]); this.v(p.clone().applyMatrix4(M), n, p.x + u0, p.y, plain || c <= 0 ? 0 : 1); } this.i.push(o, o + 1, o + 2, o, o + 2, o + 3); } }); return this; }
+  // four walls of courses, w wide, d deep, from y0 to y1
+  walls(M, w, d, y0, y1, part, { bw = 1.5, bh = 1.0, th = .45, kind = 103, plain = 0 } = {}) { const ny = Math.max(1, Math.round((y1 - y0) / bh)); for (let s = 0; s < 4; s++) { const L = s % 2 ? d : w, off = (s % 2 ? w : d) / 2, m = M.clone().multiply(new THREE.Matrix4().makeRotationY(s * Math.PI / 2)).multiply(new THREE.Matrix4().makeTranslation(0, 0, off - th)), nx = Math.max(1, Math.round(L / bw)); for (let j = 0; j < ny; j++) { const sh = j % 2 ? .5 : 0; for (let i = 0; i < nx + (sh ? 1 : 0); i++) { const a = clamp((i - sh) / nx) * L - L / 2, c = clamp((i + 1 - sh) / nx) * L - L / 2; if (c - a > .01) this.block(m, a, c, y0 + (y1 - y0) * j / ny, y0 + (y1 - y0) * (j + 1) / ny, 0, th, kind, part, s * 7.3, plain); } } } return this; }
+  // a pitched roof in rafts of tiles
+  gable(M, w, d, y, rise, part) { const o = .45, sl = Math.hypot(w / 2 + o, rise * (1 + 2 * o / w)); for (const s of [-1, 1]) { const m = M.clone().multiply(mat(V(0, y + rise, 0), new THREE.Euler(0, s > 0 ? 0 : Math.PI, 0))).multiply(new THREE.Matrix4().makeRotationZ(-Math.atan2(rise, w / 2))); const nx = Math.max(2, Math.round(sl / 1.5)), nz = Math.max(2, Math.round(d / 1.7)); for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) this.block(m, sl * i / nx, sl * (i + 1) / nx, -.02, .24, (k / nz - .5) * (d + 2 * o), ((k + 1) / nz - .5) * (d + 2 * o), 104, part, 0, 1); }
+    for (const s of [-1, 1]) { const m = M.clone().multiply(mat(V(0, y, s * (d / 2 - .22)), new THREE.Euler(0, s > 0 ? 0 : Math.PI, 0))); const n = 3; for (let j = 0; j < n; j++) { const r = 1 - j / n, r2 = 1 - (j + 1) / n; this.piece(() => { this.kind = 103; this.part = part; for (const z of [.2, -.2]) { const q = this.count, nn = V(0, 0, z).normalize().applyMatrix3(new THREE.Matrix3().setFromMatrix4(m)); for (const [x, yy] of [[-w / 2 * r, rise * j / n], [w / 2 * r, rise * j / n], [w / 2 * r2, rise * (j + 1) / n], [-w / 2 * r2, rise * (j + 1) / n]]) this.v(V(x, yy, z).applyMatrix4(m), nn, x, yy, 0); if (z > 0) this.i.push(q, q + 1, q + 2, q, q + 2, q + 3); else this.i.push(q, q + 2, q + 1, q, q + 3, q + 2); } }); } } return this; }
+  // a four sided spire
+  spire(M, w, y, h, part, kind = 104, rows = 5) { for (let s = 0; s < 4; s++) for (let j = 0; j < rows; j++) for (const hs of [-1, 1]) this.piece(() => { this.kind = kind; this.part = part; const m = M.clone().multiply(new THREE.Matrix4().makeRotationY(s * Math.PI / 2)), a = 1 - j / rows, b = 1 - (j + 1) / rows, n = V(0, w / 2, h).normalize().transformDirection(m), o = this.count; for (const [x, t] of [[0, a], [hs, a], [hs, b], [0, b]]) this.v(V(x * w / 2 * t, y + h * (1 - t), w / 2 * t).applyMatrix4(m), n, x * w / 2 * t, h * (1 - t), 0); if (hs > 0) this.i.push(o, o + 1, o + 2, o, o + 2, o + 3); else this.i.push(o, o + 2, o + 1, o, o + 3, o + 2); }); return this; }
+  // a dome in gores, with ribs and a lantern
+  dome(M, r, y, part) { const n = 12, m_ = 5, f = (a, t) => V(Math.sin(a) * r * Math.cos(t * 1.38), y + r * 1.12 * Math.sin(t * Math.PI / 2), Math.cos(a) * r * Math.cos(t * 1.38)); for (let i = 0; i < n; i++) for (let j = 0; j < m_; j++) this.piece(() => { this.kind = 104; this.part = part; const o = this.count, K = 2; for (let a = 0; a <= K; a++) for (let c = 0; c <= K; c++) { const u = (i + a / K) / n * TAU, t = (j + c / K) / m_, q = f(u, t), nn = f(u, t).sub(V(0, y, 0)); nn.y *= .8; this.v(q.applyMatrix4(M), nn.normalize().transformDirection(M), t * 7, u * r, 0); } for (let a = 0; a < K; a++) for (let c = 0; c < K; c++) { const q = o + a * (K + 1) + c; this.i.push(q, q + K + 1, q + 1, q + 1, q + K + 1, q + K + 2); } });
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) this.piece(() => { this.as(103); this.tube([0, .5, 1].map(q => f(i / 6 * TAU, (j + q) / 4).multiplyScalar(1).applyMatrix4(M)), .24, { seg: 5 }); }); for (let j = 0; j < 3; j++) this.piece(() => this.lathe([[[r * .2, 0], [r * .2, r * .3]], [[r * .27, r * .3], [r * .27, r * .36], [r * .08, r * .62]], [[r * .07, r * .62], [r * .1, r * .7], [.02, r * .82]]][j], 10, M.clone().multiply(new THREE.Matrix4().makeTranslation(0, y + r * 1.08, 0)), 103)); return this; }
+  // a square tower: courses, a string or two, an open belfry or battlements
+  tower(M, w, h, part, top = 'bell') { this.walls(M, w, w, -6, h, part, { bw: 1.5, bh: 1.15 }); const T = y => M.clone().multiply(new THREE.Matrix4().makeTranslation(0, y, 0)); const ledge = (y, o = .35, hh = .5) => this.walls(M, w + o * 2, w + o * 2, y, y + hh, part, { bw: 1.9, bh: hh, th: o + .5, plain: 1 }); ledge(h * .62); ledge(h);
+    if (top === 'bell') { const H = w * .95; for (let s = 0; s < 4; s++) { const m = M.clone().multiply(new THREE.Matrix4().makeRotationY(s * Math.PI / 2)), z = w / 2 - .7; for (let j = 0; j < 4; j++) this.block(m, w / 2 - 1.1, w / 2, h + .5 + H * j / 4, h + .5 + H * (j + 1) / 4, z - .4, z + .7, 103, part, 0, 1); this.block(m, -.3, .3, h + .5, h + .5 + H * .62, z, z + .5, 103, part, 0, 1); for (let k = 0; k < 6; k++) this.piece(() => { this.as(103); const R = (w / 2 - 1.1) / 2 + .1, cx = k < 3 ? -R - .15 : R + .15, a0 = (k % 3) / 3 * Math.PI, a1 = (k % 3 + 1) / 3 * Math.PI; this.tube([a0, (a0 + a1) / 2, a1].map(a => V(cx + Math.cos(a) * R, h + .5 + H * .62 + Math.sin(a) * R, z + .25).applyMatrix4(m)), .3, { seg: 5 }); }); } ledge(h + .5 + H, .5, .7); this.spire(M, w + 1.0, h + 1.2 + H, w * 1.25, part); }
+    else { for (let s = 0; s < 4; s++) { const m = M.clone().multiply(new THREE.Matrix4().makeRotationY(s * Math.PI / 2)), n = Math.round(w / 1.5); for (let i = 0; i < n; i++) this.block(m, (i + .1) / n * (w + .7) - w / 2 - .35, (i + .68) / n * (w + .7) - w / 2 - .35, h + .5, h + 1.8, w / 2 - .2, w / 2 + .35, 103, part, 0, 1); } } return this; }
+  house(M, w, d, h, part, rise = w * .32) { this.walls(M, w, d, -5, h, part); this.gable(M, w, d, h, rise, part); if (rnd(part * 3.1) > .4) this.walls(M.clone().multiply(new THREE.Matrix4().makeTranslation(w * .22, 0, d * .2)), .9, .9, h + rise * .3, h + rise * 1.25, part, { bw: 1, bh: .8, th: .3, plain: 1 }); return this; }
+  // living rock, in big loose lumps
+  crag(c, r, h, seed, part) { this.piece(() => { const g = new THREE.IcosahedronGeometry(1, 3), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const cut = 1 - .22 * Math.abs(Math.sin(x * 3.1 + seed) + Math.sin(z * 3.7 + seed * 2) * Math.sin(y * 2.3 + seed)) - .10 * Math.sin(x * 9 + y * 4 + seed) * Math.sin(z * 8); const yy = y > .25 ? .25 + (y - .25) * .35 : y; p.setXYZ(i, x * r * cut, yy * h * 1.6 * (.9 + .1 * cut), z * r * cut); } g.computeVertexNormals(); this.geo(g, new THREE.Matrix4().makeTranslation(c.x, c.y, c.z), 105, part); }); return this; }
+  finish() { const g = this.done(); g.aC = new Float32Array(this.C); g.cSize = 4; return g; }
+}
+// what a loose piece does: shudders, lets go, tumbles, and rides up into the coil with everything else
+const LOOSE = `{
+  vec3 pv=aC.xyz;float t=uTau-aC.w;float h1=fract(sin(dot(pv,vec3(12.98,47.3,78.2)))*4375.5),h2=fract(h1*57.31),h3=fract(h1*91.77);
+  p+=.10*vec3(h1-.5,h2-.5,h3-.5)*smoothstep(-2.5,0.,t)*sin(uTau*23.+h1*40.)*step(t,0.);
+  if(t>0.){vec3 r=p-pv,ax=normalize(vec3(h1-.5,h2-.5,h3-.45));float an=(h2*2.+.5)*t*smoothstep(0.,2.5,t)*.8,ca=cos(an),sa=sin(an);
+    r=r*ca+cross(ax,r)*sa+ax*dot(ax,r)*(1.-ca);n=n*ca+cross(ax,n)*sa+ax*dot(ax,n)*(1.-ca);
+    vec3 a=pv+uPush*(t*(1.5+3.*h1)*smoothstep(0.,2.,t))+vec3(h2-.5,0.,h3-.5)*t*2.2;a.y+=(3.+5.*h3)*t-1.6*t*t;float fl=uRoomT.y-1.2+.6*sin(uTau*1.3+h1*9.)-smoothstep(4.,14.,t)*3.;a.y=max(a.y,fl);
+    if(h3<uRide){float s=min(.985,.10+.20*h1+t*(.034+.022*h2));s=1.-pow(1.-s,1.);vec4 c=lk(s,clamp((uTau-uCoilT.x)/uCoilT.y,0.,1.)*.95,2.);vec2 N2=vec2(-sin(c.z),cos(c.z));
+      vec3 w=(uCoil*vec4(c.xy-N2*(c.w*(1.15+.5*h2)+.012),(h2*2.-1.)*uCoilT.z*1.1,1.)).xyz;a=mix(a,w,smoothstep(.8,7.,t));r*=mix(1.,smoothstep(1.,.80,s),.8);}
+    p=a+r;}}
+`;
+const LOOSE_HEAD = CURL_HEAD.replace('in vec4 aI; in vec4 aJ;', '') + 'uniform vec3 uPush; uniform vec4 uCoilT; uniform mat4 uCoil; uniform float uRide;\n';
+// a tree is a trunk and a head of hair
+function tree(kind, q) {
+  const b = new Build(), C = []; const add = (f, c) => { const a = b.count; f(); for (let i = a; i < b.count; i++) C.push(...c); }; const H = kind ? 11 : 6.5;
+  add(() => b.as(106).tube(curve([V(0, -1.5, 0), V(.25, H * .3, .1), V(-.15, H * .62, 0), V(.1, H * .95, 0)], 12), t => (kind ? .32 : .5) * (1 - .75 * t) + (t < .15 ? .4 * (.15 - t) / .15 : 0), { seg: 7, lump: .2 }), [0, 0, 0, 0]);
+  const n = Math.round((kind ? 46 : 54) * q);
+  for (let i = 0; i < n; i++) { const u = (i + .5) / n, a = i * 2.39996, r1 = rnd(i * 1.3 + 2), r2 = rnd(i * 2.1 + 5); let B, dir, L, fat;
+    if (kind) { const y = 1.6 + u * (H - 1.2), w = .95 * Math.sin(Math.min(1, u * 1.15 + .1) * Math.PI) + .15; B = V(Math.sin(a) * w * .55, y, Math.cos(a) * w * .55); dir = V(Math.sin(a) * .28, 1, Math.cos(a) * .28).normalize(); L = 2.6 + 1.2 * r1; fat = .50; }
+    else { const el = Math.acos(1 - 1.55 * u), y = Math.cos(el), R = 2.9; B = V(Math.sin(a) * Math.sin(el) * R * .55, H * .98 + y * R * .42, Math.cos(a) * Math.sin(el) * R * .55); dir = V(Math.sin(a) * Math.sin(el), y * .9 + .25, Math.cos(a) * Math.sin(el)).normalize(); L = 3.0 + 1.6 * r1; fat = .62; }
+    add(() => { b.as(107); const side = V().crossVectors(dir, V(Math.sin(a + 1), .3, Math.cos(a + 1))).normalize(), P = []; const N = 13; let th = 0, x = 0, y = 0; for (let k = 0; k <= N; k++) { P.push(B.clone().addScaledVector(dir, x * L).addScaledVector(side, y * L)); th += (.10 + 4.2 * Math.pow(k / N, 3)) * (kind ? .35 : .55); const ds = 1 / N * (1 - .35 * k / N); x += Math.cos(th) * ds; y += Math.sin(th) * ds; } b.tube(P, t => fat * Math.pow(Math.sin(Math.min(1, .16 + t * .86) * Math.PI), .75) + .02, { seg: 6 }); }, [B.x, B.y, B.z, .5 + .5 * r2]); }
+  const g = b.done(); g.aC = new Float32Array(C); g.cSize = 4; return g;
+}
+// aT: when the storm reaches it, when it's torn up (99 for never), seed
+const TREE = `{
+  float t=uTau-aT.x,g=smoothstep(0.,7.,t)*(1.+.12*sin(uTau*2.3+aT.z*9.)+.06*sin(uTau*5.1+aT.z*21.));float hh=max(0.,p.y);
+  if(aC.w>0.){vec3 r=p-aC.xyz;float k=g*(.75+.6*aC.w);float ln_=length(r);vec3 wd=normalize(vec3(1.,.12+.25*sin(ln_*1.7-uTau*3.+aC.w*20.)*g,.35*(aC.w-.75)+.18*sin(ln_*1.3-uTau*2.1+aC.w*31.)));vec3 r2=mix(r,wd*ln_*1.15,min(.92,k*.95));p=aC.xyz+r2;n=normalize(mix(n,n-wd*dot(n,wd),min(.92,k*.95))+1e-4);}
+  float an=min(1.25,g*(.35+.45*aT.z)*(hh*.085));float ca=cos(an),sa=sin(an);p.xy=mat2(ca,-sa,sa,ca)*p.xy;n.xy=mat2(ca,-sa,sa,ca)*n.xy;
+}`;
+export const surf = {
+  // water: hair lines that run the way it runs
+  100: `float v=uv.y,s=vO.x,f=s*7.-vO.z*.55+vK.z*31.;float sd=abs(sin(v*6.28318));float st=vn(vec2(v*22.+vK.y*3.,f*.55));
+    alb=1.02-.34*smoothstep(.52,.85,st);alb*=mix(.42,1.,smoothstep(.0,.42,sd));
+    {float rb=v*50.265;float hv=-sin(rb)*.42*smoothstep(1.2,.4,fwidth(rb));vec3 dx_=dFdx(vP),dy_=dFdy(vP);float dt_=dot(dx_,cross(dy_,n));vec3 sg_=sign(dt_)*(cross(dy_,n)*dFdx(v)+cross(n,dx_)*dFdy(v));n=normalize(n-hv*normalize(sg_+1e-9));alb*=.90+.10*cos(rb);}
+    float lnv=v*8.;float id=floor(lnv);ink=line(abs(fract(lnv)-.5),.045)*smoothstep(.42,.2,fwidth(lnv))*smoothstep(.36,.56,vn(vec2(id*7.3+vK.y,f*1.3)));
+    hp=vec3(v*24.+.6*sin(s*11.+vK.y),f*7.,0.);hd=vec3(1.,0.,0.);sp=4.6;hs=.95;wrapL=.05;pig=vec3(.90,.95,1.);pa=.25;`,
+  // the far storm: one long line that winds into every eye at once
+  101: `vec3 d=normalize(vP-uCam);vec2 q=vec2(atan(d.x,-d.z),asin(d.y));vec2 qc=q+dFdx(q)*(floor(gl_FragCoord.x*.5)*2.+1.-gl_FragCoord.x)+dFdy(q)*(floor(gl_FragCoord.y*.5)*2.+1.-gl_FragCoord.y);float S=0.,dk=0.;
+    vec4 E[7]=vec4[7](vec4(-.62,.52,1.,.9),vec4(.10,.78,-1.,1.2),vec4(.66,.50,-1.,1.),vec4(-1.35,.62,-1.,1.),vec4(1.30,.70,1.,1.),vec4(-.18,.30,1.,.7),vec4(.95,.22,1.,.6));
+    for(int i=0;i<7;i++){vec2 c=E[i].xy;vec2 a=qc-c,b=q-c;float r=length(b)+.004;float an=atan(a.y,a.x)+atan(a.x*b.y-a.y*b.x,dot(a,b));S+=E[i].z*an/6.28318+E[i].w*E[i].z*log(r)*.75;dk+=exp(-r*r*7.)*E[i].w;}
+    S+=.4*(vn(q*3.)-.5)-uRoomT.x*.05;float up=smoothstep(-.02,.9,q.y),st=smoothstep(2.2,.9,abs(q.x));
+    float tn=mix(.62,.30,st*smoothstep(.05,.75,q.y))-.10*dk*st;alb=0.;lift=tn;hp=vec3(S*3.,q.x*30.,q.y*30.);hd=vec3(1.,0.,0.);sp=6.5;hs=.9;lineS=0.;chk=0.;`,
+  // the flood
+  102: `vec2 q=vP.xz;float S=0.;vec2 qc=q+dFdx(q)*(floor(gl_FragCoord.x*.5)*2.+1.-gl_FragCoord.x)+dFdy(q)*(floor(gl_FragCoord.y*.5)*2.+1.-gl_FragCoord.y);
+    vec4 E[4]=vec4[4](vec4(-34.,-46.,1.,1.),vec4(30.,-38.,-1.,1.),vec4(-46.,20.,-1.,1.),vec4(44.,30.,1.,1.));
+    for(int i=0;i<4;i++){vec2 c=E[i].xy;vec2 a=qc-c,b=q-c;float r=length(b)+.3;S+=E[i].z*((atan(a.y,a.x)+atan(a.x*b.y-a.y*b.x,dot(a,b)))/6.28318+log(r)*.8);}
+    S+=q.y*.02+.6*(vn(q*.06)-.5)-uRoomT.x*.08;float cr=vn(vec2(S*2.,q.x*.02));alb=.86-.3*smoothstep(.45,.8,cr);hp=vec3(S*3.,q.x*.4,q.y*.4);hd=vec3(1.,0.,0.);sp=6.;hs=1.;pig=vec3(.86,.93,1.);pa=.3;lineS=.6;`,
+  // masonry, with windows where a wall faces out
+  103: `float fb=fbm(vO.xz*.22+vO.y*.2+vK.y);alb=1.-.20*smoothstep(.4,.75,fb);pig=h11(vK.y*1.3)<.5?vec3(1.,.90,.74):vec3(1.,.82,.68);pa=.5;hp=vO;sp=4.6;hs=.9;hd=normalize(vec3(.5,.8,.35));wrapL=.06;
+    if(vK.z>.5){float nr=smoothstep(150.,60.,vZ);vec2 q=uv/vec2(2.5,3.1);vec2 c=floor(q),f=fract(q)-.5;float hh=h21(c+vK.y*1.7);float top=max(0.,f.y-.05);float wn=max(abs(f.x)-.12,length(vec2(f.x,top))-.12);wn=max(wn,-f.y-.24);float in_=step(wn,0.)*step(.34,hh)*step(0.,q.y);alb=mix(alb,.05,in_);ink=max(ink,line(abs(wn-.05),.022)*step(.34,hh)*step(0.,q.y)*nr*.8);
+      vec2 b=vec2(uv.x/1.5+mod(floor(uv.y/1.15),2.)*.5,uv.y/1.15);vec2 bf=abs(fract(b)-.5);ink=max(ink,max(line(.5-bf.x,.02),line(.5-bf.y,.03))*.55*smoothstep(110.,45.,vZ)*step(.35,vn(b*2.+vK.y)));}`,
+  // tiles, the only red in the place
+  104: `float r=floor(uv.x*2.2);float x=fract(uv.y*1.8+mod(r,2.)*.5)-.5,y=fract(uv.x*2.2);alb=.80-.18*h21(vec2(floor(uv.y*1.8+mod(r,2.)*.5),r)+vK.y);ink=max(line(abs(y-.1-x*x*.8),.06),line(.5-abs(x),.05)*.6)*smoothstep(120.,45.,vZ);pig=vec3(.98,.40,.22);pa=.88;hs=.8;hp=vO;sp=4.6;wrapL=.2;hd=normalize(vec3(.4,.8,.4));`,
+  // rock
+  105: `float ly=vO.y*.55+fbm(vO.xz*.16)*3.;alb=.92-.25*smoothstep(.45,.8,vn(vec2(ly*2.,vO.x*.1)));ink=line(abs(fract(ly)-.5),.05)*.7*step(.45,vn(vO.xz*.4+vO.y*.3))*smoothstep(260.,90.,vZ);hp=vO;hd=normalize(vec3(.25,.9,.3));sp=4.8;pig=vec3(.95,.90,.80);pa=.3;`,
+  106: `alb=.62;float k=vn(vec2(uv.y*18.,uv.x*1.5));ink=line(abs(fract(k*3.)-.5),.10)*.8;pig=vec3(.75,.58,.42);pa=.5;hp=vO;sp=4.;`,
+  // leaves, which are hair as well
+  107: `float v=uv.y;alb=.70-.25*smoothstep(.45,.8,vn(vec2(v*18.+vK.y,uv.x*2.)));float l_=v*7.;ink=line(abs(fract(l_)-.5),.06)*smoothstep(.45,.22,fwidth(l_))*.9;pig=vec3(.72,.78,.52);pa=.7;hp=vec3(v*20.,uv.x*8.,0.);hd=vec3(1.,0.,0.);sp=4.2;wrapL=.12;`,
+  // cloth and skin, in the boat and on the rock
+  108: `float fo=vn(vec2(vO.x*3.+vO.z*2.,vO.y*.8));alb=vK.z>0.?vK.z:.80;alb-=.18*smoothstep(.5,.8,fo);pig=vec3(.95,.86,.74);pa=.35;hp=vO*2.2;sp=3.8;hs=.95;hd=normalize(vec3(.5,.75,.43));wrapL=.1;`,
+  // grass and terraces
+  109: `float st=fbm(vP.xz*.09);float tr=abs(fract(vP.y*.42+st*.9)-.5);alb=.96-.24*smoothstep(.42,.7,st);ink=max(line(tr,.035)*.75*step(.4,vn(vP.xz*.2+5.)),smoothstep(.80,.86,vn(vP.xz*1.6))*.6*smoothstep(140.,60.,vZ));hp=vP;hd=normalize(vec3(.5,.75,.4));sp=5.;pig=vec3(.90,.88,.62);pa=.6;`,
+};
+const TAUS = 15, hill = (x, z) => -7 + 21 * Math.exp(-Math.pow((x + 6) / 27, 2) - Math.pow((z - 112) / 21, 2)) + 12 * Math.exp(-Math.pow((x - 44) / 24, 2) - Math.pow((z - 128) / 18, 2)) + 9 * Math.exp(-Math.pow((x + 58) / 22, 2) - Math.pow((z - 120) / 20, 2)) + 1.1 * Math.sin(x * .21 + z * .1) + .7 * Math.sin(z * .37 - x * .11);
+const mound = (x, z) => -6 + 13 * Math.exp(-Math.pow((x - 10) / 24, 2) - Math.pow((z + 98) / 15, 2)) + .6 * Math.sin(x * .4) * Math.cos(z * .5);
+export function geo(art, Q) {
+  const G = {}, l = Q.low;
+  G.great = wave(13, l ? 80 : 130, l ? 8 : 12, 4, l ? 20 : 32, l ? 5 : 7); G.wave = wave(7, l ? 48 : 72, l ? 6 : 8, 2, l ? 14 : 22, 5);
+  G.sea = (() => { const b = new Build(); b.as(102).sheet((u, v) => { const a = u * TAU, r = 1 + 1400 * Math.pow(v, 3.2); return V(Math.sin(a) * r, 0, Math.cos(a) * r); }, 120, 64); return b.done(); })();
+  G.sky = (() => { const b = new Build(); b.as(101).sheet((u, v) => { const a = u * TAU, e = -.25 + v * (Math.PI / 2 + .25); return V(Math.sin(a) * Math.cos(e) * 1500, Math.sin(e) * 1500, Math.cos(a) * Math.cos(e) * 1500); }, 48, 24); return b.done(); })();
+  // the town, which comes undone from the top down
+  { const b = new Stones(), undo = (t0, top, k = .34) => { b.when = c => t0 + (top - c.y) * k + 3 * rnd(c.x * 1.7 + c.y * 3.1 + c.z); }; let n = 1; const pl = (x, z, ry = 0) => at(x, mound(x, z), z, ry);
+    undo(16, 38, .36); b.tower(pl(1, -99, .12), 5, 25, n++); undo(21, 27); b.tower(pl(-13, -92, -.2), 5.4, 10, n++, 'wall'); undo(24, 34); b.tower(pl(27, -100, .3), 4, 20, n++, 'wall');
+    undo(19, 32); { const M = pl(13, -98, .12); b.walls(M, 11, 11, -5, 10, n, {}); b.walls(M, 12, 12, 10, 10.8, n, { th: .9, bh: .8, bw: 2, plain: 1 }); for (let j = 0; j < 3; j++) for (let i = 0; i < 12; i++) b.piece(() => { b.as(103); b.part = n; b.lathe([[4.7, 10.8 + j * 1.2], [4.7, 12 + j * 1.2]], 2, M.clone().multiply(new THREE.Matrix4().makeRotationY(i / 12 * TAU)), 103); }); b.dome(M, 5.2, 14.2, n++); }
+    const H = [[-6, -88, 6, 5, 5, .2], [4, -87, 5, 6, 6.5, -.1], [13, -86, 6, 5, 4.5, .15], [21, -90, 5, 7, 6, .5], [-20, -96, 5, 6, 4, .4], [33, -95, 6, 5, 4, -.3], [-8, -101, 6, 7, 7.5, 0], [21, -104, 6, 6, 7, .2], [8, -106, 7, 6, 8, 1.4], [-3, -92.5, 4.5, 5, 7.5, .1], [9.5, -91, 4.5, 4.5, 6.5, .3], [28, -89, 5, 5, 4.5, .9]]; H.forEach((h, i) => { undo(17 + 9 * rnd(i + 2) + (h[0] + 20) * .06, h[4] + 8, .5); b.house(pl(h[0], h[1], h[5]), h[2], h[3], h[4], n++); });
+    b.when = c => rnd(c.x) < .35 ? 26 + 8 * rnd(c.z) : 999; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, x = 10 + Math.sin(a) * 27 * (.9 + .25 * rnd(i)), z = -97 + Math.cos(a) * 15 * (.9 + .3 * rnd(i + 4)); b.crag(V(x, -2.5 + 2 * rnd(i + 8), z), 4 + 4 * rnd(i + 2), 3 + 4 * rnd(i + 6), i * 2.3, n + i); } G.town = b.finish(); }
+  // the hill behind you: a church, a mill of a tower, a few roofs
+  { const b = new Stones(), undo = (t0, top, k = .4) => { b.when = c => t0 + (top - c.y) * k + 2.5 * rnd(c.x * 1.7 + c.y * 3.1 + c.z); }; let n = 41; const pl = (x, z, ry = 0) => at(x, hill(x, z), z, Math.PI + ry);
+    undo(3, 45); b.tower(pl(-9, 110, .2), 5, 19, n++); undo(5, 27); b.house(pl(-1, 111, .2), 8, 14, 7.5, n++, 3.6); undo(8, 20); b.house(pl(9, 104, -.2), 5.5, 6, 4.5, n++); undo(6, 20); b.house(pl(-20, 105, .5), 5.5, 6.5, 4.5, n++); undo(9, 18); b.house(pl(40, 122, -.3), 6, 5.5, 5, n++); undo(7, 34); b.tower(pl(47, 127, .2), 4.2, 10, n++, 'wall'); G.chapel = b.finish(); }
+  { const b = new Build(); b.as(109).sheet((a, c) => { const x = -110 + 220 * a, z = 175 - 110 * c; return V(x, hill(x, z), z); }, l ? 60 : 100, l ? 34 : 56); b.sheet((a, c) => { const x = -26 + 74 * a, z = -72 - 46 * c; return V(x, mound(x, z), z); }, 40, 26); G.land = b.done(); }
+  G.oak = tree(0, l ? .6 : 1); G.cypress = tree(1, l ? .6 : 1);
+  // the boat: overlapping planks, a curled stem, and somebody sitting very still
+  { const b = new Build(), LN = 3.6, sec = (u, v, o = 0) => { const t = u * 2 - 1, w = 1.28 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t), 2.6)), .62), d = 1.05 * (1 - .35 * t * t), a = (v - .5) * Math.PI * .98, sheer = .55 * t * t + (t < 0 ? .35 * t * t * t * t : 0); const st = 1 - .035 * (((Math.abs(v - .5) * 2) * 5) % 1); return V(Math.sin(a) * w * Math.pow(Math.abs(Math.cos(a)), -.12) * .97 * st - Math.sign(v - .5) * o * Math.abs(Math.sin(a)), -Math.pow(Math.abs(Math.cos(a)), .8) * d * st + sheer + .35 + o * Math.cos(a), t * LN); };
+    b.as(1).sheet((u, v) => sec(u, v), 40, 40); for (let i = b.t.length - 41 * 41 * 2; i < b.t.length; i += 2) { const u = b.t[i], v = b.t[i + 1]; b.t[i] = u * 7; b.t[i + 1] = v * 5; } b.sheet((u, v) => sec(u, v, .07), 30, 16); for (const v of [.001, .999]) b.as(1).tube(Array.from({ length: 31 }, (_, i) => sec(i / 30, v)), .085, { seg: 6 });
+    b.as(1).tube([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].map(i => { const a = Math.max(0, i - 4) / 12 * 5.2, r = .34 * (1 - Math.max(0, i - 4) / 17); return i < 5 ? V(0, -.6 + i * .5, -LN + .1 - .28 * Math.sin(i / 4 * 1.2)) : V(0, 1.40 + r * Math.sin(a) + .0, -LN + .1 - .26 + .34 - r * Math.cos(a)); }), t => .11 * (1 - .5 * t), { seg: 7 }); b.as(1).tube([V(0, -.5, LN - .1), V(0, .4, LN + .02), V(0, 1.25, LN + .12)], .10, { seg: 7 });
+    for (const z of [-1.7, .2, 1.9]) b.as(1).box(V(0, .22, z), V(2.0 - .18 * z * z, .09, .5), 1); for (let i = 0; i < 9; i++) { const u = .1 + i * .1; b.as(1).tube(Array.from({ length: 13 }, (_, j) => sec(u, .04 + j / 12 * .92, .11)), .045, { seg: 5 }); } G.boat = b.done(); }
+  { const b = new Build(); b.sculpt(art, 'penelope', stand(art, 'penelope', 2.5), 108); G.sitter = b.done(); }
+  { const b = new Build(); b.as(1).rod(V(0, 0, -.6), V(0, 0, 4.6), t => .055, { seg: 6 }); b.as(1).sheet((u, v) => V((u - .5) * .42 * (.6 + .4 * Math.sin(v * Math.PI)), 0, 4.4 + v * 1.5), 4, 6); G.oar = b.done(); }
+  return G;
+}
+export function make(C, R, G) {
+  const { U, u, hero } = C, S = { tau: TAUS, yaw: 0, look: 0, rate: 1, x: 0, z: 0, hush: 0, row: 0 }, D = V(), F = V(), Y = V(0, 1, 0), pal = [0, 1, 2, 3, 4].map(() => V());
+  const uni = { uCurl: { value: bake() }, uTau: { value: TAUS } }, E = (x, y, z) => new THREE.Euler(x, y, z, 'YXZ');
+  R.add(G.sky, { kinds: [101], noShadow: 1, fog: 0 }, 1); const sea = R.add(G.sea, { kinds: [102], vobj: `{vec2 e=(modelMatrix*vec4(p,1.)).xz;float k=smoothstep(4.,40.,uTau)*1.3;p.y+=k*(sin(e.x*.11+uTau*.7)+.8*sin(e.y*.13+e.x*.05-uTau*.9))*smoothstep(500.,60.,length(e));}`, vhead: 'uniform float uTau;', uniforms: uni }, 1);
+  const swell = (x, z) => 1.3 * sm(4, 40, S.tau) * (Math.sin(x * .11 + S.tau * .7) + .8 * Math.sin(z * .13 + x * .05 - S.tau * .9));
+  R.add(G.land, { kinds: [109] }, 0);
+  // where every lock of water goes
+  const L = []; const put = (x, y, z, yaw, roll, tilt, size, kind, start, life, off, o = {}) => (L.push({ x, y, z, yaw, roll, tilt, size, kind, start, life, off, seed: rnd(L.length * 3.3 + 2), ...o }), L[L.length - 1]), place = l => new THREE.Matrix4().makeTranslation(l.x, l.y, l.z).multiply(new THREE.Matrix4().makeRotationFromEuler(E(l.tilt, l.yaw, l.roll)));
+  // the two great coils, one over the town and one over the hill
+  const big = [put(-88, -3, -140, -.45, 0, 0, 150, 2, 1, 0, 42, { wide: .34, hang: .10, great: 1 }), put(84, -3, 150, Math.PI - .4, 0, 0, 112, 2, -14, 0, 38, { wide: .34, hang: .10, great: 1 })];
+  // petals behind it
+  for (let i = 0; i < 8; i++) { const a = mix(.18, Math.PI - .5, (i + .5) / 8), left = a > Math.PI / 2; put(40 + Math.cos(a) * 14, 0, -215 - 14 * (i % 2), (left ? Math.PI : 0) - .2, left ? Math.PI - a : a, 0, 130 + 60 * rnd(i + 3), 1, 1 + 6 * rnd(i + 8), 0, 9 + 4 * rnd(i + 5), { wide: .12, hang: .1 }); }
+  // waves on their way, running south
+  for (let i = 0; i < 16; i++) { const a = (i + rnd(i)) / 16 * TAU, r = 46 + 56 * rnd(i + 40), x = Math.sin(a) * r * 1.25, z = -Math.cos(a) * r - 8, dir = -Math.PI / 2 + clamp(x / 70, -1, 1) * -.9 + (rnd(i + 4) - .5) * .5; put(x, -1.2, z, dir, 0, 0, 20 + 18 * rnd(i + 60), 0, 2 + 9 * rnd(i + 70), 11 + 4 * rnd(i + 80), rnd(i + 90), { wide: .5 + .3 * rnd(i + 33), hang: .12 }); }
+  const fill = (geo, list, N, ly) => { const g = geometry(geo), aI = new Float32Array(list.length * 4), aJ = new Float32Array(list.length * 4); list.forEach((l, i) => { aI.set([l.start, l.life, l.off, l.seed], i * 4); aJ.set([l.size, l.kind, l.wide, l.hang], i * 4); });
+    g.setAttribute('aI', new THREE.InstancedBufferAttribute(aI, 4)); g.setAttribute('aJ', new THREE.InstancedBufferAttribute(aJ, 4));
+    return R.many(g, { kinds: [100], vhead: CURL_HEAD, vobj: CURL.replace('NSTR', (1 / (N - 1)).toFixed(4)), uniforms: uni }, list.length, (i, m) => m.copy(place(list[i])), ly); };
+  fill(G.great, L.filter(l => l.great), 13, 0); fill(G.wave, L.filter(l => !l.great), 7, 0);
+  // the pieces, and the coil that takes them
+  const loose = (g, l, push, ride) => R.add(g, { kinds: [103, 104, 105], vhead: LOOSE_HEAD, vobj: LOOSE, uniforms: { ...uni, uPush: { value: push }, uCoilT: { value: new THREE.Vector4(l.start, l.off, l.wide, 0) }, uCoil: { value: place(l).multiply(new THREE.Matrix4().makeScale(l.size, l.size, l.size)) }, uRide: { value: ride } } }, 0);
+  loose(G.town, big[0], V(.8, 0, .7), .72); loose(G.chapel, big[1], V(-.8, 0, -.7), .72);
+  const grove = (g, list) => { const q = geometry(g), a = new Float32Array(list.length * 3); list.forEach((l, i) => a.set([l[2], 99, rnd(i * 1.7 + 3)], i * 3)); q.setAttribute('aT', new THREE.InstancedBufferAttribute(a, 3)); return R.many(q, { kinds: [106, 107], vhead: 'in vec4 aC; in vec3 aT; uniform float uTau;', vobj: TREE, uniforms: uni }, list.length, (i, m) => { const l = list[i]; m.compose(V(l[0], hill(l[0], l[1]) - .3, l[1]), new THREE.Quaternion().setFromEuler(E(0, (rnd(i + 5) - .5) * .5, 0)), V(1, 1, 1).multiplyScalar(l[3])); }, 0); };
+  grove(G.oak, [[-32, 104, 2, 1.2], [-39, 110, 3, 1.0], [-28, 113, 2, 1.1], [16, 101, 4, .9], [22, 108, 3, 1.15], [27, 115, 4, 1.0], [-56, 118, 3, 1.2], [56, 124, 4, 1.2], [33, 121, 4, .9]]); grove(G.cypress, [[-14, 101, 2, 1.0], [-17.5, 100, 2.3, .85], [3, 101, 3, .95], [13, 111, 3, 1.1], [-25, 103, 2, 1.05], [36, 116, 4, 1.1], [51, 121, 4, .9]]);
+  const boat = new THREE.Group(); R.scene.add(boat); R.add(G.boat, { kinds: [1], me: 0 }, 0, boat); const sit = R.add(G.sitter, { kinds: [108], me: 0 }, 0, boat); sit.position.set(0, .1, 1.35); sit.rotation.y = Math.PI; const oar = R.add(G.oar, { kinds: [1], me: 0 }, 0, boat); oar.position.set(.3, .95, 3.0); const cp = V(), cl = V(); let cy = 0;
+  return { own: true, press: 'row', show: 70, state: S,
+    enter() { Object.assign(S, { tau: TAUS, yaw: 0, look: 0, rate: 1, x: 0, z: 0, hush: 0, row: 0 }); cy = 0; U.uAmb.value = .16; U.uAmbC.value.set(.9, .95, 1); u.uFogC.value.set(.60, .57, .48); u.uFog.value = .0016; u.uSky.value.set(.5, 1, 0); u.uQuiet.value = 1; u.uWob.value = 1.8; u.uBold.value = 2.2; U.uSoft.value = .5; u.uPig.value = .6; },
+    step(dt, h, t, s) { S.yaw += s.x * dt * .9; const c = Math.cos(S.yaw); S.rate = Math.sign(c) * sm(.10, .55, Math.abs(c)); S.tau += dt * S.rate; uni.uTau.value = S.tau; U.uRoomT.value.x = S.tau; const lvl = mix(-1.5, 5, sm(12, 46, S.tau)); U.uRoomT.value.y = lvl; sea.position.y = lvl;
+      F.set(Math.sin(S.yaw), 0, -Math.cos(S.yaw)); boat.position.set(S.x, lvl + swell(S.x, S.z) * .9 + .1, S.z); boat.rotation.set(.05 * Math.sin(S.tau * .9), -S.yaw, .06 * Math.sin(S.tau * .7), 'YXZ'); oar.rotation.set(.32, .3 * Math.sin(S.tau * 1.3), 0); h.p.copy(boat.position); h.f.copy(F);
+      R.light(0, D.set(-190, 210, 90), [1, .97, .9], 2.6, 420, 0); R.light(1, D.copy(boat.position).add(V(0, 14, 10)), [1, .95, .85], .5, 20, 0); },
+    view(cam, dt, t, snap) { cy = snap ? S.yaw : cy + (S.yaw - cy) * (1 - Math.exp(-dt * 3)); const fx = Math.sin(cy), fz = -Math.cos(cy); cam.position.set(boat.position.x - fx * 15, boat.position.y + 5.2, boat.position.z - fz * 15); cam.up.set(0, 1, 0); cam.fov = 56 * (cam.aspect < 1 ? 1.35 : 1); cam.lookAt(boat.position.x + fx * 30, boat.position.y + 11, boat.position.z + fz * 30); },
+    shadow: () => { const k = Math.cos(S.yaw); return { at: D.set(0, 20, k > 0 ? -90 : 100).clone(), fov: 60, near: 40, far: 800 }; } };
+}
