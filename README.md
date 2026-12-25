@@ -1,8 +1,23 @@
 # The great bird
 
+![A winged wooden machine flies over a town made of candles. The shadows on the wall behind it are skyscrapers and a jumbo jet.](pictures/city.jpg)
+
 Leonardo's flying machine gets up off the page and leaves. You fly it (or his corkscrew, or his linen parachute) through rooms drawn in ink as you watch. Everything is in the old manner except the shadows, which have got ahead of themselves.
 
-Some of the worlds have nothing to do with Leonardo. In those there's no machine; each one works in its own way. Add a name to the address to go straight to one:
+<img src="pictures/lift-off.webp" width="100%" alt="The machine draws itself on a sheet of paper, lifts off the page and flies away over the desk.">
+
+| ![A cathedral with an enormous stained glass heart beating in the nave](pictures/heart.jpg) | ![Red brick domes adrift in a deep green sea, trailing tentacles](pictures/sea.jpg) |
+|---|---|
+| ![A long Renaissance hall with a black hole at the far end](pictures/hall.jpg) | ![A flock of birds in the sky, making the Mona Lisa's face](pictures/flock.jpg) |
+| ![A skull going round among the stars, half inside a wooden cage](pictures/skull.jpg) | ![The machine by an endless stair. Its shadow is a drone](pictures/stair.jpg) |
+
+Some of the worlds have nothing to do with Leonardo. In those there's no machine; each one works in its own way.
+
+| ![A wave as tall as a hill curling over a small town, with two people in a rowing boat](pictures/flood.jpg) | ![A tiny figure on a round of bare ground, holding up the only star](pictures/star.jpg) |
+|---|---|
+| ![A blue kitchen with a gap in the middle of it the shape of a person, and another kitchen showing through](pictures/kitchen.jpg) | ![The roots of an oak from underneath, with a hare drawn among them in light](pictures/roots.jpg) |
+
+Add a name to the address to go straight to one:
 
 | Address ends in | World |
 |---|---|
