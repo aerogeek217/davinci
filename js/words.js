@@ -24,7 +24,7 @@ export class Voice {
   // things people say when you get near them
   gossip(G) { const r = G.cur(), h = G.hero; if (!r) return; const t = r.t, b = this.bit;
     if (r.key === 'hall' && r.philos) { const d = r.philos.position.distanceTo(h.p); if (!b.a && t > 11 && d < 90) { b.a = 1; this.say("Higher.", "Plato", 1.8); this.say("Lower.", "Aristotle", 1.8); } if (!b.b && t > 26 && d < 90) { b.b = 1; this.say("Is that a machine, or only the shadow of one?", "Plato"); } if (!b.c && t > 40) { b.c = 1; this.say("You are in my light.", "Diogenes"); } if (!b.d && (r.near || 0) > .72) { b.d = 1; this.say("The nearer you come, the slower the candles burn."); } }
-    if (r.key === 'nave' && !b.a && t > 6) { const z = ((h.p.z + 84 + 104) % 208 + 208) % 208 - 104; if (Math.abs(z - 34) < 20 && h.p.y < 34) { b.a = 1; this.say("One more. Get the heart in.", "a gentleman, lately dead"); } }
+    if (r.key === 'nave' && !b.a && t > 6) { const z = ((h.p.z + 84 + 104) % 208 + 208) % 208 - 104; if (Math.abs(z - 34) < 20 && h.p.y < 34) { b.a = 1; this.say("Stand clear. I am lighting the place.", "a gentleman, lately dead"); } }
     if (r.key === 'orrery' && !b.a && t > 8 && Math.hypot(h.p.x, h.p.z) < 72 && !(G.steer?.auto > .5)) { b.a = 1; this.say("I would not.", "Icarus", 2.6); } }
 }
 // what happens when things happen

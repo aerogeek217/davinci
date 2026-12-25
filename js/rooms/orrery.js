@@ -5,6 +5,7 @@ import * as THREE from '../lib/three.module.js';
 import { Build, V, rnd, curve, stand } from '../build.js';
 import { at, mat, candle, flameProfile } from '../kit.js';
 import { solid, gear } from '../props.js';
+import { balloon } from '../contraptions.js';
 export const info = { lights: 4 };
 const TAU = Math.PI * 2, E = (x, y, z) => new THREE.Euler(x, y, z), GM = 26000;
 // name, distance, size, tilt, where it starts
@@ -23,7 +24,7 @@ export function geo(art, Q) {
   G.fig = one(b => { b.sculpt(art, 'hermes', stand(art, 'hermes', 1.75).premultiply(new THREE.Matrix4().makeTranslation(0, -.875, 0)), 18); b.geo(new THREE.TorusGeometry(1.06, .035, 8, 90), null, 31); for (const [a, c] of [[[-.9, -.9], [.9, -.9]], [[.9, -.9], [.9, .9]], [[.9, .9], [-.9, .9]], [[-.9, .9], [-.9, -.9]]]) b.as(1).rod(V(...a, 0), V(...c, 0), .03); });
   G.moon = one(b => b.sculpt(art, 'skull', null, 18));
   G.rail = one(b => { for (const [, r, s, tilt] of W) { const M = new THREE.Matrix4().makeRotationZ(tilt), n = Math.round((160 + r) * (q < .8 ? .5 : .8)), P = Array.from({ length: n + 1 }, (_, i) => V(Math.cos(i / n * TAU) * r, 0, Math.sin(i / n * TAU) * r).applyMatrix4(M)); b.as(31).tube(P, .30, { seg: 5, cap: false }); for (let i = 0; i < 72; i++) { const a = i / 72 * TAU, u = i % 6 ? 1.2 : 2.6; b.as(31).rod(V(Math.cos(a) * (r - u), 0, Math.sin(a) * (r - u)).applyMatrix4(M), V(Math.cos(a) * (r + u), 0, Math.sin(a) * (r + u)).applyMatrix4(M), .10, { seg: 4, n: 1 }); } } });
-  G.sat = one(b => { b.box(V(), V(1.1, 1.3, 1.1), 0); for (const s of [-1, 1]) { b.box(V(s * 2.6, 0, 0), V(3.4, .06, 1.4), 0); b.as(0).rod(V(s * .5, 0, 0), V(s, 0, 0), .1); } b.lathe([[.01, 0], [.7, .16], [1.0, .45]], 16, mat(V(0, -.7, 0), E(Math.PI, 0, 0)), 0); b.as(0).rod(V(0, -.7, 0), V(0, -1.6, 0), .04); });
+  G.sat = balloon(1.5); // what the moons look like from behind
   G.comet = one(b => { b.as(24).geo(new THREE.IcosahedronGeometry(1, 1), null, 9); });
   return G; }
 export function make(C, R, G) {
@@ -37,7 +38,7 @@ export function make(C, R, G) {
   const pull = (p, o, soft = 60) => { const d2 = p.lengthSq() + soft; o.copy(p).multiplyScalar(-GM / (d2 * Math.sqrt(d2))); for (const k of w) { D.copy(k.p).sub(p); const e2 = D.lengthSq() + k.s * k.s; o.addScaledVector(D, k.m * 9 / (e2 * Math.sqrt(e2))); } return o; };
   const cages = [V(60, 16, 34), V(-104, 12, -40), V(20, 40, -160)]; let near = null, sweep = 0; const up_ = V(0, 1, 0);
   const move = dt => { const n = Math.max(1, Math.ceil(dt / .02)), h = dt / n; for (let s = 0; s < n; s++) for (const k of w) { pull(k.p, F, 0); D.copy(k.p).normalize(); k.v.addScaledVector(F, h * 0); const d2 = k.p.lengthSq(), d = Math.sqrt(d2); k.v.addScaledVector(k.p, -GM / (d2 * d) * h); for (const o of w) if (o !== k) { D.copy(o.p).sub(k.p); const e2 = D.lengthSq() + 60; k.v.addScaledVector(D, o.m * 1.2 / (e2 * Math.sqrt(e2)) * h); } D.copy(hero.p).sub(k.p); const e = D.lengthSq() + 200; k.v.addScaledVector(D, 900 / (e * Math.sqrt(e)) * h); k.v.addScaledVector(k.p, (k.home - d) / d * .08 * h); k.p.addScaledVector(k.v, h); } };
-  return { reach: 270, ghost: 'station', print: 'orrery', g: 0, level: .35, cruise: 19, drag: .35, trailW: .8, cages, cam: { d: 15, h: 4.6, ahead: 14, fov: 58 }, lead: 0, planets: w,
+  return { reach: 270, ghost: 'henson', print: 'orrery', g: 0, level: .35, cruise: 19, drag: .35, trailW: .8, cages, cam: { d: 15, h: 4.6, ahead: 14, fov: 58 }, lead: 0, planets: w,
     shadeFrom: (h, o) => o.set(0, 14, 0), autoFlap: () => false,
     enter() { hero.place(V(38, 34, 186), V(-6, 6, 0)); U.uAmb.value = .26; U.uAmbC.value.set(.72, .80, 1); u.uFogC.value.set(.10, .14, .34); u.uFog.value = .0006; u.uSky.value.set(.1, 1, 0); U.uSoft.value = .5; u.uPig.value = .8; u.uNight.value = 1; },
     up(p, o) { return o.copy(up_); }, surface(p) { let d = Math.min(560 - p.length(), Math.hypot(p.x, p.z) < 8 && p.y < 0 && p.y > -38 ? 0 : p.length() - 9); for (const k of w) d = Math.min(d, k.p.distanceTo(p) - k.s * .95); return d; },

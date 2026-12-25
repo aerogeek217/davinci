@@ -3,21 +3,23 @@
 import * as THREE from './lib/three.module.js';
 import { V } from './build.js';
 import { ink } from './ink.js';
+import { SPIN } from './contraptions.js';
 const A = V(), B = V(), C = V(), D = V(), E = V(), UP = V(0, 1, 0), Z = V(0, 0, 1), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), M = new THREE.Matrix4();
 const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 // which side of each shadow you'd know it by: from above, from the side, or from the front
-const VIEW = { submarine: 'side', chopper: 'side', capsule: 'front', probe: 'front' }, WIDER = { station: 1.25, swift: 1.35, submarine: 1.25, drone: 1.15, probe: 1.4, chopper: 1.5, capsule: 1.9 }, HALF = 13;
+const VIEW = { zeppelin: 'side', steamer: 'side', garnerin: 'front', phillips: 'front' }, WIDER = { bleriot: 1.1, wright: 1.2, avion: 1.2, phillips: 1.2, zeppelin: 1.4, gyroplane: 1.15, henson: 1.25, lilienthal: 1.25, codykite: 1.15, steamer: 1.45, garnerin: 1.35 }, HALF = 13;
 export class Door {
   constructor(G) { this.G = G; this.p = V(); this.g = V(); this.dir = V(); this.n = V(0, 0, 1); this.up = V(0, 1, 0); this.lift = 0; this.at = [.5, .5]; this.on = 0; this.guide = null; this.phase = 0; this.dark = 0; }
   // one for each machine you might be in, all made from the shadow you already have
   dress(r) {
     const o = new THREE.Group(); r.door = o; o.visible = false; r.scene.add(o); r.doors = {};
-    for (const [k, name] of [['wings', r.ghost], ['screw', 'chopper'], ['tent', 'capsule']]) {
+    for (const [k, name] of [['wings', r.ghost], ['screw', 'steamer'], ['tent', 'garnerin']]) {
       const s = r.shades[k], g = s.geometry, w = new THREE.Group(), v = VIEW[name] || 'above'; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; b.getSize(A); b.getCenter(B);
-      const m = r.add(g, ink({ kinds: [0], noShadow: 1, me: 0, id: 89, door: 1, room: r.info, vobj: k === 'screw' ? 'if(p.y>1.75&&p.z<5.){float ra=uTime*7.;p.xz=mat2(cos(ra),sin(ra),-sin(ra),cos(ra))*p.xz;}' : '' }), 1, w);
+      const m = r.add(g, ink({ kinds: [0], noShadow: 1, me: 0, id: 89, door: 1, room: r.info, vobj: SPIN }), 1, w);
       const [x, y] = v === 'above' ? [A.x, A.z] : v === 'side' ? [A.z, A.y] : [A.x, A.y], f = 2 * HALF * (WIDER[name] || 1) / Math.max(x, y); m.position.copy(B).negate(); w.rotation.set(v === 'above' ? Math.PI / 2 : 0, v === 'side' ? -Math.PI / 2 : 0, 0); const h = new THREE.Group(); h.scale.set(f, f, f * .02); h.add(w); h.half = [x * f / 2, y * f / 2]; o.add(h); r.doors[k] = h; }
   }
-  enter(r) { this.r = r; this.phase = 0; this.on = this.dark = 0; this.guide = null; this.free = 0; this.low = 0; this.wait = 0; this.missed = 0; this.tried = 0; if (r.door) r.door.visible = false; this.G.u.uDoor.value.w = 0; const next = this.G.next(); this.pic = null; this.G.tex(`art/glimpse/${next}.jpg`).then(t => { if (this.r === r) this.pic = t; }).catch(() => { }); }
+  enter(r) { this.r = r; this.phase = 0; this.on = this.dark = 0; this.guide = null; this.free = 0; this.low = 0; this.wait = 0; this.missed = 0; this.tried = 0; if (r.door) r.door.visible = false; this.G.u.uDoor.value.w = 0; this.picture(); }
+  picture() { const r = this.r, next = this.G.next(); this.pic = null; this.G.tex(`art/glimpse/${next}.jpg`).then(t => { if (this.r === r && this.G.next() === next) this.pic = t; }).catch(() => { }); }
   clear(p) { const r = this.r; return Math.min(r.surface ? r.surface(p) : 99, r.maw ? r.maw(p) : 99); }
   // never past the edge of the room
   seat(r) { const l = Math.hypot(this.p.x, this.p.z), m = r.reach || 1e9; if (l > m) { this.p.x *= m / l; this.p.z *= m / l; } r.seat?.(this.p); }
