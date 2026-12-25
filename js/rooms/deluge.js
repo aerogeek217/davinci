@@ -29,7 +29,7 @@ function bake() {
   KINDS_OF_CURL.forEach((f, k) => { for (let j = 0; j < NR; j++) {
     const o = f(j / (NR - 1)); let x = o.x, y = o.y, th = o.a; const fat = s => (S - s) / Math.sqrt(1 + o.c * o.c) * (1 - Math.exp(-TAU / Math.max(o.c, .2))) * .53;
     for (let i = 0; i < NC; i++) {
-      const s = along(i / (NC - 1)), s2 = along((i + 1) / (NC - 1)), ds = (s2 - s) / sub, w = Math.min(o.w, fat(Math.max(s, o.s1))) * (.18 + .82 * sm(0, Math.max(.30, o.s1), s)) * Math.min(1, (S - s) * 14);
+      const s = along(i / (NC - 1)), s2 = along((i + 1) / (NC - 1)), ds = (s2 - s) / sub, w = Math.min(o.w, fat(Math.max(s, o.s1))) * ((k === 3 ? .62 : .18) + (k === 3 ? .38 : .82) * sm(0, Math.max(.30, o.s1), s)) * Math.min(1, (S - s) * 14);
       D.set([x, y, th, w * o.len], ((k * NR + j) * NC + i) * 4);
       for (let q = 0; q < sub; q++) { const ss = Math.min(s + (q + .5) * ds, .9999); const kap = o.up / o.su * (ss < o.su ? 2 * (1 - ss / o.su) : 0) - o.c / (S - ss) * sm(o.s1 - .14, o.s1 + .14, ss); th += kap * ds; x += Math.cos(th) * ds * o.len; y += Math.sin(th) * ds * o.len; }
     } } });
@@ -47,7 +47,7 @@ const CURL = `{
   if(aI.y>0.){ph=fract(tt/aI.y+aI.z);gr=smoothstep(0.,1.,tt/aI.y+aI.z);}else{ph=kd>1.5?clamp(tt/aI.z,0.,1.):1.-exp(-max(0.,tt)/aI.z);ph*=.95+.05*sin(uTau*.5+aI.w*9.);}
   float s=p.x,cp=p.y,sp=p.z;vec2 P;float th,w,z,h,lag=q*q*aJ.w+(lk1-.5)*.05+.05*sin(q*5.+aI.w*20.),big=(1.-.30*q*q)*(1.+.12*(lk2-.5));
   ph=aI.y>0.?ph-lag*4.*ph*(1.-ph):ph*(1.-lag);float W=aJ.z,hz=W*NSTR;
-  if(aC.y>0.){vec4 b=lk(aC.x,ph,kd);float cph=ph*1.9-.45*lk1-.25;float sc=aC.y*b.w*7.*smoothstep(0.,.55,cph);if(aI.y>0.)sc*=smoothstep(1.,.82,ph);cph=clamp(cph,.55,1.);vec4 c=lk(s,cph,3.);float a0=b.z+.45;th=c.z+a0;w=c.w*sc;
+  if(aC.y>0.){vec4 b=lk(aC.x,ph,kd);float cph=ph*1.9-.45*lk1-.25;float sc=aC.y*b.w*7.*smoothstep(0.,.55,cph);if(aI.y>0.)sc*=smoothstep(1.,.82,ph);cph=clamp(cph,.55,1.);vec4 c=lk(s,cph,3.);float a0=b.z+.28;th=c.z+a0;w=c.w*sc;
     P=b.xy+vec2(-sin(b.z),cos(b.z))*b.w*.6+sc*vec2(cos(a0)*c.x-sin(a0)*c.y,sin(a0)*c.x+cos(a0)*c.y);z=q*W*(1.+.25*aC.x)+(lk2-.5)*sc*.7*s;h=w*.8;}
   else{vec4 c=lk(s,ph,kd);P=c.xy;th=c.z;w=c.w;float open=smoothstep(.12,.62,s);z=q*W*(1.+.25*s)+(lk2-.5)*hz*1.1*open;h=mix(hz*1.12,min(hz*(.8+.6*lk1),w*.9+hz*.3),open)*sqrt(smoothstep(1.02,.62,s));}
   vec2 N2=vec2(-sin(th),cos(th));P.x-=q*q*W*.45;
@@ -104,7 +104,7 @@ const cap = (x, y, z, a, b, r0, r1 = r0) => { const dx = b[0] - a[0], dy = b[1] 
 const ell = (x, y, z, c, r) => { const k = Math.hypot((x - c[0]) / r[0], (y - c[1]) / r[1], (z - c[2]) / r[2]); return (k - 1) * Math.min(...r); }, soft = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
 // an old man sitting on a rock with a board across his knees. He draws with his left hand.
 function draughtsman(h) {
-  const b = new Build(), fold = (x, y, z, k, a) => a * Math.sin(Math.atan2(x, z) * k + y * 1.7);
+  const b = new Build();
   model(b, (x, y, z) => { // gown and cloak
     let d = cap(x, y, z, [0, .15, -.05], [0, 1.12, .12], .40, .33); d = soft(d, cap(x, y, z, [-.34, 1.14, .10], [.34, 1.14, .10], .21), .25); for (const s of [-1, 1]) { d = soft(d, cap(x, y, z, [s * .2, .12, .05], [s * .36, .26, .92], .27, .24), .25); d = soft(d, cap(x, y, z, [s * .36, .24, .92], [s * .33, -.80, 1.0], .24, .30), .2); }
     d = soft(d, cap(x, y, z, [0, .0, .7], [0, -.62, .95], .22, .26), .4); d = soft(d, cap(x, y, z, [0, .9, -.18], [0, -.55, -.42], .34, .52), .35); d = soft(d, cap(x, y, z, [-.40, 1.10, .10], [-.60, .66, .34], .19, .20), .12); d = soft(d, cap(x, y, z, [-.60, .66, .34], [-.30, .62, .86], .18, .13), .12); return d + .034 * Math.sin(Math.atan2(x, z - .2) * 9 + y * 2.1 + 1.3 * Math.sin(y * 2.3 + x * 2)) * sm(1.35, .5, y) + .020 * Math.sin(y * 13 + x * 6 + 1.5 * Math.sin(z * 5)) * sm(.1, .8, y); }, [-1.05, -1.2, -1.1], [1.05, 1.5, 1.45], h, 108, .74);
@@ -184,7 +184,7 @@ const TAUS = 15, hill = (x, z) => -7 + 21 * Math.exp(-Math.pow((x + 6) / 27, 2) 
 const mound = (x, z) => -6 + 13 * Math.exp(-Math.pow((x - 10) / 24, 2) - Math.pow((z + 98) / 15, 2)) + .6 * Math.sin(x * .4) * Math.cos(z * .5);
 export function geo(art, Q) {
   const G = {}, l = Q.low;
-  G.great = wave(13, l ? 64 : 112, l ? 7 : 12, l ? 2 : 4, l ? 20 : 28, l ? 5 : 7); G.wave = wave(l ? 7 : 9, l ? 36 : 58, l ? 6 : 7, l ? 1 : 2, l ? 14 : 18, 5);
+  G.great = wave(13, l ? 64 : 112, l ? 7 : 12, l ? 2 : 4, l ? 20 : 28, l ? 5 : 7); G.wave = wave(l ? 7 : 9, l ? 32 : 58, l ? 6 : 7, l ? 1 : 2, l ? 14 : 18, 5);
   G.sea = (() => { const b = new Build(); b.as(102).sheet((u, v) => { const a = u * TAU, r = 1 + 1400 * Math.pow(v, 3.2); return V(Math.sin(a) * r, 0, Math.cos(a) * r); }, 120, 64); return b.done(); })();
   G.sky = (() => { const b = new Build(); b.as(101).sheet((u, v) => { const a = u * TAU, e = -.25 + v * (Math.PI / 2 + .25); return V(Math.sin(a) * Math.cos(e) * 1500, Math.sin(e) * 1500, Math.cos(a) * Math.cos(e) * 1500); }, 48, 24); return b.done(); })();
   // the town, which comes undone from the top down
@@ -213,7 +213,7 @@ export function geo(art, Q) {
   return G;
 }
 export function make(C, R, G) {
-  const { U, u, hero } = C, S = { tau: TAUS, yaw: 0, look: 0, rate: 1, x: 0, z: 0, hush: 0, row: 0 }, D = V(), F = V(), Y = V(0, 1, 0), pal = [0, 1, 2, 3, 4].map(() => V());
+  const { U, u, hero } = C, S = { tau: TAUS, yaw: 0, rate: 1, x: 0, hush: 0, row: 0 }, D = V(), F = V(), Y = V(0, 1, 0), pal = [0, 1, 2, 3, 4].map(() => V());
   const uni = { uCurl: { value: bake() }, uTau: { value: TAUS } }, E = (x, y, z) => new THREE.Euler(x, y, z, 'YXZ');
   R.add(G.sky, { kinds: [101], noShadow: 1, fog: 0 }, 1); const sea = R.add(G.sea, { kinds: [102], keyGain: .9, vobj: `{vec2 e=(modelMatrix*vec4(p,1.)).xz;float k=smoothstep(4.,40.,uTau)*1.3;float a_=e.x*.11+uTau*.7,b_=e.y*.13+e.x*.05-uTau*.9;k*=smoothstep(500.,60.,length(e));p.y+=k*(sin(a_)+.8*sin(b_));n=normalize(vec3(-k*(cos(a_)*.11+.04*cos(b_)),1.,-k*.104*cos(b_)));}`, vhead: 'uniform float uTau;', uniforms: uni }, 1);
   const swell = (x, z) => 1.3 * sm(4, 40, S.tau) * (Math.sin(x * .11 + S.tau * .7) + .8 * Math.sin(z * .13 + x * .05 - S.tau * .9));
@@ -227,7 +227,7 @@ export function make(C, R, G) {
   // petals behind the town
   for (let i = 0; i < 8; i++) { const a = mix(.10, 1.75, (i + .5) / 8), left = a > Math.PI / 2; put(40 + Math.cos(a) * 14, 0, -215 - 14 * (i % 2), (left ? Math.PI : 0) - .2, left ? Math.PI - a : a, 0, 130 + 60 * rnd(i + 3), 1, 1 + 6 * rnd(i + 8), 0, 9 + 4 * rnd(i + 5), { wide: .12, hang: .1 }); }
   // the rest go round and round, like everything in a whirlpool, so you always see them side on
-  const ring = [[-66, 74, 40, .30], [-40, 62, 24, .62], [45, 60, 34, .28], [50, 88, 44, .74], [113, 66, 20, .62], [124, 80, 30, .16], [150, 88, 26, .60], [186, 60, 14, .20], [204, 72, 24, .42], [222, 60, 34, .34], [229, 88, 44, .82], [293, 66, 20, .72], [304, 82, 30, .22]];
+  const ring = [[-40, 62, 24, .62], [45, 60, 34, .28], [50, 88, 44, .74], [113, 66, 20, .62], [124, 80, 30, .16], [150, 88, 26, .60], [186, 60, 14, .20], [204, 72, 24, .42], [222, 60, 34, .34], [229, 88, 44, .82], [294, 66, 20, .72], [305, 82, 30, .22]];
   ring.forEach(([az, r, size, off], i) => { const a = az * Math.PI / 180; put(Math.sin(a) * r, -1.2, -Math.cos(a) * r, -a - .28 - .2 * rnd(i + 4), 0, 0, size, 0, 0, 12, off, { wide: .5 + .4 * rnd(i + 33), hang: .2 }); });
   const fill = (geo, list, N, ly) => { const g = geometry(geo), aI = new Float32Array(list.length * 4), aJ = new Float32Array(list.length * 4); list.forEach((l, i) => { aI.set([l.start, l.life, l.off, l.seed], i * 4); aJ.set([l.size, l.kind, l.wide, l.hang], i * 4); });
     g.setAttribute('aI', new THREE.InstancedBufferAttribute(aI, 4)); g.setAttribute('aJ', new THREE.InstancedBufferAttribute(aJ, 4));
@@ -251,7 +251,7 @@ export function make(C, R, G) {
   const noise = (dt, t) => { const s = C.sound, on = s && s.c && s.on, w = Math.floor(S.tau / 2.6); if (w !== crash) { const back = w < crash; crash = w; const big = sm(4, 34, S.tau); if (on && big > .05) { const n = s.c.currentTime + .02, L = 2.3 + rnd(w + 90), v = (.05 + .13 * big) * (.6 + .6 * rnd(w + 40)); s.hiss(n, L, v, back ? 240 : 900, 'lowpass', .7, back ? L * .94 : .12, back ? 900 : 180); s.hiss(n, L * .8, v * .35, back ? 1200 : 2600, 'bandpass', .8, back ? L * .76 : .08, back ? 2600 : 900); if (S.tau > 16) for (let i = 0; i < 5; i++) s.drum(n + (back ? 1.4 - i * i * .05 : i * i * .09) + rnd(w + i) * .1, .07 + .06 * rnd(i + w), 60 + 50 * rnd(i * 3 + w)); } }
     chalk -= dt; if (on && S.hush > .4 && chalk < 0) { chalk = 1.1 + rnd(t) * 1.4; s.scratch(16 + 20 * rnd(t + 1)); } };
   return { own: true, press: 'row', show: 75, state: S,
-    enter() { Object.assign(S, { tau: TAUS, yaw: 0, look: 0, rate: 1, x: 0, z: 0, hush: 0, row: 0 }); S.cam = still_ = pitch = idle = base = gone = crash = chalk = 0; side = 1; U.uAmb.value = .16; U.uAmbC.value.set(.9, .95, 1); u.uFogC.value.set(.60, .57, .48); u.uFog.value = .0016; u.uSky.value.set(.5, 1, 0); u.uQuiet.value = 1; u.uWob.value = 1.8; u.uBold.value = 2.2; U.uSoft.value = .5; u.uPig.value = .6; },
+    enter() { Object.assign(S, { tau: TAUS, yaw: 0, rate: 1, x: 0, hush: 0, row: 0 }); S.cam = still_ = pitch = idle = base = gone = crash = chalk = 0; side = 1; U.uAmb.value = .16; U.uAmbC.value.set(.9, .95, 1); u.uFogC.value.set(.60, .57, .48); u.uFog.value = .0016; u.uSky.value.set(.5, 1, 0); u.uQuiet.value = 1; u.uWob.value = 1.8; u.uBold.value = 2.2; U.uSoft.value = .5; u.uPig.value = .6; },
     step(dt, h, t, s) {
       // turning is heavy near the still point, and if you let go it settles there
       // anyone waiting at the still point is left alone there
@@ -261,8 +261,8 @@ export function make(C, R, G) {
       const late = 1 + Math.max(0, t - 60) / 25; pitch += ((au ? 0 : -s.y) - pitch) * (1 - Math.exp(-dt * 2)); const c = Math.cos(S.yaw), k = sm(.10, .55, Math.abs(c)) * Math.sign(c); S.row += ((s.held && !au ? 1 : 0) - S.row) * Math.min(1, dt * 2.5); S.rate = k * (1 + 1.3 * S.row) * (C.calm ? .8 : 1) * (k > 0 ? late : 1 / late); S.tau += dt * S.rate; R.rate = Math.abs(k); uni.uTau.value = S.tau; h.speed = 30 * Math.abs(k) * sm(0, 30, S.tau);
       // nothing moves but you
       S.hush = Math.max(0, Math.min(1, S.hush + dt * (k === 0 ? .5 : -1.2))); const T = U.uRoomT.value, lvl = mix(-1.5, 5, sm(12, 46, S.tau)); T.x = S.tau; T.y = lvl; T.z = sm(0, 1, S.hush); sea.position.y = lvl; jaws.visible = S.tau > 28;
-      F.set(Math.sin(S.yaw), 0, -Math.cos(S.yaw)); if (Math.abs(F.x) < .8) side = F.x < 0 ? -1 : 1; const still = 1 - Math.abs(k); S.x += (F.x * still * still * (au && idle < 45 ? 1.2 : 1.75 + 6 * S.row) - S.x * .35 * Math.abs(k)) * dt; bt += dt * (.25 + Math.abs(k) + S.row);
-      boat.position.set(S.x, lvl + swell(S.x, S.z) * .9 + .1, S.z); { const r = C.calm ? .4 : 1; boat.rotation.set(.05 * r * Math.sin(S.tau * .9), -S.yaw, .06 * r * Math.sin(S.tau * .7), 'YXZ'); } oar.rotation.set(.32, .3 * Math.sin(bt * 1.7), 0); h.p.copy(boat.position); h.f.copy(F); U.uRoomU.value.z = F.x; U.uRoomU.value.w = F.z; wet.set(S.x, lvl, S.z, 0);
+      F.set(Math.sin(S.yaw), 0, -Math.cos(S.yaw)); side = F.x < 0 ? -1 : 1; const still = 1 - Math.abs(k); S.x += (F.x * still * still * (au && idle < 45 ? 1.2 : 1.75 + 6 * S.row) - S.x * .35 * Math.abs(k)) * dt; bt += dt * (.25 + Math.abs(k) + S.row);
+      boat.position.set(S.x, lvl + swell(S.x, 0) * .9 + .1, 0); { const r = C.calm ? .4 : 1; boat.rotation.set(.05 * r * Math.sin(S.tau * .9), -S.yaw, .06 * r * Math.sin(S.tau * .7), 'YXZ'); } oar.rotation.set(.32, .3 * Math.sin(bt * 1.7), 0); h.p.copy(boat.position); h.f.copy(F); U.uRoomU.value.z = F.x; U.uRoomU.value.w = F.z; wet.set(S.x, lvl, 0, 0);
       man.position.set(side * 31, lvl + 3.6, 0); man.rotation.y = Math.PI + side * .38; man.visible = Math.abs(F.x) > .35; const d = S.hush * (1 - Math.abs(k)); man.arm.rotation.set(.05 * d * Math.sin(t * 5.2), .10 * d * Math.sin(t * 2.1) + .05 * d * Math.sin(t * 7), 0);
       const cb = Math.cos(S.cam), sb = Math.sin(S.cam); R.light(0, D.set(-150 * cb - 150 * sb, 200, 150 * cb - 150 * sb), [1, .97, .9], 4.2, 420, 0); const w = .5 - .5 * cb; for (let i = 0; i < 5; i++) u.uPal.value[i].lerpVectors(BLACK[i], RED[i], sm(.12, .88, w)); u.uFogC.value.lerpVectors(BLACK[5], RED[5], sm(.12, .88, w)); // before the first stroke there was only paper
       { const a = sm(3, -5, S.tau), b = sm(-4, -10, S.tau); if (a > 0) { for (let i = 1; i < 5; i++) u.uPal.value[i].lerp(WHITE, a); u.uPal.value[0].lerp(WHITE, b * .93); u.uFogC.value.lerp(WHITE, a); } u.uPig.value = .6 * (1 - a); }
