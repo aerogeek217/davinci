@@ -2,7 +2,24 @@
 
 Leonardo's flying machine gets up off the page and leaves. You fly it (or his corkscrew, or his linen parachute) through rooms drawn in ink as you watch. Everything is in the old manner except the shadows, which have got ahead of themselves.
 
-Some of the worlds have nothing to do with Leonardo. In those there's no machine; each one works in its own way.
+Some of the worlds have nothing to do with Leonardo. In those there's no machine; each one works in its own way. Add a name to the address to go straight to one:
+
+| Address ends in | World |
+|---|---|
+| `#colour` | The Colour That Isn't There |
+| `#deluge` | The Deluge (this one is half his) |
+| `#body` | The Body |
+| `#forest` | Under the Forest |
+| `#firstlight` | First Light |
+| `#orchard` | The Orchard |
+| `#laststar` | The Last Star |
+| `#missing` | The Missing Thing |
+| `#everyone` | Everyone Alive |
+| `#asleep` | Falling Asleep |
+| `#teacup` | Storm in a Teacup |
+| `#slowtime` | Slow Time |
+
+Leonardo's own are `#page`, `#city`, `#nave`, `#hall`, `#sea`, `#stair`, `#orrery`, `#flock` and `#word`.
 
 It runs in a browser with WebGL 2. There's nothing to install or build.
 

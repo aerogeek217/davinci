@@ -104,3 +104,14 @@ tools/crash.sh NAME
 runs it alone for a minute and shows any errors. `tools/live.mjs` drives the real page with a script. Add `#NAME` to the address to go straight to a world.
 
 Use 480 by 300 while you're finding your way, and only go bigger to judge a picture. Four shots a go at most.
+
+## Clearing up
+
+A room is thrown away when you leave it and built again if you come back, so:
+
+- Anything made with `R.add` or `R.many` is cleared up for you, and so are the pictures in its materials.
+- Anything else that lives on the graphics card (render targets, `I.pass` materials, geometry in a scene of your own) goes in the bin: `R.bin.push(target)`, or `R.bin.push(() => target?.dispose())` if it gets replaced as you go.
+- Stop your own workers and take off your own listeners.
+- `visits_` counts the visits for you, even though the room is new each time.
+
+Leonardo's rooms and the others take turns, unseen ones first. The list of his is `HIS` in `js/main.js`.

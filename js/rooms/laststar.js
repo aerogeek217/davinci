@@ -317,7 +317,7 @@ const STOP = { tree: [5], table: [15], bike: [20], wash: [24, 74], corner: [27],
 const ORDER = ['tree', 'table', 'bike', 'darn', 'wash', 'corner', 'phone', 'mountain'];
 const WARM = [1, .86, .62];
 export function make(C, R, G) {
-  const { U, u } = C, snd = C.sound, mask = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }), res = { value: new THREE.Vector2(1, 1) }, words = { value: mask.texture };
+  const { U, u } = C, snd = C.sound, mask = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }), res = { value: new THREE.Vector2(1, 1) }, words = { value: mask.texture }; R.bin.push(mask);
   const S = { kinds: [130], noShadow: 1, fog: 0, vobj: SWAY, uniforms: { uTile: res, uWords: words } }, D = V(), W = V();
   R.add(G.none, { kinds: [132], noShadow: 1, fog: 0, uniforms: { uTile: res, uWords: words } }, 1); const ground = R.add(G.ground, { kinds: [131], noShadow: 1, fog: 0 }, 1);
   const star = R.add(G.star, { kinds: [133], noShadow: 1, fog: 0 }, 1), rays = R.add(G.rays, { kinds: [134], noShadow: 1, fog: 0 }, 1), smoke = R.add(G.smoke, { kinds: [135], noShadow: 1, fog: 0, tile: [0, 0] }, 1);

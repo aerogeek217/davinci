@@ -315,7 +315,7 @@ export function make(C, R, G) {
   // ---- the tea and what's stirred into it
   const n = tea.n, flow = new THREE.DataTexture(tea.out, n, n, THREE.RGBAFormat, THREE.FloatType); flow.minFilter = flow.magFilter = THREE.NearestFilter; flow.needsUpdate = true;
   const dn = low ? 256 : 512, dye = [0, 1].map(() => new THREE.WebGLRenderTarget(dn, dn, { depthBuffer: false, type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
-  const dU = { tV: { value: flow }, tD: { value: null }, uN: { value: n }, uL: { value: L }, uDt: { value: 0 }, uS: { value: [v4(), v4(), v4()] }, uSa: { value: [v4(), v4(), v4()] }, uKeep: { value: new THREE.Vector2(1, 1) }, uNz: U.uNz }, dM = C.I.pass(DYE, dU);
+  const dU = { tV: { value: flow }, tD: { value: null }, uN: { value: n }, uL: { value: L }, uDt: { value: 0 }, uS: { value: [v4(), v4(), v4()] }, uSa: { value: [v4(), v4(), v4()] }, uKeep: { value: new THREE.Vector2(1, 1) }, uNz: U.uNz }, dM = C.I.pass(DYE, dU); R.bin.push(...dye, dM, flow);
   const tU = { uPage: { value: flow }, uRelief: { value: dye[0].texture }, uFoc: { value: v4(0, 0, 1, L) }, uMorph: { value: v4(0, .3, 0, 0) }, uGlow: { value: 0 }, uBeat: { value: 1 }, uTip: { value: new THREE.Vector2() } }, mo = tU.uMorph.value, tip = tU.uTip.value;
   const wipe = () => { const r = C.I.r, was = r.getRenderTarget(); for (const k of dye) { r.setRenderTarget(k); r.setClearColor(0, 0); r.clear(); } r.setRenderTarget(was); };
   const splat = (i, x, z, r, soft, ch, k) => { dU.uS.value[i].set(x, z, r, soft); dU.uSa.value[i].set(0, 0, 0, 0)[ch] = k; };

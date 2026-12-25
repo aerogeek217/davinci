@@ -254,7 +254,7 @@ export function make(C, R, G) {
   const lerpP = (o, a, b, k) => { for (let i = 0; i < o.length; i++) o[i] = mix(a[i], b[i], k); return o; };
   const mouth = (d, o) => o.set(4.9, 5.85, 0).applyMatrix4(d.B.value[3]).applyMatrix4(d.m.matrixWorld);
   const st = R.st = { LIE, UPRIGHT, STAND, CROUCH, gallop };
-  const oldG = Object.assign(I.g.clone(), {}); let frames = 0;
+  const oldG = Object.assign(I.g.clone(), {}); R.bin.push(oldG); let frames = 0;
   // the kitchen as it was, seen from the same place. It only gets drawn every few frames, the way you remember things
   function remember(cam) {
     const r = I.r; if (oldG.width !== I.g.width || oldG.height !== I.g.height) { oldG.setSize(I.g.width, I.g.height); frames = 0; }
