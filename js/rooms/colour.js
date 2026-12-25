@@ -46,7 +46,7 @@ function spray(b, x, y, d, a, n, len, s) { twig(b, [[x, y], [x + .10 * Math.sign
 // ---- the ground: a bank of snow with a drop behind it, then open snow over by the clearing
 export const land = (x, z) => { const w = ss(-28, -15, x), crest = -17 - .8 * Math.sin(x * .16 + 1) - .5 * Math.sin(x * .41); return .16 * Math.sin(x * .33 + z * .21) + .12 * Math.sin(z * .5 - x * .17) - w * 7 * ss(crest, crest - 7, z) + .28 * w * Math.exp(-Math.pow((z - crest) / 2.2, 2)); };
 
-export const info = { lights: 1, draw: hand };
+export const info = { lights: 1, draw: colourHand };
 export const print = [0x161616, 0x4c4c4c, 0x8e8e8e, 0xcccccc, 0xf0f0f0];
 export const band = { bpm: 46, lute: .8, sparse: .92, wet: .85 };
 export const says = [["Look at the flower. Keep looking."], ["You know about the flower."]];
@@ -73,12 +73,13 @@ export const surf = {
 export const cut = {};
 
 // ---- the drawing hand for this one. Two pictures out of one drawing: plain ink with no colour in it at all, and the wrong colours, flat as playing cards.
-function hand(lib) { return /* glsl */`layout(location=0) out vec4 o; in vec2 vUv;
-uniform highp sampler2D tA; uniform sampler2D tB,tC,tPaper,uPlate,uGhost; uniform vec2 uRes; uniform float uPx,uSeed,uAsp,uWob,uBold; uniform vec3 uPal[5];
-uniform vec4 uFace; // how big the face is on the page, how sharp, how far the dye has gone in
-uniform vec4 uAir;  // mist, dusk, blank page, how thick the fog is
-uniform vec4 uRing; // how many lights are lit, where the gap is, how far out, how big
-uniform vec4 uSnow; // how much, how far it's fallen, how much has settled, and how far that's slipped
+function colourHand(lib) { return /* glsl */`layout(location=0) out vec4 o; in vec2 vUv;
+uniform highp sampler2D tA; uniform sampler2D tB,tC,tPaper,uCoPlate,uCoGhost; uniform vec2 uRes; uniform float uPx,uSeed,uAsp,uWob,uBold; uniform vec3 uPal[5];
+uniform vec4 uCoFace; // how big the face is on the page, how sharp, how far the dye has gone in
+uniform vec4 uCoAir;  // mist, dusk, blank page, how thick the fog is
+uniform vec4 uCoRing; // how many lights are lit, where the gap is, how far out, how big
+uniform float uCoLife; // the page breathes, very slightly, which keeps what you're seeing from fading
+uniform vec4 uCoSnow; // how much, how far it's fallen, how much has settled, and how far that's slipped
 ${lib}
 vec4 Af(vec2 uv){vec4 a=texture(tA,uv);if(a.z<=0.)a.z=6000.;return a;}
 float idl(vec4 c,vec4 n){return step(.004,abs(c.w-n.w))*max(step(n.z*1.003,c.z),step(abs(c.z-n.z),c.z*.003)*step(n.w,c.w));}
@@ -88,7 +89,7 @@ float blk(float x,float th){float a=clamp(fwidth(x)*.9,.008,.05);return smoothst
 // the grain of the plank the mist was printed from
 float plank(vec2 p){float w=fbm(p*vec2(.9,2.6)+3.);float k=length((p-vec2(1.25,.9))*vec2(.55,1.5));float s=(p.y*7.+w*3.2+1.2*exp(-k*k*7.)*sin(k*30.));return smoothstep(.62,.98,abs(fract(s*2.6)-.5)*2.)*(.45+.55*vn(p*vec2(3.,60.)));}
 // is something sitting here? Nothing on the page says so
-vec2 sat(vec2 uv,float l){vec2 k=(uv-.5)/uFace.xy;return textureLod(uGhost,k/${(EXT * 2).toFixed(2)}+.5,l).rg*vec2(smoothstep(-1.02,-.80,k.y+.05*sin(k.x*5.)),1.);}
+vec2 sat(vec2 uv,float l){vec2 k=(uv-.5)/uCoFace.xy;return textureLod(uCoGhost,k/${(EXT * 2).toFixed(2)}+.5,l).rg*vec2(smoothstep(-1.02,-.80,k.y+.05*sin(k.x*5.)),1.);}
 float flakes(vec2 p,vec2 o_,float c,float r,float s){vec2 q=(p+o_)/c;vec2 id=floor(q);float m=0.;vec2 f=fract(q)-.5;vec2 h=h22(id+s);if(h21(id+s*3.)>.16){float R=r/c*(.65+.7*h.x);vec2 w=(id+.5+(h-.5)*(1.-2.2*R))*c-o_;R*=1.-sat((w-3.)*min(1.,uAsp)/vec2(uAsp,1.)+.5,2.).r;if(R<.004)return 0.;float a=length(f-(h-.5)*(1.-2.2*R))+.10*R*(vn(f*9.+h*40.)-.5);m=smoothstep(R,R-.9*fwidth(q.x),a);}return m;}
 void main(){
   vec2 px=vUv*uRes/uPx;vec4 pp=texture(tPaper,vUv*vec2(uAsp/1.6,1.)*.98+.005);
@@ -96,42 +97,43 @@ void main(){
   vec2 P=vec2(vUv.x*uAsp,vUv.y);float gr=plank(P);
   // the empty air: mist in the ink, and in the dye whatever isn't bamboo
   float up=smoothstep(.15,1.,vUv.y);float skyT=.80+.05*smoothstep(.9,.2,vUv.y)-.05*up*up-.022*gr;
-  vec2 f=(vUv-.5)/uFace.xy/${(EXT * 2).toFixed(2)}+.5;vec3 pl;{float ld=(1.-uFace.z)*7.;if(ld<.05)pl=textureLod(uPlate,f,0.).rgb;else{pl=vec3(0.);float R=exp2(ld)/2048.*1.1;for(int i=0;i<9;i++){float a=float(i)*2.4;pl+=textureLod(uPlate,f+vec2(cos(a),sin(a))*sqrt((float(i)+.3)/9.)*R*1.6,ld).rgb;}pl/=9.;}}
+  vec2 f=(vUv-.5)/uCoFace.xy/${(EXT * 2).toFixed(2)}+.5;vec3 pl;{float ld=(1.-uCoFace.z)*7.;if(ld<.05)pl=textureLod(uCoPlate,f,0.).rgb;else{pl=vec3(0.);float R=exp2(ld)/2048.*1.1;for(int i=0;i<9;i++){float a=float(i)*2.4;pl+=textureLod(uCoPlate,f+vec2(cos(a),sin(a))*sqrt((float(i)+.3)/9.)*R*1.6,ld).rgb;}pl/=9.;}}
   float isM=smoothstep(.10,.02,distance(pl,${g3(DYE.mist)}));vec3 skyD=pl*(1.-.045*gr)*mix(1.,.93+.10*smoothstep(1.,.1,vUv.y),isM);skyD=mix(skyD,skyD*vec3(1.02,.93,.90),isM*smoothstep(.45,.0,vUv.y));
   // four looks at the drawing, so the edges come out clean
-  vec3 D=vec3(0.);float T=0.,I=0.,K=0.,C=0.;vec2 e=.5/uRes;for(int i=0;i<4;i++){vec2 s=u1+e*vec2(i%2==0?-1.:1.,i<2?-1.:1.);float z=texture(tA,s).z;float on=step(1e-4,z);vec4 b=texture(tB,s),c=texelFetch(tC,ivec2(s*uRes),0);float fk=on*(1.-exp(-pow(max(0.,z-9.)*uAir.w,1.6)));fk=floor(fk*7.+.5+(pp.g-.5)*.4)/7.;fk*=step(.7,c.a)*mix(1.,step(19.,z),uFace.w);
+  vec3 D=vec3(0.);float T=0.,I=0.,K=0.,C=0.;vec2 e=.5/uRes;for(int i=0;i<4;i++){vec2 s=u1+e*vec2(i%2==0?-1.:1.,i<2?-1.:1.);float z=texture(tA,s).z;float on=step(1e-4,z);vec4 b=texture(tB,s),c=texelFetch(tC,ivec2(s*uRes),0);float fk=on*(1.-exp(-pow(max(0.,z-9.)*uCoAir.w,1.6)));fk=floor(fk*7.+.5+(pp.g-.5)*.4)/7.;fk*=step(.7,c.a)*mix(1.,step(19.,z),uCoFace.w);
     float keep=on*(1.-fk);C+=keep;T+=keep*b.g*2.;D+=keep*c.rgb*b.a;I+=keep*(b.r-.5)*2.;K+=on*step(c.a,.8)*(c.a<.55?1.:.5);}C*=.25;T*=.25;D*=.25;I*=.25;K*=.25;
   T+=(1.-C)*skyT;D+=(1.-C)*skyD;
   float ln=edge(u1,uBold*(.55+.8*vn(px*.013+7.)))*(.8+.4*pp.r);float w=T+(pp.r-.5)*.10+(pp.g-.5)*.05;
   // the ink. Not a drop of colour in it
   float g=uPal[0].r;g=mix(g,uPal[1].r,blk(w,.235));g=mix(g,uPal[2].r,blk(w,.46));g=mix(g,uPal[3].r,blk(w,.70));g=mix(g,uPal[4].r,blk(w,.90));g=mix(g,T,.42);g*=.965+.07*pp.r;
   g=mix(g,uPal[0].r*(.9+.3*pp.r),clamp(max(I,0.)*.86,0.,1.));g=mix(g,.80,clamp(-I,0.,1.));g=mix(g,uPal[0].r,clamp(ln,0.,1.)*smoothstep(.06,.2,g));
-  float hasF=step(.55,K);float du=uAir.y*(1.-hasF*.35);g*=1.-du*mix(.34,.62,smoothstep(.42,.80,vUv.y));
+  float hasF=step(.55,K);float du=uCoAir.y*(1.-hasF*.35);g*=1.-du*mix(.34,.62,smoothstep(.42,.80,vUv.y));
   // the wrong colours
   vec3 d=D*(.975+.05*pp.r);d=mix(d,d*.80,clamp(max(I,0.)*.35,0.,1.));
-  vec3 col=mix(vec3(g),d,uFace.w);
+  vec3 col=mix(vec3(g),d,uCoFace.w);
   // fog over everything but the flower
-  float v=length((vUv-.5)*vec2(uAsp,1.)/min(1.,uAsp));float mk=uAir.x*(1.-hasF)*(1.-.16*smoothstep(uRing.z*1.25,uRing.z*2.1,v));col=mix(col,vec3(.690)*(1.-.10*smoothstep(.55,1.1,v)),mk);
+  float v=length((vUv-.5)*vec2(uAsp,1.)/min(1.,uAsp));float mk=uCoAir.x*(1.-hasF)*(1.-.16*smoothstep(uCoRing.z*1.25,uCoRing.z*2.1,v)*step(K,.2));col=mix(col,vec3(.690)*(1.-.10*smoothstep(.55,1.1,v)),mk);
   // twelve lights, no edges to them
-  if(uRing.x>0.){vec2 q=(vUv-.5)*vec2(uAsp,1.)/min(1.,uAsp);float a=0.;for(int i=0;i<12;i++){float n=float(i)*.523599;vec2 c=vec2(sin(n),cos(n))*uRing.z;float dd=abs(mod(float(i)-uRing.y+6.,12.)-6.);float on=smoothstep(.30,.62,dd);vec2 h=q-c;a+=on*exp(-dot(h,h)/(2.*uRing.w*uRing.w));}col=mix(col,vec3(.910,.556,.941),min(1.,a)*uRing.x);}
+  if(uCoRing.x>0.){vec2 q=(vUv-.5)*vec2(uAsp,1.)/min(1.,uAsp);float a=0.;for(int i=0;i<12;i++){float n=float(i)*.523599;vec2 c=vec2(sin(n),cos(n))*uCoRing.z;float dd=abs(mod(float(i)-uCoRing.y+6.,12.)-6.);float on=smoothstep(.30,.62,dd);vec2 h=q-c;a+=on*exp(-dot(h,h)/(2.*uCoRing.w*uCoRing.w));}col=mix(col,vec3(.910,.556,.941),min(1.,a)*uCoRing.x);}
   // snow
-  if(uSnow.x>0.){vec2 q=(vUv-.5)*vec2(uAsp,1.)/min(1.,uAsp)+3.;float s=max(flakes(q,vec2(0.,uSnow.y),.140,.0145,1.),max(flakes(q,vec2(.03,uSnow.y*.80),.096,.0105,7.),flakes(q,vec2(.01,uSnow.y*.62),.066,.0072,13.)));
-    if(uSnow.z>0.){vec2 a_=sat(u1+vec2(0.,uSnow.w),0.);float h_=a_.g-1.+uSnow.z*.64;float fw=fwidth(h_)*.8+.004;s=max(s,smoothstep(-fw,fw,h_)*(1.-smoothstep(.45,.55,a_.r))*smoothstep(.5,.1,uSnow.w));}
-    col=mix(col,vec3(.955+.04*pp.r),s*uSnow.x*(1.-hasF));}
+  if(uCoSnow.x>0.){vec2 q=(vUv-.5)*vec2(uAsp,1.)/min(1.,uAsp)+3.;float s=max(flakes(q,vec2(0.,uCoSnow.y),.140,.0145,1.),max(flakes(q,vec2(.03,uCoSnow.y*.80),.096,.0105,7.),flakes(q,vec2(.01,uCoSnow.y*.62),.066,.0072,13.)));
+    if(uCoSnow.z>0.){vec2 a_=sat(u1+vec2(0.,uCoSnow.w),0.);float h_=a_.g-1.+uCoSnow.z*.64;float fw=fwidth(h_)*.8+.004;s=max(s,smoothstep(-fw,fw,h_)*(1.-smoothstep(.45,.55,a_.r))*smoothstep(.5,.1,uCoSnow.w));}
+    col=mix(col,vec3(.955+.04*pp.r),s*uCoSnow.x*(1.-hasF));}
   // the bare page, with only the flower and the footprints left on it
-  col=mix(col,vec3(.835)*(.975+.05*pp.r),uAir.z*(1.-step(.2,K)));
+  col=mix(col,vec3(.835)*(.975+.05*pp.r),uCoAir.z*(1.-step(.2,K)));
+  col*=1.-uCoLife;
   vec2 m=min(vUv,1.-vUv)*vec2(uAsp,1.);float ed=min(m.x,m.y)+.026*(fbm(px*.012+3.)-.5)+.010*(vn(px*.09)-.5);float fin=smoothstep(.003,.012,ed);col=mix(vec3(.90)*(.95+.10*pp.r),col,fin);
   o=vec4(clamp(col,0.,1.),1.);
 }`; }
 
 const HEAD = () => spline(sym([[0, 1.10], [.36, 1.17], [.66, 1.08], [.93, .84], [1.10, .52], [1.17, .18], [1.32, -.04], [1.20, -.16], [1.29, -.36], [1.10, -.42], [1.12, -.64], [.90, -.66], [.72, -.84], [.40, -.93], [0, -.97]]), 8);
 const BODY = () => spline([[1.05, -.35], [1.55, -.42], [2.0, -.72], [2.22, -1.2], [2.2, -2.3], [-2.2, -2.3], [-2.16, -1.2], [-1.9, -.74], [-1.45, -.44], [-1.05, -.35]], 10);
-const TAIL = () => { const T = spline([[1.7, -1.1], [2.05, -.85], [2.4, -.42], [2.36, .12], [2.08, .52], [2.10, .98], [2.5, 1.18]], 16, false), n = T.length, N = T.map((p, i) => { const a = T[Math.max(0, i - 1)], b = T[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }), w = i => .17 * (i < n * .8 ? 1 : 1 - .6 * (i / n - .8) / .2), L = (i, s, m = 1) => [T[i][0] + s * N[i][0] * w(i) * m, T[i][1] + s * N[i][1] * w(i) * m]; return { n, L, edge: T.map((_, i) => L(i, 1)).concat(T.map((_, i) => L(i, -1)).reverse()) }; };
+const TAIL = () => { const T = spline([[1.7, -1.1], [2.05, -.85], [2.4, -.42], [2.36, .12], [2.08, .52], [2.10, .98], [2.5, 1.18]], 16, false), n = T.length, N = T.map((p, i) => { const a = T[Math.max(0, i - 1)], b = T[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }), w = i => { const e = i / (n - 1); return .17 * (e < .88 ? 1 : Math.sqrt(Math.max(.01, 1 - Math.pow((e - .88) / .12, 2)))); }, L = (i, s, m = 1) => [T[i][0] + s * N[i][0] * w(i) * m, T[i][1] + s * N[i][1] * w(i) * m]; return { n, L, edge: T.map((_, i) => L(i, 1)).concat(T.map((_, i) => L(i, -1)).reverse()) }; };
 // ---- the animal, as the page will have it: everything it isn't, in every colour it isn't
 const spline = (P, n, closed = true) => { const N = P.length, o = [], at = i => P[closed ? (i + N) % N : clamp(i, 0, N - 1)]; for (let i = 0; i < (closed ? N : N - 1); i++) { const a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2); for (let j = 0; j < n; j++) { const t = j / n, f = k => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t); o.push([f(0), f(1)]); } } return o; };
 const sym = H => H.concat(H.filter(p => p[0] > 1e-6).reverse().map(p => [-p[0], p[1]]));
 const oval = (x, y, rx, ry, a = 0, n = 40) => { a *= PI / 180; return Array.from({ length: n }, (_, i) => { const t = i / n * TAU, p = rx * Math.cos(t), q = ry * Math.sin(t); return [x + p * Math.cos(a) - q * Math.sin(a), y + p * Math.sin(a) + q * Math.cos(a)]; }); };
-export function plate(S) {
+export function plate(S, asleep) {
   const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), k = S / (EXT * 2), D = DYE;
   x.fillStyle = css(D.mist); x.fillRect(0, 0, S, S);
   const fill = (P, col, s = 1) => { x.fillStyle = css(col); x.beginPath(); P.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](S / 2 + p[0] * s * k, S / 2 - p[1] * k)); x.closePath(); x.fill(); }, both = (P, col) => { fill(P, col); fill(P, col, -1); };
@@ -141,10 +143,11 @@ export function plate(S) {
   fill(BODY(), D.fur);
   both(oval(.86, 1.0, .30, .29), D.stripe); both(oval(.85, .98, .25, .24), D.fur); both(oval(.87, 1.0, .15, .15), D.pale); fill(oval(0, -1.35, .36, .62), D.pale);
   fill(HEAD(), D.fur);
-  both(spline([[.80, .12], [1.14, .10], [1.30, -.04], [1.18, -.16], [1.27, -.36], [1.08, -.42], [1.10, -.62], [.88, -.64], [.70, -.82], [.52, -.74], [.62, -.40], [.72, -.10]], 8), D.pale);
+  both(spline([[.74, .10], [.98, .17], [1.28, -.02], [1.10, -.12], [1.27, -.35], [1.02, -.36], [1.10, -.63], [.86, -.58], [.71, -.83], [.62, -.60], [.42, -.80], [.52, -.52], [.66, -.30], [.68, -.08]], 8), D.pale);
   both(oval(.47, .66, .25, .115, 14), D.pale); both(oval(.42, .12, .17, .06, 12), D.pale); both(oval(.25, -.24, .32, .24, -10), D.pale); fill(oval(0, -.62, .36, .28), D.pale);
+  if (asleep) { mark([.18, .33], [.72, .37], -.24, .085); mark([.24, .45], [.66, .50], .10, .03); }
   // it looks back
-  both(spline([[.17, .26], [.27, .44], [.46, .52], [.64, .49], [.74, .42], [.66, .27], [.50, .20], [.32, .20]], 8), D.stripe); both(spline([[.25, .29], [.31, .41], [.45, .465], [.58, .45], [.66, .40], [.60, .29], [.48, .245], [.34, .24]], 8), D.iris); both(oval(.455, .355, .088, .102), D.pupil);
+  else { both(spline([[.17, .26], [.27, .44], [.46, .52], [.64, .49], [.74, .42], [.66, .27], [.50, .20], [.32, .20]], 8), D.stripe); both(spline([[.25, .29], [.31, .41], [.45, .465], [.58, .45], [.66, .40], [.60, .29], [.48, .245], [.34, .24]], 8), D.iris); both(oval(.455, .355, .088, .102), D.pupil); }
   mark([.28, .27], [.16, 0], -.12, .055); mark([0, -.36], [.50, -.40], -.24, .065); mark([.16, -.80], [.02, -.84], -.2, .04); mark([0, -.05], [0, -.42], 0, .05);
   for (let i = 0; i < 3; i++) for (let j = 0; j < (i === 2 ? 2 : 3); j++) both(oval(.20 + .105 * j + .03 * i, -.16 - .085 * i - .012 * j, .019, .019, 0, 12), D.stripe);
   fill(spline(sym([[0, .12], [.21, .09], [.18, -.05], [0, -.19]]), 10), D.nose);
@@ -174,10 +177,13 @@ export function geo(art, Q) {
   return G;
 }
 
+// painted once, however often you come back. Every other visit it's asleep when you get there
+const kept = {}; let been = 0;
 export function make(C, R, G) {
   const { U, u } = C, M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), UP = V(0, 1, 0), a = V(), b = V(), S1 = V(1, 1, 1);
-  const face = u.uFace = { value: new THREE.Vector4(.3, .3, 0, 0) }, air = u.uAir = { value: new THREE.Vector4(0, 0, 0, .03) }, ring = u.uRing = { value: new THREE.Vector4(0, 0, .36, .038) }, snow = u.uSnow = { value: new THREE.Vector4(0, 0, 0, 0) };
-  { const t = new THREE.CanvasTexture(plate(C.Q.low ? 1024 : 2048)); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; u.uPlate = { value: t }; const w = new THREE.CanvasTexture(ghost(1024)); w.colorSpace = THREE.NoColorSpace; w.generateMipmaps = true; w.minFilter = THREE.LinearMipmapLinearFilter; u.uGhost = { value: w }; }
+  const face = u.uCoFace = { value: new THREE.Vector4(.3, .3, 0, 0) }, air = u.uCoAir = { value: new THREE.Vector4(0, 0, 0, .03) }, ring = u.uCoRing = { value: new THREE.Vector4(0, 0, .36, .038) }, snow = u.uCoSnow = { value: new THREE.Vector4(0, 0, 0, 0) };
+  const paint = (k, f) => { if (kept[k]) return kept[k]; const t = kept[k] = new THREE.CanvasTexture(f()); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t; }, big = C.Q.low ? 1024 : 2048, dozy = been++ % 2 === 1;
+  const awake = paint('awake', () => plate(big)), asleep = dozy ? paint('asleep', () => plate(big, true)) : awake, sheet = u.uCoPlate = { value: awake }, life = u.uCoLife = { value: 0 }; u.uCoGhost = { value: paint('ghost', () => ghost(1024)) };
   R.add(G.snow, { kinds: [201], id: 3, noShadow: 1 });
   // leaves stir a little when nobody has to keep still
   const stir = 'if(k.x<203.5){float sw_=uRoomU.y*uv.x*uv.x;p.x+=sw_*.16*sin(uTime*1.1+k.y*2.3+p.y*.2);p.y+=sw_*.13*sin(uTime*1.45+k.y*1.3);}';
@@ -210,9 +216,9 @@ export function make(C, R, G) {
   const petals = k => { const n = Math.floor(k * 16); if (n > petal && n <= 16) bell(NOTES[n - 1], .035, 3.2); petal = n; };
   const HOLD = 17.6, back = () => C.calm ? 0 : 1;
   return {
-    own: true, show: 1e9,
+    own: true, show: 1e9, stage: () => st,
     enter() {
-      st = 0; q = 0; dye = blank = mist = dusk = sharp = open = fall = thick = lit = gap = vel = place_ = tilt = lookX = lookY = settle = slip = cover = held = play = petal = 0; zoom = 1; said = {}; wipe(); go_(COME, 13);
+      sheet.value = asleep; life.value = 0; st = 0; q = 0; dye = blank = mist = dusk = sharp = open = fall = thick = lit = gap = vel = place_ = tilt = lookX = lookY = settle = slip = cover = held = play = petal = 0; zoom = 1; said = {}; kit.w = walk.w = walk.o = 0; wipe(); go_(COME, 13);
       U.uAmb.value = 1; U.uAmbC.value.set(1, 1, 1); u.uWob.value = 1.2; u.uBold.value = 1.5; U.uExp.value = 2;
     },
     step(dt, hero, t, s) {
@@ -220,34 +226,34 @@ export function make(C, R, G) {
       held = s.held ? held + dt : 0; const px = s.auto > .5 ? 0 : clamp(s.px, -1, 1), py = s.auto > .5 ? 0 : clamp(s.py, -1, 1);
       let free = 0, wantDye = 0;
       if (st === 0) { // following somebody's tracks into the bamboo
-        free = 1; place_ = 0; stride(dt * 3.1, 0); open = .10 * ss(2, 5, q); if (q > 7.2 || (tap && q > 2)) next();
+        if (dozy && t < 1) C.voice.first = ["You know about the flower."]; free = 1; place_ = 0; stride(dt * 3.1, 0); open = .10 * ss(2, 5, q); if (q > 7.2 || (tap && q > 2)) next();
       } else if (st === 1 || st === 10) { // look at the flower. The colours are all wrong
-        wantDye = 1; sharp = st === 1 ? .16 * ss(1.5, 6, q) + .84 * ss(6.2, 11, q) : ss(.6, 3, q); open = .10 + .90 * clamp((q - 1.2) / (HOLD - 1.8)); petals((open - .1) / .9); if (q > HOLD || (tap && q > 6)) { chuff(.05); next(); }
+        wantDye = 1; sharp = st === 1 ? .16 * ss(1.5, 6, q) + .84 * ss(6.2, 11, q) : ss(.6, 3, q); open = .10 + .90 * clamp((q - 1.2) / (HOLD - 1.8)); petals((open - .1) / .9); if (q > HOLD || (tap && q > 6)) { chuff(.05); if (st === 10) { wipe(); walk.c = null; } next(); }
       } else if (st === 2) { // and now there's no colour at all
-        open = 1; if (held > .25) { wantDye = 1; q = Math.min(q, 6); } if (q > 3.8) say('sit', "And now it's sitting on these words.", 4.6); if (q > 10.4) say('pic', "Take a picture of it, if you like.", 4.4); free = ss(8, 11, q) * (held ? 0 : .5); if (q > 16.4 || (tap && q > 1.5)) { next(); go_(AWAY); }
+        open = 1; if (held > .25) { wantDye = 1; q = Math.min(q, 6); } if (q > 3.8) say('sit', "And now it's sitting on these words.", 4.6); if (q > 10.4) say('pic', dozy ? "Shh. It's asleep." : "Take a picture of it, if you like.", 4.4); free = ss(8, 11, q) * (held ? 0 : .5); if (q > 16.4 || (tap && q > 1.5)) { next(); go_(AWAY); }
       } else if (st === 3) { // it's gone. You can see which way
         free = .6; stride(dt * 6.2, 0); open = 1 - .92 * ss(.2, 2.2, q); place_ = ss(1.6, 8.2, q); if (q > 5.2) say('again', "Look at the flower again.", 3.4); if (q > 8.4) { next(); wipe(); walk.c = null; petal = 0; }
       } else if (st === 4) { // twelve lights, and one that isn't there
-        place_ = 1; mist = toward(mist, 1, 1.6, dt); lit = toward(lit, q > 1.4 ? 1 : 0, 1.6, dt); if (q > 3) gap = (gap + dt * (calm ? 5 : 8)) % 12; else gap = 0; open = .08 + .92 * clamp((q - 2) / 17); petals((open - .08) / .92); if (q > 20 || (tap && q > 8)) { next(); go_(RINGP, 400); }
-      } else if (st === 5) { lit = toward(lit, 0, .3, dt); open = 1; if (q > 4.6) next(); } else if (st === 6) { // it saw it too
-        lit = 0; mist = toward(mist, 0, 1.8, dt); dusk = toward(dusk, .55, 5, dt); if (q > 1 && s.auto < .5 && Math.abs(px - wasAt) > .002) play = q; wasAt = px;
+        place_ = 1; mist = toward(mist, 1, 1.6, dt); lit = toward(lit, q > 1.4 ? 1 : 0, 1.6, dt); if (q > 3) gap = (gap + dt * (calm ? 5 : 8)) % 12; else gap = 0; open = .08 + .92 * clamp((q - 2) / 17); petals((open - .08) / .92); if (q > 20 || (tap && q > 8)) next();
+      } else if (st === 5) { lit = toward(lit, 0, .3, dt); open = 1; if (q > 4.6) { next(); go_(RINGP, 400); } } else if (st === 6) { // it saw it too
+        lit = 0; mist = toward(mist, 0, 1.8, dt); dusk = toward(dusk, .55, 5, dt); if (q > 1 && s.auto < .5 && (s.tap || s.held || Math.abs(px - wasAt) > .002)) play = q; wasAt = px;
         if (q > 1.8) { const on = s.auto < .5; if (!kit.w) { kit = { x: FB.x + 5, z: FB.z + 3, d: 0, w: 1 }; } if (on) { a.set(px, py, .5).unproject(C.cam).sub(C.cam.position); const k = a.y < -.02 ? Math.min(40, -(C.cam.position.y - .2) / a.y) : 40; b.copy(C.cam.position).addScaledVector(a, k); } else b.set(FB.x + 6.5 * Math.sin(q * .8 + 1.2), 0, FB.z + 4 * Math.cos(q * 1.1)); const dx = b.x - kit.x, dz = b.z - kit.z, l = Math.hypot(dx, dz); if (l > 1.1) { const v = Math.min(l - .8, (on ? 9 : 4.5) * dt); kit.x += dx / l * v; kit.z += dz / l * v; kit.d += v; if (kit.d > GAP) { kit.d = 0; step1(kit.x, kit.z, Math.atan2(-dx, -dz)); } } }
-        if (q > (play > q - 1.4 && q < 15 ? 99 : 6.4) || q > 15 || (tap && q > 2)) { kit.w = 0; next(); if (calm) { st = 9; } }
+        if (q > (play > q - 1.4 && q < 15 ? 99 : 6.4) || q > 15) { kit.w = 0; next(); if (calm) { st = 9; } }
       } else if (st === 7) { // snow. It comes down for a while
         dusk = toward(dusk, 1, 3, dt); thick = toward(thick, 1, 2, dt); vel = toward(vel, 1, 1.5, dt); cover = clamp((q - 3) / 9); settle = ss(4, 16.5, q); open = 1 - .15 * ss(0, 14, q); if (q > 17 || (tap && q > 7)) next();
       } else if (st === 8) { // and then it doesn't
         vel = toward(vel, 0, .35, dt); if (q > 2.4) say('stop', "It's stopped snowing.", 3.4); if (q > 8.6) next();
-      } else if (st === 9) { if (!walk.w) { walk.w = 1; wipe(); cover = 0; go_(HOME); } stride(dt * 6.4, 0); free = .5; slip = q * q * .55; if (q < .1) say('last', "One more time. When it goes white, look at the wall.", 5.6); vel = toward(vel, .5, 1, dt); thick = toward(thick, 0, 2.2, dt); dusk = toward(dusk, 0, 4, dt); place_ = 1 - ss(.4, 6, q); open = toward(open, .10, 3, dt); if (q > 7) { walk.w = 0; petal = 0; next(); } } else if (st === 11) { // nothing left
-        open = 1; blank = toward(blank, 1, .4, dt); if (q > 3.4 && !walk.o) { walk.o = 1; go_(OUT); } if (walk.o) stride(dt * 3, 0); tilt = ss(2.4, 8, q); if (q > 5.4 && walk.o === 1) { walk.o = 2; chuff(.05); } if (q > 11 || (tap && q > 3)) { walk.o = 0; C.go(null, { x: .5, y: .5 }); st = 12; }
-      }
+      } else if (st === 9) { if (!walk.w) { walk.w = 1; sheet.value = awake; wipe(); cover = 0; go_(HOME); } stride(dt * 6.4, 0); free = .5; slip = q * q * .55; if (q < .1) say('last', "One more time. When it goes white, look at the wall.", 5.6); vel = toward(vel, .5, 1, dt); thick = toward(thick, 0, 2.2, dt); dusk = toward(dusk, 0, 4, dt); place_ = 1 - ss(.4, 6, q); open = toward(open, .10, 3, dt); if (q > 7) { walk.w = 0; petal = 0; next(); } } else if (st === 11) { // nothing left
+        open = 1; blank = toward(blank, 1, .4, dt); if (q > 3.4 && !walk.o) { walk.o = 1; go_(OUT); } if (walk.o) stride(dt * 3, 0); tilt = ss(2.4, 8, q); if (q > 5.4 && walk.o === 1) { walk.o = 2; chuff(.05); } if (q > 11 || (tap && q > 3)) { walk.o = 0; C.go(null, { x: .5, y: .5 }); st = 12; q = 0; }
+      } else if (st === 12 && q > 5) { q = 0; C.go(null, { x: .5, y: .5 }); }
       if (st < 12) { dye = toward(dye, wantDye, wantDye ? (st === 2 ? .5 : 2) : .38, dt); }
       if (st !== 11 && st !== 12) blank = 0; zoom = mixn(1, Math.min(1.3, Math.max(1.08, .45 * C.cam.aspect / Math.min(.29, .37 * C.cam.aspect))), st >= 9 ? ss(1, 7, st > 9 ? 9 : q) : 0) * (st >= 11 ? 1 - .25 * tilt : 1);
+      life.value = (st === 2 && !wantDye) || st === 11 ? .075 * (.5 - .5 * Math.cos(Math.max(0, q - 1) * TAU / 3.8)) * ss(1, 2, q) : 0;
       fall += vel * dt * .25; const k = 1 - Math.exp(-dt * 2.2); lookX += (px * free - lookX) * k * back(); lookY += (py * free - lookY) * k * back();
       for (let i = 0; i < NP; i++) if (paw[i].t >= 0 && paw[i].t < .3) { paw[i].t += dt; put(i); }
       U.uRoomT.value.set(open, calm ? 0 : t * 1.1, 0, 0); U.uRoomU.value.x = cover; U.uRoomU.value.y = breeze = toward(breeze, calm || wantDye || st > 9 || st === 7 || st === 8 || (st === 0 && q > 5) || (st === 2 && q < 9) ? 0 : 1, 1.6, dt);
       face.value.z = sharp; face.value.w = dye * dye * (3 - 2 * dye); air.value.set(mist * mist * (3 - 2 * mist), dusk, blank * blank * (3 - 2 * blank), .042); ring.value.x = lit; ring.value.y = gap; snow.value.set(thick, fall, settle, slip);
       R.light(0, a.set(0, 50, 0), [1, 1, 1], 0, 10, 0);
-      if (C.test_) C.test_(st, q);
     },
     view(cam, dt, t) {
       const as = cam.aspect, s = Math.min(.29, .37 * as), tan = .1 / s; cam.up.copy(UP);
