@@ -39,5 +39,6 @@ Then open http://localhost:8000.
 
 - Pictures by Leonardo, Raphael, Botticelli, Michelangelo and Dürer. The dead man holding up his heart is Ligier Richier's.
 - Statues and rhinoceros scanned by Oliver Laric for [Three D Scans](https://threedscans.com).
+- The night earth in "everyone": coastlines, towns, lakes and rivers from [Natural Earth](https://www.naturalearthdata.com), night lights from NASA, population from the United Nations (World Population Prospects 2024) by way of [Our World in Data](https://ourworldindata.org).
 - Letters: Igino Marini's Fell Types and Vernon Adams's Meddon, from Google Fonts.
 - Drawn with [three.js](https://threejs.org) (MIT licence), which is included in `js/lib/`.
