@@ -87,13 +87,20 @@ uniform vec4 uCoSnow; // how much, how far it's fallen, how much has settled, an
 uniform sampler2D uCoLid; // its eyes the other way: shut if they're open, open if they're shut
 uniform vec4 uCoEye;  // how far each lid has gone, and 1 if it was asleep to begin with
 uniform vec4 uCoEar;  // how far round each ear is, how hard the tail's going, and where it's got to
+uniform float uCoSit; // how far down its feet are. Whatever's between them and its chin gets squashed to fit
 uniform vec4 uCoShake; // how hard it's shaking, how long since the snow came off, a gust, and where the shake has got to
-uniform float uCoLit[12]; // each of the lights
+uniform float uCoCubA; uniform float uCoLit[12]; // each of the lights
+uniform sampler2D uCoCub; uniform vec4 uCoCubAt; // the small one: where its feet are, how big, and which drawing (minus if it's going left)
+uniform vec4 uCoBit; // a bit torn out of the page: where, how far up it's come, and how far it's gone
+uniform sampler2D uCoSpk; uniform vec4 uCoHush; // the still snow, how dark it is behind it, and how much of it there is
+${LICK}
 ${lib}
 vec4 Af(vec2 uv){vec4 a=texture(tA,uv);if(a.z<=0.)a.z=6000.;return a;}
 float idl(vec4 c,vec4 n){return step(.004,abs(c.w-n.w))*max(step(n.z*1.003,c.z),step(abs(c.z-n.z),c.z*.003)*step(n.w,c.w));}
 float edge(vec2 uv,float w){vec4 c=Af(uv);vec2 e=w*uPx/uRes;vec4 l=Af(uv-vec2(e.x,0.)),r=Af(uv+vec2(e.x,0.)),u=Af(uv+vec2(0.,e.y)),d=Af(uv-vec2(0.,e.y));float m=min(min(l.z,r.z),min(u.z,d.z));vec2 nu=l.z==m?vec2(-e.x,0.):r.z==m?vec2(e.x,0.):u.z==m?vec2(0.,e.y):vec2(0.,-e.y);
   float dz=max(2.*c.z-l.z-r.z,2.*c.z-u.z-d.z)/max(.4,m);float ez=smoothstep(.02,.05,dz);float ei=max(max(idl(c,l),idl(c,r)),max(idl(c,u),idl(c,d)));float k=c.z>m*1.003?texture(tB,uv+nu).b:texture(tB,uv).b;return max(ez,ei*.92)*k*smoothstep(34.,15.,m);}
+// the clean places. A tongue like that's a rasp, so they've got rough edges
+float licked(vec2 q){float m=0.;for(int i=0;i<3;i++){vec4 k=uCoLick[i];if(k.w<-8.)continue;float d=lkD(k,q),r=vn(vec2(d*19.+k.x*50.,q.y*4.))-.5,f=vn(vec2(d*64.+k.x*90.,q.y*2.4));m=max(m,smoothstep(1.03,.95,abs(d)+.20*r)*smoothstep(-.02,.02,q.y-lkB(k,d)+.10*r)*smoothstep(.006,-.006,q.y-lkF(k,d)+.012*r)*(1.-.75*smoothstep(.70,.78,f)*smoothstep(.55,.95,abs(d)+.3*r)));}return m;}
 float blk(float x,float th){float a=clamp(fwidth(x)*.9,.008,.05);return smoothstep(th-a,th+a,x);}
 // the grain of the plank the mist was printed from
 float plank(vec2 p){float w=fbm(p*vec2(.9,2.6)+3.);float k=length((p-vec2(1.25,.9))*vec2(.55,1.5));float s=(p.y*7.+w*3.2+1.2*exp(-k*k*7.)*sin(k*30.));return smoothstep(.62,.98,abs(fract(s*2.6)-.5)*2.)*(.45+.55*vn(p*vec2(3.,60.)));}
@@ -108,20 +115,22 @@ void main(){
   vec2 P=vec2(vUv.x*uAsp,vUv.y);float gr=plank(P);
   // the empty air: mist in the ink, and in the dye whatever isn't bamboo
   float up=smoothstep(.15,1.,vUv.y);float skyT=.80+.05*smoothstep(.9,.2,vUv.y)-.05*up*up-.022*gr;
-  vec2 k_=(vUv-.5)/uCoFace.xy;{float sd=k_.x<0.?-1.:1.;vec2 b=vec2(sd*.66,.72);float an=(sd<0.?uCoEar.x:uCoEar.y)*smoothstep(.66,.34,length(k_-vec2(sd*.90,1.04)))*sd,c=cos(an),s=sin(an);k_=b+mat2(c,s,-s,c)*(k_-b);k_.x+=uCoEar.z*sin(uCoEar.w-k_.y*1.7)*smoothstep(1.45,1.75,k_.x)*smoothstep(-.9,.9,k_.y);}
-  vec2 f=k_/${(EXT * 2).toFixed(2)}+.5;vec3 pl;{float ld=(1.-uCoFace.z)*7.;if(ld<.05)pl=textureLod(uCoPlate,f,0.).rgb;else{pl=vec3(0.);float R=exp2(ld)/2048.*1.1;for(int i=0;i<9;i++){float a=float(i)*2.4;pl+=textureLod(uCoPlate,f+vec2(cos(a),sin(a))*sqrt((float(i)+.3)/9.)*R*1.6,ld).rgb;}pl/=9.;}}
+  vec2 k_=(vUv-.5)/uCoFace.xy;{float sd=k_.x<0.?-1.:1.;vec2 b=vec2(sd*.66,.72);float an=(sd<0.?uCoEar.x:uCoEar.y)*smoothstep(.66,.34,length(k_-vec2(sd*.90,1.04)))*sd,c=cos(an),s=sin(an);k_=b+mat2(c,s,-s,c)*(k_-b);k_.x+=uCoEar.z*sin(uCoEar.w-k_.y*1.7)*smoothstep(1.45,1.75,k_.x)*smoothstep(-.9,.9,k_.y);if(k_.y<-.97)k_.y=k_.y<.42-uCoSit?k_.y+uCoSit-2.02:-.97+(k_.y+.97)*.63/(uCoSit-1.39);}
+  vec2 f=k_/${(EXT * 2).toFixed(2)}+.5;vec3 pl;float lap=0.;{float ld=(1.-uCoFace.z)*7.;if(ld<.05){pl=textureLod(uCoPlate,f,0.).rgb;lap=textureLod(uCoGhost,f,0.).r;}else{pl=vec3(0.);float R=exp2(ld)/2048.*1.1;for(int i=0;i<9;i++){float a=float(i)*2.4;vec2 g_=f+vec2(cos(a),sin(a))*sqrt((float(i)+.3)/9.)*R*1.6;pl+=textureLod(uCoPlate,g_,ld).rgb;lap+=textureLod(uCoGhost,g_,max(0.,ld-1.)).r;}pl/=9.;lap/=9.;}}
   // its eyelids
   {vec2 e=(vec2(abs(k_.x),k_.y)-vec2(${LID[0]},${LID[1]}))/vec2(${LID[2]},${LID[3]});float m=k_.x<0.?uCoEye.x:uCoEye.y;if(m>0.&&e.x>0.&&e.x<1.&&e.y>0.&&e.y<1.){bool dz=uCoEye.z>.5;vec3 q=textureLod(uCoLid,e,0.).rgb,op=dz?q:pl;float y=mix(.90,.10,dz?1.-m:m)+.16*(1.-pow((e.x-.52)*2.2,2.));float bl=step(.12,distance(op,${g3(DYE.fur)}));pl=(dz?e.y<y:e.y>y)?q:pl;pl=mix(pl,${g3(DYE.pale)},bl*step(abs(e.y-y),.035));}}
   float isM=smoothstep(.10,.02,distance(pl,${g3(DYE.mist)}));vec3 skyD=pl*(1.-.045*gr)*mix(1.,.93+.10*smoothstep(1.,.1,vUv.y),isM);skyD=mix(skyD,skyD*vec3(1.02,.93,.90),isM*smoothstep(.45,.0,vUv.y));
+  // the part of it that's sitting in front of the snow
+  vec3 lapD=clamp((pl-${g3(DYE.mist)}*(1.-lap))/max(lap,.08),0.,1.);
   // four looks at the drawing, so the edges come out clean
   vec3 D=vec3(0.);float T=0.,I=0.,K=0.,C=0.;vec2 e=.5/uRes;for(int i=0;i<4;i++){vec2 s=u1+e*vec2(i%2==0?-1.:1.,i<2?-1.:1.);float z=texture(tA,s).z;float on=step(1e-4,z);vec4 b=texture(tB,s),c=texelFetch(tC,ivec2(s*uRes),0);float fk=on*(1.-exp(-pow(max(0.,z-9.)*uCoAir.w,1.6)));fk=floor(fk*7.+.5+(pp.g-.5)*.4)/7.;fk*=step(.7,c.a)*mix(1.,step(19.,z),uCoFace.w);
-    float keep=on*(1.-fk);C+=keep;T+=keep*b.g*2.;D+=keep*c.rgb*b.a;I+=keep*(b.r-.5)*2.;K+=on*step(c.a,.8)*(c.a<.55?1.:.5);}C*=.25;T*=.25;D*=.25;I*=.25;K*=.25;
+    float keep=on*(1.-fk);C+=keep;T+=keep*b.g*2.;D+=keep*mix(c.rgb*b.a,lapD,lap*max(step(.99,c.r)*step(abs(c.g-.852),.045),step(.55,c.a)*step(c.a,.7)));I+=keep*(b.r-.5)*2.;K+=on*step(c.a,.8)*(c.a<.55?1.:.5);}C*=.25;T*=.25;D*=.25;I*=.25;K*=.25;
   T+=(1.-C)*skyT;D+=(1.-C)*skyD;
   float ln=edge(u1,uBold*(.55+.8*vn(px*.013+7.)))*(.8+.4*pp.r);float w=T+(pp.r-.5)*.10+(pp.g-.5)*.05;
   // the ink. Not a drop of colour in it
   float g=uPal[0].r;g=mix(g,uPal[1].r,blk(w,.235));g=mix(g,uPal[2].r,blk(w,.46));g=mix(g,uPal[3].r,blk(w,.70));g=mix(g,uPal[4].r,blk(w,.90));g=mix(g,T,.42);g*=.965+.07*pp.r;
   g=mix(g,uPal[0].r*(.9+.3*pp.r),clamp(max(I,0.)*.86,0.,1.));g=mix(g,.80,clamp(-I,0.,1.));g=mix(g,uPal[0].r,clamp(ln,0.,1.)*smoothstep(.06,.2,g));
-  float hasF=step(.55,K);float du=uCoAir.y*(1.-hasF*.35);g*=1.-du*mix(.34,.62,smoothstep(.42,.80,vUv.y));
+  vec2 q_=(vUv-.5)*vec2(uAsp,1.)/min(1.,uAsp);float lm=uCoHush.z>0.?licked(q_)*uCoHush.z:0.;float hasF=step(.55,K);float du=uCoAir.y*(1.-hasF*.35)*(1.-lm);g*=1.-du*mix(.34,.62,smoothstep(.42,.80,vUv.y));
   // the wrong colours
   vec3 d=D*(.975+.05*pp.r);d=mix(d,d*.80,clamp(max(I,0.)*.35,0.,1.));
   vec3 col=mix(vec3(g),d,uCoFace.w);
@@ -133,15 +142,25 @@ void main(){
   if(uCoSnow.x>0.){vec2 q=(vUv-.5)*vec2(uAsp,1.)/min(1.,uAsp)+3.;float s=max(flakes(q,vec2(uCoShake.z,uCoSnow.y),.140,.0145,1.),max(flakes(q,vec2(.03+uCoShake.z*.8,uCoSnow.y*.80),.096,.0105,7.),flakes(q,vec2(.01+uCoShake.z*.62,uCoSnow.y*.62),.066,.0072,13.)));if(uCoShake.y>0.&&uCoShake.y<1.)s=max(s,max(flung(q-3.,uCoShake.y,.040,.022,1.15,3.),flung(q-3.,uCoShake.y,.031,.015,1.9,8.)));
     if(uCoSnow.z>0.){vec2 a_=sat(u1+vec2(0.,uCoSnow.w),0.);float h_=a_.g-1.+uCoSnow.z*.64;float fw=fwidth(h_)*.8+.004;s=max(s,smoothstep(-fw,fw,h_)*(1.-smoothstep(.45,.55,a_.r))*smoothstep(.5,.1,uCoSnow.w));}
     col=mix(col,vec3(.955+.04*pp.r),s*uCoSnow.x*(1.-hasF));}
+  // and the snow that's stopped. If there's anything in it, you won't find it by looking
+  if(uCoHush.y>0.){col=mix(col,vec3(.235+.10*vUv.y)*(.90+.2*pp.r)*(1.-.12*gr),uCoHush.x*(1.-lm));vec4 k=texture(uCoSpk,vUv);col=col*(1.-k.a)+k.rgb*(.945+.05*pp.r);}
   // the bare page, with only the flower and the footprints left on it
   col=mix(col,vec3(.835)*(.975+.05*pp.r),uCoAir.z*(1.-step(.2,K)));
+  // the small one. You can take as many pictures of this as you like
+  if(uCoCubAt.w!=0.){float w=abs(uCoCubAt.w)-1.,l=log2(max(1.,fwidth(q_.y)/uCoCubAt.z*${CUB.k}.));vec2 e=(q_-uCoCubAt.xy)/uCoCubAt.z*vec2(sign(uCoCubAt.w),1.)*vec2(${(CUB.k / CUB.w).toFixed(5)},${(CUB.k / CUB.h).toFixed(5)})+vec2(.5,${(.055 * CUB.k / CUB.h).toFixed(5)});if(e.x>0.&&e.x<1.&&e.y>0.&&e.y<1.){vec4 k=textureLod(uCoCub,(vec2(mod(w,4.),3.-floor(w/4.))+e)*.25,l);col=col*(1.-k.a*uCoCubA)+k.rgb*(.945+.09*pp.r)*uCoCubA;}}
   col*=1.-uCoLife;
+  // and a bit of the paper, so you can see for yourself
+  if(uCoBit.z>0.){float k=uCoBit.z,gz=uCoBit.w;vec2 c=uCoBit.xy,h=q_-c;float t1=.0085*(vn(q_*62.)-.5)+.0040*(vn(q_*190.)-.5),s=.058;
+    float hd=max(abs(h.x),abs(h.y))-s+t1,in_=smoothstep(.0014,-.0014,hd);vec2 hs=h-vec2(-.006,.008);float sh=smoothstep(-.004,.010,max(abs(hs.x),abs(hs.y))-s+t1);col=mix(col,vec3(.46-.20*sh)*(.93+.14*pp.r),in_*smoothstep(0.,.08,k)*(1.-gz));
+    float a=.17*k+.5*gz,ca=cos(a),sa=sin(a);vec2 o_=vec2(.016,.058)*k+vec2(.10,-.95*gz)*gz,g=mat2(ca,-sa,sa,ca)*(h-o_)/(1.+.10*k);vec2 z_=g+c;float t2=.0085*(vn(z_*62.)-.5)+.0040*(vn(z_*190.)-.5),pd=max(abs(g.x),abs(g.y))-s+t2;
+    vec2 g2=mat2(ca,-sa,sa,ca)*(h-o_-vec2(.010,-.013)*(k+gz))/(1.+.10*k);float sd=smoothstep(.016,-.012,max(abs(g2.x),abs(g2.y))-s);col*=1.-.42*sd*smoothstep(0.,.1,k);
+    float on=smoothstep(.0014,-.0014,pd)*step(.001,k);col=mix(col,mix(vec3(.93),vec3(.745+.05*vn(z_*vec2(40.,420.))),smoothstep(-.0035,-.0060,pd-.3*t2))*(.955+.09*pp.r),on);}
   vec2 m=min(vUv,1.-vUv)*vec2(uAsp,1.);float ed=min(m.x,m.y)+.026*(fbm(px*.012+3.)-.5)+.010*(vn(px*.09)-.5);float fin=smoothstep(.003,.012,ed);col=mix(vec3(.90)*(.95+.10*pp.r),col,fin);
   o=vec4(clamp(col,0.,1.),1.);
 }`; }
 
 const HEAD = () => spline(sym([[0, 1.10], [.36, 1.17], [.66, 1.08], [.93, .84], [1.10, .52], [1.17, .18], [1.32, -.04], [1.20, -.16], [1.29, -.36], [1.10, -.42], [1.12, -.64], [.90, -.66], [.72, -.84], [.40, -.93], [0, -.97]]), 8);
-const BODY = () => spline([[1.05, -.35], [1.55, -.42], [2.0, -.72], [2.22, -1.2], [2.2, -2.3], [-2.2, -2.3], [-2.16, -1.2], [-1.9, -.74], [-1.45, -.44], [-1.05, -.35]], 10);
+const BODY = () => spline([[1.05, -.35], [1.55, -.42], [1.92, -.70], [2.08, -.98], [2.12, -1.30], [2.11, -1.60], [1.96, -1.86], [1.66, -1.98], [1.24, -2.00], [1.02, -1.93], [.93, -1.78], [.90, -1.63], [.88, -1.80], [.78, -1.95], [.52, -2.02], [.24, -1.99], [.08, -1.86], [.03, -1.72], [0, -1.58], [-.03, -1.72], [-.08, -1.86], [-.24, -1.99], [-.52, -2.02], [-.78, -1.95], [-.88, -1.80], [-.90, -1.63], [-.93, -1.78], [-1.02, -1.93], [-1.24, -2.00], [-1.66, -1.98], [-1.94, -1.86], [-2.07, -1.60], [-2.08, -1.30], [-2.04, -.98], [-1.86, -.70], [-1.45, -.44], [-1.05, -.35]], 10);
 const TAIL = () => { const T = spline([[1.7, -1.1], [2.05, -.85], [2.4, -.42], [2.36, .12], [2.08, .52], [2.10, .98], [2.5, 1.18]], 16, false), n = T.length, N = T.map((p, i) => { const a = T[Math.max(0, i - 1)], b = T[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }), w = i => { const e = i / (n - 1); return .17 * (e < .88 ? 1 : Math.sqrt(Math.max(.01, 1 - Math.pow((e - .88) / .12, 2)))); }, L = (i, s, m = 1) => [T[i][0] + s * N[i][0] * w(i) * m, T[i][1] + s * N[i][1] * w(i) * m]; return { n, L, edge: T.map((_, i) => L(i, 1)).concat(T.map((_, i) => L(i, -1)).reverse()) }; };
 // ---- the animal, as the page will have it: everything it isn't, in every colour it isn't
 const spline = (P, n, closed = true) => { const N = P.length, o = [], at = i => P[closed ? (i + N) % N : clamp(i, 0, N - 1)]; for (let i = 0; i < (closed ? N : N - 1); i++) { const a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2); for (let j = 0; j < n; j++) { const t = j / n, f = k => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t); o.push([f(0), f(1)]); } } return o; };
@@ -155,7 +174,7 @@ export function plate(S, asleep, eye) {
   // tail
   { const { n, L, edge } = TAIL(); fill(edge, D.fur); for (let i = 16; i < n - 6; i += 13) fill([L(i - 2, -1, 1.04), L(i + 3, -1, 1.04), L(i + 4, 1, 1.04), L(i - 1, 1, 1.04)], D.stripe); fill([...Array(7)].map((_, i) => L(n - 7 + i, 1, 1.04)).concat([...Array(7)].map((_, i) => L(n - 7 + i, -1, 1.04)).reverse()), D.stripe); }
   fill(BODY(), D.fur);
-  both(oval(.86, 1.0, .30, .29), D.stripe); both(oval(.85, .98, .25, .24), D.fur); both(oval(.87, 1.0, .15, .15), D.pale); fill(oval(0, -1.35, .36, .62), D.pale);
+  both(oval(.86, 1.0, .30, .29), D.stripe); both(oval(.85, .98, .25, .24), D.fur); both(oval(.87, 1.0, .15, .15), D.pale); fill(oval(0, -1.18, .33, .50), D.pale); both(oval(.48, -1.96, .27, .055), D.pale); both(oval(1.38, -1.95, .28, .045), D.pale);
   fill(HEAD(), D.fur);
   both(spline([[.74, .10], [.98, .17], [1.28, -.02], [1.10, -.12], [1.27, -.35], [1.02, -.36], [1.10, -.63], [.86, -.58], [.71, -.83], [.62, -.60], [.42, -.80], [.52, -.52], [.66, -.30], [.68, -.08]], 8), D.pale);
   both(oval(.47, .66, .25, .115, 14), D.pale); both(oval(.42, .12, .17, .06, 12), D.pale); both(oval(.25, -.24, .32, .24, -10), D.pale); fill(oval(0, -.62, .36, .28), D.pale);
@@ -165,9 +184,104 @@ export function plate(S, asleep, eye) {
   mark([.28, .27], [.16, 0], -.12, .055); mark([0, -.36], [.50, -.40], -.24, .065); mark([.16, -.80], [.02, -.84], -.2, .04); mark([0, -.05], [0, -.42], 0, .05);
   for (let i = 0; i < 3; i++) for (let j = 0; j < (i === 2 ? 2 : 3); j++) both(oval(.20 + .105 * j + .03 * i, -.16 - .085 * i - .012 * j, .019, .019, 0, 12), D.stripe);
   fill(spline(sym([[0, .12], [.21, .09], [.18, -.05], [0, -.19]]), 10), D.nose);
-  for (const [a, b, c_, w] of [[[1.16, .26], [.92, .24], .1, .07], [[.96, .70], [.70, .76], .1, .05], [[.56, -1.05], [.34, -1.2], -.1, .10], [[.70, -1.28], [.42, -1.5], -.1, .11], [[1.75, -.62], [1.55, -.95], -.1, .10], [[2.08, -.9], [1.7, -1.35], -.12, .13], [[1.55, -.50], [1.42, -.72], -.1, .07]]) mark(a, b, c_, w);
+  for (const [a, b, c_, w] of [[[1.16, .26], [.92, .24], .1, .07], [[.96, .70], [.70, .76], .1, .05], [[.56, -1.05], [.34, -1.2], -.1, .10], [[1.75, -.62], [1.55, -.95], -.1, .10], [[2.08, -.9], [1.7, -1.35], -.12, .13], [[1.55, -.50], [1.42, -.72], -.1, .07],
+    [[.90, -1.20], [.56, -1.26], -.1, .11], [[2.10, -1.34], [1.62, -1.28], .16, .12], [[.90, -1.56], [.50, -1.63], -.14, .085], [[.07, -1.66], [.34, -1.70], .14, .06], [[2.13, -1.66], [1.62, -1.60], .18, .10], [[1.92, -1.87], [1.62, -1.78], .14, .07], [[.34, -2.03], [.38, -1.83], .06, .042], [[.52, -2.04], [.53, -1.82], 0, .042], [[.70, -2.01], [.67, -1.84], -.06, .038], [[1.26, -2.01], [1.30, -1.86], .05, .036], [[1.44, -2.01], [1.45, -1.86], 0, .036]]) mark(a, b, c_, w);
   return c;
 }
+// the only tiger in the place that anybody's actually drawn: a few weeks old, low to the ground, not sure about any of this. It's small, and it's the one you'll lose.
+// Every hair's put down again for each step, as if somebody were drawing it while it walked. x: the paper, k: how big, o: how it's standing
+export function runt(x, k, X0, Y0, o) {
+  const at = p => [X0 + p[0] * k, Y0 - p[1] * k], hyp = Math.hypot, rnd = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }, grey = (v, a = 1) => `rgba(${v},${v},${v},${a})`, INK = 18, FUR = 246, run = (P, n = 8) => spline(P, n, false).concat([P[P.length - 1]]);
+  let seed = 1; const R = () => rnd(seed++ * 1.37);
+  const poly = P => { for (let i = 0; i < P.length; i++) { const p = at(P[i]); i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); } x.closePath(); }, fill = (P, v, a = 1) => { x.fillStyle = grey(v, a); x.beginPath(); poly(P); x.fill(); }, inside = (P, f) => { x.save(); x.beginPath(); poly(P); x.clip(); f(); x.restore(); };
+  // one hair, thick end first
+  const hair = (px, py, dx, dy, w) => { const l = hyp(dx, dy) || 1, nx = -dy / l * w, ny = dx / l * w, a = at([px + nx, py + ny]), m = at([px + dx * .55 + nx * .7 - dy * .08, py + dy * .55 + ny * .7 + dx * .08]), t = at([px + dx, py + dy]), m2 = at([px + dx * .55 - nx * .7 - dy * .08, py + dy * .55 - ny * .7 + dx * .08]), b = at([px - nx, py - ny]); x.moveTo(a[0], a[1]); x.lineTo(m[0], m[1]); x.lineTo(t[0], t[1]); x.lineTo(m2[0], m2[1]); x.lineTo(b[0], b[1]); x.closePath(); };
+  // fur along an edge. out: which side's outside, lean: how flat it lies
+  const fur = (P, len, v, gap, out, lean = .8, w = .0034, a = 1) => { x.fillStyle = grey(v, a); x.beginPath(); let d = 0; for (let i = 1; i < P.length; i++) { const p = P[i - 1], q = P[i], l = hyp(q[0] - p[0], q[1] - p[1]) || 1e-6, tx = (q[0] - p[0]) / l, ty = (q[1] - p[1]) / l; for (d += l; d > 0; d -= gap * (.5 + R())) { const f = 1 - d / l, r = R(), L = len * (.35 + .9 * r * r), an = (R() - .5) * .5, c = lean + an * .4, n = (.42 + an) * out, X = mixn(p[0], q[0], f), Y = mixn(p[1], q[1], f); hair(X + ty * .014 * out, Y - tx * .014 * out, (tx * c - ty * n) * (L + .014), (ty * c + tx * n) * (L + .014), w * (.7 + .6 * R())); } } x.fill(); };
+  // one pull of the brush: it presses, it lifts, it wanders, and the two edges never agree
+  const edge = (P, w, { press = .4, start = .12, end = 0, n = 8 } = {}) => { const L = run(P, n), N = L.length - 1, s = R() * 9, A = [], B = []; for (let i = 0; i <= N; i++) { const t = i / N, p = L[Math.max(0, i - 1)], q = L[Math.min(N, i + 1)], l = hyp(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1]) / l, ny = (q[0] - p[0]) / l, f = t < press ? mixn(start, 1, Math.sin(t / press * PI / 2)) : mixn(end, 1, Math.pow(Math.cos((t - press) / (1 - press) * PI / 2), .85)), a = w * f * (1 + .28 * Math.sin(t * 6 + s * 5) + .08 * Math.sin(t * 19 + s * 11)), b = w * f * (1 + .28 * Math.sin(t * 5 + s * 7 + 2) + .08 * Math.sin(t * 21 + s * 3)); A.push([L[i][0] + nx * a, L[i][1] + ny * a, w * f]); B.push([L[i][0] - nx * b, L[i][1] - ny * b]); } return { L, A, B }; };
+  const pull = (P, w, o_ = {}) => { const e = edge(P, w, o_); fill(e.A.concat(e.B.reverse()), o_.v ?? INK, o_.a ?? 1); };
+  // stripes: the same pull, but it's fur, so it goes ragged the way the fur lies
+  const bars = (Z, lie, v = INK, len = .034) => { const s0 = seed; for (const [wd, V, a, ln, dens] of [[1.4, mixn(v, 150, .5), .30, 1.3, 1.4], [1, v, 1, 1, 3.6]]) { seed = s0; x.fillStyle = grey(V, a); x.beginPath(); for (const [P, w, o_] of Z) { const e = edge(P, w * .66 * wd, o_), N = e.L.length - 1; poly(e.A.concat(e.B.slice().reverse())); const m = Math.round(N * dens); for (let j = 0; j < m; j++) { const u = R() * 2 - 1, i = clamp(Math.floor(R() * N), 0, N), W = e.A[i][2] * 1.25, q = e.L[i], r = e.L[Math.min(N, i + 1)], l = hyp(r[0] - q[0], r[1] - q[1]) || 1, X = q[0] - (r[1] - q[1]) / l * W * u, Y = q[1] + (r[0] - q[0]) / l * W * u, d = lie(X, Y), al = Math.sign((r[0] - q[0]) * d[0] + (r[1] - q[1]) * d[1]) || 1, D = [d[0] * .72 + (r[0] - q[0]) / l * al * .5, d[1] * .72 + (r[1] - q[1]) / l * al * .5], L = len * ln * (.30 + .85 * R()) * (.35 + .65 * Math.min(1, W / .012)), an = (R() - .5) * .4; hair(X - D[0] * L * .35, Y - D[1] * L * .35, (D[0] - D[1] * an) * L, (D[1] + D[0] * an) * L, .0024); } } x.fill(); } };
+  // loose hairs, anywhere inside something
+  const strew = (n, pt, lie, len, v, a, w = .0020) => { x.fillStyle = grey(v, a); x.beginPath(); for (let i = 0; i < n; i++) { const p = pt(R(), R()), d = lie(p[0], p[1]), L = len * (.5 + R()), an = (R() - .5) * .5; hair(p[0], p[1], (d[0] - d[1] * an) * L, (d[1] + d[0] * an) * L, w); } x.fill(); };
+  const wash = (p, r, v, a, sq = 1, ang = 0) => { const c = at(p); x.save(); x.translate(c[0], c[1]); x.rotate(-ang); x.scale(1, sq); const g = x.createRadialGradient(0, 0, 0, 0, 0, r * k); g.addColorStop(0, grey(v, a)); g.addColorStop(.5, grey(v, a * .62)); g.addColorStop(.8, grey(v, a * .16)); g.addColorStop(1, grey(v, 0)); x.fillStyle = g; x.fillRect(-r * k, -r * k, 2 * r * k, 2 * r * k); x.restore(); };
+
+  // ---- how it's standing
+  const DOWN = .64, ST = .46, go = o.go, br = .006 * Math.sin(o.breath), sag = .010 * go, bob = .009 * go * Math.cos(o.ph * TAU * 2 + .7);
+  const step = u => { const f = u - Math.floor(u), a = ST * DOWN / 2; if (f < DOWN) return [mixn(a, -a, f / DOWN) * go, 0, Math.sin(PI * f / DOWN) * go, 0]; const w = (f - DOWN) / (1 - DOWN), e = w * w * (3 - 2 * w); return [mixn(-a, a, e) * go, .075 * Math.sin(PI * Math.pow(w, .8)) * go, 0, w * go]; };
+  const knee = (a, b, l1, l2, sd) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = hyp(dx, dy), l = Math.min(L, (l1 + l2) * .985), t = (l1 * l1 - l2 * l2 + l * l) / (2 * l), h = Math.sqrt(Math.max(0, l1 * l1 - t * t)) * sd; return [a[0] + dx / L * t - dy / L * h, a[1] + dy / L * t + dx / L * h]; };
+  const RH = step(o.ph), RF = step(o.ph + .25), LH = step(o.ph + .5), LF = step(o.ph + .75), rf = .018 * RF[2] - .004 * LF[2], rh = .012 * RH[2];
+  const front = (f, far) => { const sh = [.150 + far * .075 + .09 * f[0], .370 - sag + bob + .012 * f[2]], pw = [.185 + far * .105 + f[0], .034 + f[1]], tip = f[3] ? -.85 * Math.sin(PI * Math.pow(f[3], .8)) : 0, wr = [pw[0] - .030 - .018 * tip, pw[1] + .066], el = knee(sh, wr, .155, .150, -1); return { sh, el, wr, pw, tip, C: run([sh, el, [mixn(el[0], wr[0], .55), mixn(el[1], wr[1], .55)], wr, [pw[0] - .012, pw[1] + .012]], 7), F: [.105, .070, .052, .045, .044], B: [.110, .060, .045, .040, .036] }; };
+  const hind = (f, far) => { const hp = [-.335 + far * .055 + .05 * f[0], .385 - sag * .6 + bob * .5], pw = [-.330 + far * .105 + f[0], .032 + f[1]], tip = f[3] ? -.65 * Math.sin(PI * f[3]) : 0, hk = [pw[0] - .088 + .02 * tip, pw[1] + .108 + .025 * f[3]], kn = knee(hp, hk, .175, .165, 1); return { hp, kn, hk, pw, tip, C: run([hp, kn, [mixn(kn[0], hk[0], .6), mixn(kn[1], hk[1], .6)], hk, [mixn(hk[0], pw[0], .55), mixn(hk[1], pw[1], .55)], [pw[0] - .012, pw[1] + .010]], 7), F: [.150, .088, .066, .048, .046, .046], B: [.150, .098, .056, .034, .036, .038] }; };
+  const limb = L => { const N = L.C.length - 1, m = L.F.length - 1, A = [], B = []; for (let i = 0; i <= N; i++) { const t = i / N * m, j = Math.min(m - 1, Math.floor(t)), f = t - j, p = L.C[Math.max(0, i - 1)], q = L.C[Math.min(N, i + 1)], l = hyp(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1]) / l, ny = (q[0] - p[0]) / l, a = mixn(L.F[j], L.F[j + 1], f), b = mixn(L.B[j], L.B[j + 1], f); A.push([L.C[i][0] + nx * a, L.C[i][1] + ny * a]); B.push([L.C[i][0] - nx * b, L.C[i][1] - ny * b]); } const cl = P => { for (let r = 0; r < 2; r++) P = P.map((p, i) => i && i < N ? [(P[i - 1][0] + 2 * p[0] + P[i + 1][0]) / 4, (P[i - 1][1] + 2 * p[1] + P[i + 1][1]) / 4] : p); return P; }; const a = cl(A), b = cl(B); return { A: a, B: b, all: a.concat(b.slice().reverse()), on: (t, d) => { const i = clamp(Math.round(t * N), 0, N); return [mixn(a[i][0], b[i][0], d), mixn(a[i][1], b[i][1], d)]; } }; };
+  const turn = (P, Q) => { const s = P => P.reduce((n, p, i) => { const q = P[(i + 1) % P.length]; return n + p[0] * q[1] - q[0] * p[1]; }, 0); return s(P) * s(Q) < 0 ? P.slice().reverse() : P; };
+  const down = (a, b) => (X, Y) => [a, b];
+  // d runs from the front of the leg to the back of it
+  const leg = (L, far, back) => { const M = limb(L), v = far ? 192 : FUR, ink = far ? 58 : INK, c = Math.cos(L.tip), s = Math.sin(L.tip), F = (a, b) => [L.pw[0] + a * c - b * s, L.pw[1] + a * s + b * c], n = M.A.length, i0 = Math.round(n * (back ? .36 : .34)), lo = M.on(back ? .30 : .28, .5)[1], hi = lo + (back ? .085 : .075);
+    const PW = spline([F(-.056, .004), F(-.046, .042), F(.000, .058), F(.046, .042), F(.074, .010), F(.073, -.020), F(.036, -.032), F(-.020, -.032), F(-.052, -.026)], 5);
+    const g = x.createLinearGradient(0, at([0, hi])[1], 0, at([0, lo])[1]); g.addColorStop(0, grey(v, far ? 1 : 0)); g.addColorStop(1, grey(v)); x.fillStyle = g; x.beginPath(); poly(M.all); x.fill(); fur(M.A.slice(i0, -8), .022, v, .0060, 1, .85); fur(M.B.slice(i0, -10), .028, v, .0055, -1, .85); fill(PW, v); fur(PW.slice(0, 13), .012, v, .006, 1, .5, .003);
+    x.save(); x.beginPath(); poly(M.all); poly(turn(PW, M.all)); x.clip(); { if (far) { wash([L.C[0][0], L.C[0][1] - .06], .26, 60, .62); wash(M.on(.75, .8), .12, 90, .30, 1.4); } else { wash(M.on(.62, 1.05), .080, 105, .50, 1.7); wash(M.on(.86, 1.0), .055, 120, .40, 1.2); } wash(F(-.03, -.045), .10, far ? 70 : 110, .50, .5); wash(F(-.06, .03), .05, 120, .30); } x.restore();
+    // bars, from the back of the leg round, and none of them get all the way
+    inside(M.all, () => { const Z = back ? [[.40, .0105, .60, -.02], [.51, .0130, .72, -.03], [.63, .0095, .52, -.02], [.77, .0085, .66, .01]] : [[.38, .0085, .52, -.01], [.52, .0115, .70, .01], [.67, .0090, .56, .02], [.80, .0060, .40, .01]]; bars(Z.map(([t, w, r, d]) => [[M.on(t + .02, 1.05), M.on(t + d * .3, 1 - r * .5), M.on(t + d, 1 - r)], far ? w * .85 : w, { press: .25, start: .8 }]).concat([[[M.on(back ? .47 : .60, -.06), M.on(back ? .49 : .615, .10), M.on(back ? .48 : .61, .22)], .0075, { press: .2, start: .8 }]]), down(-.35, -.94), ink, .022); if (!far) strew(26, (a, b) => M.on(.35 + .6 * a, b), down(-.3, -.95), .024, FUR, .75, .0016); });
+    const some = (A, a, b) => A.filter((_, i) => i >= n * a && i < n * b && (i - Math.ceil(n * a)) % 4 === 0);
+    if (back) { pull(some(M.B, .52, .90), .0052, { v: ink, press: .45, start: .1 }); pull(some(M.A, .40, .62), .0042, { v: ink, press: .5, start: .05 }); } else { pull(some(M.A, .50, .95), .0048, { v: ink, press: .6, start: .05 }); pull(some(M.B, .40, .66), .0042, { v: ink, press: .5, start: .05 }); }
+    pull([F(-.046, -.030), F(.012, -.036), F(.058, -.030), F(.078, -.004), F(.070, .022)], .0060, { v: ink, press: .62, start: .1 }); for (const [a, h] of [[.022, .010], [.048, .004]]) pull([F(a - .008, -.030), F(a + .006, -.012), F(a, h)], .0036, { v: ink, press: .2, start: .7, n: 4 }); };
+
+  // ---- the far side first
+  const fn = front(RF, 0), hn = hind(RH, 0); leg(hind(LH, 1), 1, 1); leg(front(LF, 1), 1, 0);
+  // the tail drags behind, more or less
+  { const w1 = .020 * Math.sin(o.ph * TAU - .4) * go + .010 * Math.sin(o.breath * .7), w2 = .035 * Math.sin(o.ph * TAU - 1.3) * go + .026 * Math.sin(o.breath * .7 - .8), T = run([[-.430, .490 + bob], [-.505, .455], [-.570, .365 + w1], [-.610, .265 + w1 + w2 * .5], [-.668, .205 + w2], [-.732, .222 + w2 * 1.3]], 8), N = T.length - 1, side = s => T.map((p, i) => { const a = T[Math.max(0, i - 1)], b = T[Math.min(N, i + 1)], l = hyp(b[0] - a[0], b[1] - a[1]), t = i / N, w = mixn(.040, .029, t) * (t > .88 ? Math.sqrt(Math.max(.03, (1 - t) / .12)) : 1); return [p[0] - s * (b[1] - a[1]) / l * w, p[1] + s * (b[0] - a[0]) / l * w]; }), A = side(1), B = side(-1), all = A.concat(B.slice().reverse()), lie = (X, Y) => { let j = 0, d = 9; for (let i = 0; i < N; i += 3) { const e = hyp(T[i][0] - X, T[i][1] - Y); if (e < d) { d = e; j = i; } } const a = T[j], b = T[Math.min(N, j + 2)], l = hyp(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+    fill(all, FUR); fur(A, .026, FUR, .006, 1, .9); fur(B, .026, FUR, .006, -1, .9); inside(all, () => { wash(T[Math.round(N * .35)], .09, 120, .34); wash(T[2], .10, 110, .45); }); const Z = []; for (let i = 7, j = 0; i < N - 8; i += 6 + (j % 2), j++) Z.push([[A[i], T[i + 1], B[Math.min(N, i + (j % 2 ? 2 : 0))]], .0095 + .005 * rnd(j + 4), { press: .5, start: .8, end: .5 }]); bars(Z, lie, INK, .022); fill(A.slice(N - 6).concat(B.slice(N - 7).reverse()), INK); fur([A[N - 6], T[N - 6], B[N - 7]], .030, INK, .0035, 1, .1); fur([A[N - 6], T[N - 6], B[N - 7]], .030, INK, .0035, -1, .1); fur(A.slice(N - 7), .024, INK, .004, 1, .9); fur(B.slice(N - 7), .024, INK, .004, -1, .9); pull(A.filter((_, i) => i > 9 && i < N - 6 && i % 4 === 0), .0042, { press: .5, start: .05 }); }
+
+  // ---- the body: a loose bag with a cub in it
+  const wx = .125 + .02 * RF[0], back_ = [[-.470, .478], [-.442, .548 + rh], [-.365, .598 + rh], [-.250, .600 - sag], [-.115, .580 - sag + br], [.015, .592 - sag + br], [wx, .640 + rf + bob], [.225, .628 + bob]], belly = [[.335, .420 + bob], [.300, .275], [.195, .205 - sag], [.050, .178 - sag + br], [-.110, .172 - sag + br], [-.240, .212], [-.370, .245], [-.470, .320], [-.500, .405]];
+  const BK = run(back_, 8), body = spline(back_.concat(belly), 8), under = run([[-.480, .400], [-.375, .265], [-.240, .212], [-.110, .172 - sag + br], [.050, .178 - sag + br], [.195, .205], [.295, .290], [.320, .400]], 8);
+  const pick = (L, s) => { const f = clamp(s) * (L.length - 1), i = Math.min(L.length - 2, Math.floor(f)); return [mixn(L[i][0], L[i + 1][0], f - i), mixn(L[i][1], L[i + 1][1], f - i)]; }, on = (s, t) => { const a = pick(BK, s), b = pick(under, s), w = Math.sin(PI * clamp(t)); return [mixn(a[0], b[0], t) + w * (s < .4 ? -.05 : .035), mixn(a[1], b[1], t)]; }, lie = (X, Y) => { const t = clamp((.60 - Y) / .42), l = hyp(.95, .15 + .75 * t); return [-.95 / l, -(.15 + .75 * t) / l]; };
+  fill(body, FUR); fur(BK, .020, FUR, .0045, 1, -.9); fur(body.slice(BK.length + 10), .034, FUR, .0045, 1, .75);
+  inside(body, () => { wash([-.05, .165], .25, 95, .55, .42); wash([-.40, .30], .17, 115, .40); wash([.28, .30], .16, 100, .52); wash([-.02, .47], .24, 165, .28, .5); wash([.02, .62], .22, 165, .35, .35); strew(420, on, lie, .032, 110, .34, .0013); });
+  inside(body, () => { const Z = [[.09, .16, .01, .0110], [.175, .22, .02, .0160], [.255, .13, .01, .0095], [.335, .28, .02, .0165], [.42, .60, .03, .0175], [.485, .25, .01, .0095], [.56, .66, .02, .0170], [.64, .24, .02, .0095], [.71, .47, -.02, .0145], [.80, .30, -.02, .0110], [.90, .34, -.03, .0110]].map(([s, b, d, w]) => [[on(s, -.04), on(s + d * .4, b * .35), on(s + d * 1.3, b * .7), on(s + d, b)], w, { press: .22, start: .75 }]);
+    // the odd one comes up from underneath, and some have a friend
+    for (const [s, a, b, d, w] of [[.505, 1.0, .72, -.03, .0120], [.62, 1.0, .76, .02, .0090], [.50, .44, .64, .02, .0070], [.615, .36, .56, .02, .0065]]) Z.push([[on(s, a), on(s + d * .6, mixn(a, b, .5)), on(s + d, b)], w, { press: .35, start: .3 }]);
+    bars(Z, lie); strew(300, on, lie, .030, FUR, .85, .0015); });
+  // ---- near legs, and the skin that hangs over them
+  leg(hn, 0, 1); leg(fn, 0, 0);
+  { const h = hn.hp, q = hn.kn, H = [[h[0] + .055, h[1] + .155], [h[0] + .125, h[1] + .075], [q[0] + .098, q[1] + .050], [q[0] + .072, q[1] - .050]]; wash([q[0] + .135, q[1] + .035], .080, 90, .50, 1.7); pull(H, .0044, { press: .75, start: .02 }); const Z = [[.085, .0105, .14], [.022, .0145, .20], [-.044, .0125, .17], [-.105, .0095, .12]].map(([y, w, l]) => [[[h[0] - .150, h[1] + y - .005], [h[0] - .070, h[1] + y + .016], [h[0] - .150 + l, h[1] + y - .012]], w, { press: .32, start: .55 }]); inside(body, () => bars(Z, down(-.75, -.66))); strew(40, (a, b) => [h[0] - .13 + .22 * a, h[1] - .12 + .24 * b], down(-.75, -.66), .028, FUR, .8, .0017); }
+  { const q = fn.sh; wash([q[0] - .118, q[1] - .055], .075, 95, .46, 1.7); pull([[q[0] - .085, q[1] + .080], [q[0] - .102, q[1] - .020], [fn.el[0] - .066, fn.el[1] - .030]], .0046, { press: .6, start: .02 }); bars([[.105, .0080, .12], [.030, .0105, .13], [-.050, .0085, .10]].map(([y, w, l]) => [[[q[0] - .060, q[1] + y + .022], [q[0] + .000, q[1] + y + .018], [q[0] - .060 + l, q[1] + y - .014]], w, { press: .35, start: .25 }]), down(-.55, -.83)); }
+  // the back, in two goes, and a bit of the belly
+  pull(BK.filter((_, i) => i < BK.length * .36 && i % 5 === 0), .0062, { press: .45, start: .05 }); pull(BK.filter((_, i) => i > BK.length * .66 && i % 5 === 0), .0066, { press: .5, start: .05 }); pull(under.filter((_, i) => i > under.length * .34 && i < under.length * .64 && i % 5 === 0).map(p => [p[0], p[1] - .003]), .0048, { press: .5 });
+
+  // ---- the head, which is most of it
+  const yaw = o.look, hx = .365 + .010 * Math.sin(o.ph * TAU * 2) * go, hy = .455 + bob * 1.6 + o.nod, tl = -.11 + o.tilt, ct = Math.cos(tl), st_ = Math.sin(tl), h = (a, b) => [hx + a * ct - b * st_, hy + a * st_ + b * ct], hh = P => P.map(p => h(p[0], p[1])), Y = (a, b) => mixn(a, b, yaw), from = (X, Q) => { const c = h(Y(.150, .02), -.01), dx = X - c[0], dy = Q - c[1], l = hyp(dx, dy) || 1; return [dx / l, dy / l]; };
+  // loose skin at the neck
+  { const N = spline([h(-.08, .150), h(-.165, .120), h(-.215, .02), h(-.200, -.10), h(-.120, -.185), h(.010, -.165)], 7); fill(N, FUR); fur(N.slice(7, 34), .036, FUR, .0045, -1, .6); inside(N, () => { wash(h(-.10, -.15), .16, 60, .62, .75); wash(h(-.17, .0), .09, 90, .46, 1.7); strew(90, (a, b) => h(-.21 + .16 * a, -.16 + .28 * b), from, .030, 100, .4, .0013); }); bars([[[h(-.150, .150), h(-.212, .075), h(-.232, .000)], .0110, { press: .3, start: .4 }], [[h(-.205, -.030), h(-.200, -.085), h(-.165, -.135)], .0085, { press: .35, start: .3 }]], from, INK, .026); }
+  const ear = (ex, ey, a, far) => { const c = Math.cos(a), n = Math.sin(a), w = far ? .74 : 1, e = (p, q) => h(ex + p * w * c - q * n, ey + p * w * n + q * c), E = spline([e(-.056, -.03), e(-.060, .022), e(-.036, .060), e(.010, .066), e(.046, .036), e(.054, -.02)], 6); fill(E, FUR); inside(E, () => { wash(e(.002, .006), .050, 30, .92, 1.15, a); }); fur(E.slice(6, 25), .012, INK, .0032, 1, .3, .0030); pull([e(-.058, -.010), e(-.058, .034), e(-.026, .067), e(.016, .064), e(.048, .030)], .0088, { press: .42, start: .1 }); x.fillStyle = grey(FUR); x.beginPath(); for (let i = 0; i < 26; i++) { const r = R(), p = e(-.050 + .098 * i / 25, -.034), q = e(-.040 + .070 * i / 25 + .012 * R(), -.006 + .036 * r); hair(p[0], p[1], q[0] - p[0], q[1] - p[1], .0032); } x.fill(); };
+  ear(Y(.096, .118), .140, -.42, 1);
+  const HD = spline(hh([[-.130, .112], [-.075, .158], [.005, .174], [.080, .160], [Y(.134, .146), .112], [Y(.152, .166), .052], [Y(.146, .160), .006], [Y(.176, .140), -.024], [Y(.212, .128), -.046], [Y(.214, .118), -.086], [Y(.168, .085), -.122], [Y(.08, .02), -.136], [-.030, -.142], [-.115, -.128], [-.172, -.070], [-.172, .025]]), 7);
+  fill(HD, FUR); fur(HD.slice(0, 28), .014, FUR, .0045, 1, -.5, .0030); fur(HD.slice(11 * 7), .036, FUR, .0038, 1, .50, .0036);
+  inside(HD, () => { wash(h(Y(.085, .02), .085), .085, 150, .42, .8); wash(h(-.095, -.055), .095, 140, .34); wash(h(Y(.09, .01), -.140), .10, 95, .55, .45); wash(h(Y(.140, .10), .000), .040, 130, .45); strew(150, (a, b) => h(-.17 + .30 * a, -.13 + .29 * b), from, .020, 105, .36, .0012); });
+  ear(-.098, .132, .46, 0);
+  const cx = Y(.082, .012);
+  // stripes on its forehead and cheeks, none of them a pair
+  inside(HD, () => { bars([[[[cx - .030, .180], [cx - .026, .138], [cx - .020, .104]], .0085], [[[cx + .010, .182], [cx + .012, .140], [cx + .006, .096]], .0070], [[[cx - .086, .160], [cx - .068, .126], [cx - .062, .098]], .0080], [[[cx + .050, .160], [cx + .046, .128], [cx + .038, .104]], .0060], [[[cx - .128, .108], [cx - .108, .092], [cx - .088, .068]], .0075], [[[-.172, .046], [-.120, .042], [-.082, .014]], .0095], [[[-.180, -.012], [-.122, -.018], [-.072, -.044]], .0110], [[[-.160, -.072], [-.108, -.070], [-.066, -.086]], .0085], [[[-.100, -.128], [-.062, -.112], [-.030, -.112]], .0065]].map(([P, w]) => [hh(P), w, { press: .3, start: .65 }]), from, INK, .020); strew(60, (a, b) => h(-.17 + .30 * a, -.13 + .30 * b), from, .020, FUR, .8, .0015); });
+  // the white over each eye, then the eyes: small, and not pleased
+  const lid = o.lid, ex1 = cx - Y(.044, .052), ex2 = cx + Y(.046, .054), mz = Y(.160, .014), my = -.058;
+  wash(h(ex1 - .004, .052), .032, 255, .95, .6); wash(h(ex2 + .004, .053), .024, 255, .95, .7); wash(h(ex1 - .010, .004), .034, 255, .8, .6);
+  { const Mz = spline(hh([[mz - .080, my + .004], [mz - .044, my + .040], [mz + .020, my + .042], [mz + .054, my + .008], [mz + .050, my - .038], [mz + .000, my - .058], [mz - .064, my - .046]]), 6); fill(Mz, 252, .92); wash(h(mz - .050, my - .042), .050, 120, .38); }
+  const eye = (ex, ey, w, sd) => { const f = (a, b) => h(ex + a * w * sd, ey + b), u = 1 - lid; fill(spline([f(-1.2, .008), f(-.45, .0155), f(.45, .009), f(1.25, -.012), f(.35, -.012), f(-.55, -.007)], 5), INK, .95); if (lid < .7) { fill(spline([f(-.74, .0045), f(-.3, .0075 * u), f(.35, .0025 * u), f(.74, -.006), f(.20, -.0085), f(-.40, -.0050)], 5), 140); const g = at(f(.0, .0000)); x.fillStyle = grey(8); x.beginPath(); x.ellipse(g[0], g[1], .0056 * k * Math.min(1, w / .017), .0062 * k * u, 0, 0, TAU); x.fill(); const q = at(f(-.20, .0032)); x.fillStyle = grey(255, .95); x.beginPath(); x.arc(q[0], q[1], .0020 * k, 0, TAU); x.fill(); }
+    pull([f(-1.75, .008), f(-.7, .0150 - .007 * lid), f(.5, .0100 - .010 * lid), f(1.45, -.013)], .0056, { press: .5, start: .15 }); pull([f(1.15, -.011), f(1.45, -.022), f(1.6, -.034)], .0030, { press: .15, start: .9, n: 5 }); };
+  eye(ex1, .026, Y(.0178, .0185), 1); eye(ex2, .028, Y(.0130, .0178), -1);
+  { const nx = mz + Y(.026, 0), ny = my + .030; wash(h(Y(.128, .012), -.004), .030, 150, .35, 1.3); fill(spline(hh([[nx - .024, ny + .008], [nx + .001, ny + .012], [nx + .019, ny + .004], [nx + .012, ny - .009], [nx - .001, ny - .017], [nx - .014, ny - .008]]), 5), 34); pull(hh([[nx - .016, ny + .010], [nx + .001, ny + .014], [nx + .014, ny + .008]]), .0026, { v: 90, n: 5 }); pull(hh([[nx - .001, ny - .016], [nx - .004, ny - .030], [nx - .003, ny - .040]]), .0032, { press: .3, start: .7, n: 4 });
+    // the corners of its mouth go down
+    pull(hh([[nx - .003, ny - .040], [nx - .024, ny - .046], [nx - .046, ny - .060]]), .0036, { press: .35, start: .5 }); pull(hh([[nx - .003, ny - .040], [nx + .010, ny - .045], [nx + Y(.018, .044), ny - .055]]), .0030, { press: .35, start: .5 }); pull(hh([[mz - .040, my - .062], [mz - .004, my - .072], [mz + .032, my - .058]]), .0036, { press: .5 });
+    x.fillStyle = grey(INK, .8); for (const [a, b] of [[-.026, -.020], [-.040, -.032], [-.043, -.014], [-.056, -.024]]) { const g = at(h(nx + a, ny + b)); x.beginPath(); x.arc(g[0], g[1], .0028 * k, 0, TAU); x.fill(); }
+    x.fillStyle = grey(250, .95); x.beginPath(); for (const [a, b, c, d] of [[-.040, -.016, -.150, .020], [-.050, -.026, -.170, -.020], [-.050, -.034, -.160, -.060], [-.044, -.038, -.130, -.094], [.014, -.016, .075, .008], [.016, -.026, .080, -.024], [.014, -.032, .066, -.054]]) { const p = h(nx + a, ny + b), q = h(nx + c, ny + d); hair(p[0], p[1], q[0] - p[0], q[1] - p[1], .0016); } x.fill(); }
+  // cheek and brow, where the brush came round
+  pull([h(-.148, -.104), h(-.176, -.060), h(-.178, .004)], .0050, { press: .4, start: .05 }); pull([h(-.030, .172), h(.030, .172), h(.082, .160)], .0040, { press: .5, start: .05 }); pull(hh([[Y(.140, .150), .100], [Y(.154, .168), .052], [Y(.148, .162), .004]]), .0040, { press: .5, start: .05 }); pull(hh([[Y(.150, .150), -.004], [Y(.180, .144), -.026], [Y(.206, .132), -.040]]), .0034, { press: .5, start: .05 });
+}
+// twelve steps, then four of it standing about: waiting, looking at you, blinking, and an ear
+const CUB = { k: 168, w: 272, h: 136, n: 16 }, STAND = [{}, { look: .62, nod: .012, tilt: .05 }, { look: .62, nod: .008, tilt: .05, lid: 1 }, { look: .02, nod: -.012, tilt: -.05, breath: 2 }];
+const pose = (x, i) => { const X = i % 4 * CUB.w, Y = (i >> 2) * CUB.h; x.save(); x.beginPath(); x.rect(X + 2, Y + 2, CUB.w - 4, CUB.h - 4); x.clip(); runt(x, CUB.k, X + CUB.w / 2 + .07 * CUB.k, Y + CUB.h - .055 * CUB.k, { ph: i < 12 ? i / 12 : .06, go: i < 12 ? 1 : .42, look: .12, nod: 0, tilt: 0, breath: 0, lid: 0, ...(i < 12 ? null : STAND[i - 12]) }); x.restore(); };
 // where the snow can't fall, because something's in the way (red), and where it settles instead (green)
 export function ghost(S) {
   const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }), k = S / (EXT * 2); x.fillStyle = '#000'; x.fillRect(0, 0, S, S);
@@ -192,13 +306,113 @@ export function geo(art, Q) {
   return G;
 }
 
+// ---- the one that's only there while it moves. There's no picture of it anywhere: it's a few thousand flecks of snow that all happen to be going the same way.
+// These are its bones, in metres, facing along a path. s is how far it's walked and everything follows from that, so if s stops it stops dead, one foot in the air.
+const V3 = { sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add: (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], mid: (a, b, k = .5) => [mixn(a[0], b[0], k), mixn(a[1], b[1], k), mixn(a[2], b[2], k)], crs: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nrm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; } };
+export function bones() {
+  const { sub, add, mid, crs, nrm } = V3, m = new Float32Array(56 * 12), g = new Uint8Array(56), B = { m, g, n: 0, at: 0, steps: 0 }, UP = [0, 1, 0], DOWN = .64;
+  // a lump: where it is, which way it lies, and how far it goes each way. Lumps with the same number move as one
+  const put = (c, x, y, z, a, b, d) => { const o = B.n * 12; for (let i = 0; i < 3; i++) { m[o + i] = x[i] * a; m[o + 4 + i] = y[i] * b; m[o + 8 + i] = z[i] * d; m[o + 3 + i * 4] = c[i]; } g[B.n++] = B.at; };
+  const bone = (P, Q, more, r, q, w) => { const d = sub(Q, P), x = nrm(d), y = nrm(crs(w, x)); put(mid(P, Q), x, y, crs(x, y), Math.hypot(d[0], d[1], d[2]) / 2 + more, r, q); };
+  // where the joint goes between two bones, if it bends towards v
+  const joint = (a, b, l1, l2, v) => { const d = sub(b, a), l = Math.min(Math.hypot(d[0], d[1], d[2]), (l1 + l2) * .995), x = nrm(d), k = (l1 * l1 - l2 * l2 + l * l) / (2 * l), t = v[0] * x[0] + v[1] * x[1] + v[2] * x[2]; return add(add(a, x, k), nrm(add(v, x, -t)), Math.sqrt(Math.max(0, l1 * l1 - k * k))); };
+  // back left, front left, back right, front right, a quarter of a step apart. That's how they walk
+  const LEGS = [[0, -.52, -1], [.25, .45, -1], [.5, -.52, 1], [.75, .45, 1]], was = [0, 0, 0, 0];
+  B.pose = (s, path, o) => {
+    B.n = B.at = B.steps = 0; const low = o.low, tw = s * TAU, bob = .010 * Math.cos(tw * 2 + .6), Y = (y, k = 1) => y - .17 * low * k + bob, at = (d, y, z) => { const p = path(s + d), l = z + .02 * Math.sin(tw + d * 1.6); return [p[0] - p[3] * l, y, p[1] + p[2] * l]; }, fwd = d => { const p = path(s + d); return [p[2], 0, p[3]]; }, right = f => [-f[2], 0, f[0]], part = () => { B.at++; };
+    // feet first. Each one's either down, and stays exactly where it was put, or on its way to the next place
+    const F = LEGS.map(([off, xj, sd], i) => {
+      const u = s + off, k = Math.floor(u), f = u - k, down = f < DOWN, w = down ? 0 : (f - DOWN) / (1 - DOWN), e = w * w * (3 - 2 * w), foot = k => { const q = path(k - off + xj + DOWN / 2), z = sd * (xj > 0 ? .085 : .10); return [q[0] - q[3] * z, 0, q[1] + q[2] * z]; }, p = down ? foot(k) : mid(foot(k), foot(k + 1), e);
+      if (k > was[i]) B.steps++; was[i] = k; if (!down) p[1] = Math.sin(PI * Math.pow(w, .8)) * (xj > 0 ? .115 : .10); return { p, down, w, fw: down ? 1 - 2 * f / DOWN : -1 + 2 * e, load: down ? Math.sin(PI * f / DOWN) : 0, sd, xj };
+    });
+    // the barrel of it
+    const air = 1 + .045 * o.air, lump = (d, y, rx, ry, rz, tip) => { const r = right(fwd(d)), x = nrm(add(fwd(d), UP, tip)); part(); put(at(d, y, 0), x, nrm(crs(r, x)), r, rx, ry, rz); };
+    lump(.33, Y(.655), .31, .280 * air, .200 * air, .02); lump(.10, Y(.670), .34, .265 * air, .215 * air, .03); lump(-.16, Y(.680), .34, .240 * air, .205 * air, .02); lump(-.37, Y(.730), .28, .200, .175, -.02); lump(-.54, Y(.730) + .012 * (F[0].load - F[2].load), .235, .215, .18, -.18);
+    // the head goes where it likes
+    const fH = fwd(.62), rH = right(fH), cl = Math.cos(o.look), sl = Math.sin(o.look), cr = Math.cos(o.roll), sr = Math.sin(o.roll), hd = nrm(add([fH[0] * cl + rH[0] * sl, 0, fH[2] * cl + rH[2] * sl], UP, o.nod)), h0 = nrm(crs(hd, UP)), u0 = crs(h0, hd), hr = [0, 1, 2].map(i => h0[i] * cr + u0[i] * sr), hu = crs(hr, hd), N0 = at(.42, Y(.79), 0), c0 = add(add(N0, fH, .20), hd, .16), H = [c0[0], Y(.825, 1.35) + .016 * Math.cos(tw * 2 - .5) + .34 * o.up, c0[2]], P = (x, y, z) => add(add(add(H, hd, x), hu, y), hr, z), blob = (x, y, z, rx, ry, rz, X = hd, Uu = hu, Rr = hr) => put(P(x, y, z), X, Uu, Rr, rx, ry, rz), NM = mid(N0, H, .52);
+    part(); bone(at(.30, Y(.73), 0), NM, .11, .195, .165, hr); part(); bone(NM, P(-.03, -.02, 0), .12, .160, .145, hr);
+    part(); blob(0, .015, 0, .150, .128, .138); for (const z of [-1, 1]) { blob(-.030, -.045, z * .108, .060, .122, .070); blob(.035, -.055, z * .070, .080, .070, .065); }
+    part(); { const n = .007 * o.sniff; blob(.110, -.050 + n, 0, .112, .066, .080); blob(.085, .020 + n * .5, 0, .105, .056, .044); }
+    part(); blob(.075, -.108 - .035 * o.jaw, 0, .095, .042, .060);
+    for (const z of [-1, 1]) { const X = nrm(add(hd, hr, z * (.25 + o.ear * (z < 0 ? 1 : .55)))); part(); blob(-.050, .120, z * .108, .028, .056, .050, X, hu, nrm(crs(X, hu))); }
+    for (const z of [-1, 1]) { const q = -o.lid * 1.25, c = Math.cos(q), n = Math.sin(q); part(); blob(.098, .038, z * .066, .036, .034, .040, [0, 1, 2].map(i => hd[i] * c + hu[i] * n), [0, 1, 2].map(i => hu[i] * c - hd[i] * n)); }
+    for (const L of F) {
+      const f = fwd(L.xj), r = right(f), z = L.sd, toe = L.down ? Math.max(0, (-.55 - L.fw) * 1.2) : 1.15 * Math.sin(PI * Math.pow(L.w, .62)) * (1 - .3 * L.w), pf = nrm(add(f, UP, -toe * .8)), pawAt = add([L.p[0], L.p[1] + .046 + .02 * Math.min(1, toe), L.p[2]], f, .025);
+      // the shoulder blades go up and down past its back
+      if (L.xj > 0) { const roll = .052 * L.load * (1 + .6 * low), top = at(L.xj - .13 + .035 * L.fw, Y(.905, .72) + roll, z * .072), sh = at(L.xj + .03 + .055 * L.fw, Y(.610) + .5 * roll, z * .130), wr = add([L.p[0], L.p[1] + .125 + .015 * toe, L.p[2]], f, L.down ? -.02 + .05 * Math.max(0, -L.fw) : -.055 * toe), el = joint(sh, wr, .255, .30, add([0, -.15, 0], f, -1)), k1 = mid(el, wr, .45); part(); bone(top, sh, .05, .115, .070, r); part(); bone(sh, el, .06, .105, .080, r); part(); bone(el, k1, .06, .082, .070, r); bone(k1, wr, .04, .064, .060, r); part(); bone(wr, pawAt, .02, .056, .058, r); }
+      else { const hp = at(L.xj, Y(.735) + .014 * L.load, z * .11), th = L.down ? mixn(.50, -.10, (1 - L.fw) / 2) : mixn(-.10, .95, Math.sin(PI * L.w * .9)), hk = add([L.p[0], L.p[1] + .045 + .215 * Math.cos(th), L.p[2]], f, -.215 * Math.sin(th) - .02), kn = joint(hp, hk, .33, .335, add([0, .12, 0], f, 1)); part(); bone(hp, kn, .08, .158, .092, r); part(); bone(at(L.xj - .10, Y(.725), z * .10), mid(kn, hk, .24), .06, .110, .078, r); part(); bone(kn, hk, .045, .072, .062, r); part(); bone(hk, pawAt, .03, .050, .052, r); }
+      put(pawAt, pf, nrm(crs(r, pf)), r, .092, .052, .072);
+    }
+    // and the tail has ideas
+    let p = at(-.69, Y(.79), 0), ang = -1.02 - .25 * low, yaw = 0; const fb = fwd(-.7), rb = right(fb); for (let i = 0; i < 9; i++) { const t = i / 8, fl = o.tail * Math.sin(o.beat - t * 2.6) * t * t * 1.1; ang += i < 3 ? -.04 : i < 6 ? .17 : .40; yaw += .10 * Math.sin(tw + .8 - i * .55) * t + fl * .55; const q = add(p, nrm(add(add([-fb[0] * Math.cos(ang), Math.sin(ang), -fb[2] * Math.cos(ang)], rb, Math.sin(yaw)), UP, Math.abs(fl) * .35)), .108); part(); bone(p, q, .045, mixn(.056, .046, t), mixn(.056, .046, t), rb); p = q; }
+    return B;
+  };
+  return B;
+}
+// where a tongue has been. x: the middle, y: half as wide, z: where it started, w: where it's got to
+export const LICK = `uniform vec4 uCoLick[3];float lkD(vec4 k,vec2 q){return(q.x-k.x+.30*k.x*(q.y-k.z)-.05*sin((q.y-k.z)*4.+k.x*9.))/k.y;}float lkF(vec4 k,float d){return k.w-k.y*.62*d*d;}float lkB(vec4 k,float d){return k.z+k.y*.55*d*d;}`;
+// The rule that keeps it honest: a fleck is never cut, never changes size or tone, and there are always just as many. All that's ever different is which flecks belong to what. So a picture of it is a picture of snow.
+function flecks(C, R) {
+  const { u } = C, gl = C.I.r, low = C.Q.low, MANY = low ? 6600 : 8600, BIG = low ? 1.12 : 1, NT = 40000, MAX = 70000, B = bones(), NG = 48, F = 1.35, EY = .66, raw = (vs, fs, uniforms, o = {}) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'precision highp float;precision highp int;' + vs, fragmentShader: 'precision highp float;' + fs, uniforms, ...o });
+  const half = { value: new THREE.Vector2(.8, .5) }, idT = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), out = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }); idT.texture.generateMipmaps = out.texture.generateMipmaps = false;
+  const spk = u.uCoSpk = { value: out.texture }, hush = u.uCoHush = { value: new THREE.Vector4(0, 0, 0, 0) }, lick = u.uCoLick = { value: [0, 1, 2].map(() => new THREE.Vector4(0, .1, 0, -9)) };
+  // which bit of it is where. Nobody ever sees this
+  const ball = new THREE.IcosahedronGeometry(1, 5), lumps = new THREE.InstancedBufferGeometry(); lumps.setAttribute('position', ball.attributes.position); const LA = [0, 4, 8].map(o => o), lb = new THREE.InstancedInterleavedBuffer(B.m, 12, 1).setUsage(THREE.DynamicDrawUsage), ln = new THREE.InstancedBufferAttribute(new Float32Array(56), 1).setUsage(THREE.DynamicDrawUsage); LA.forEach((o, i) => lumps.setAttribute('a' + i, new THREE.InterleavedBufferAttribute(lb, 4, o))); lumps.setAttribute('who', ln);
+  const mId = raw(`in vec3 position;in vec4 a0,a1,a2;in float who;flat out float w;uniform vec2 uHalf;void main(){vec3 p=position.x*a0.xyz+position.y*a1.xyz+position.z*a2.xyz+vec3(a0.w,a1.w,a2.w);float z=-p.z;w=who;gl_Position=vec4(${F}*vec2(p.x,p.y-${EY})/uHalf,z-.16,z);}`, `flat in float w;out vec4 o;void main(){o=vec4(w/255.,0.,0.,1.);}`, { uHalf: half }, { side: THREE.DoubleSide });
+  const sId = new THREE.Scene(), body = new THREE.Mesh(lumps, mId), eye = new THREE.Camera(); body.frustumCulled = false; sId.add(body);
+  // the flecks. The page has one lot, and every bit of the animal has some that go where it goes
+  const quad = [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], T = new Float32Array(NT * 3); { let h = 20250; const r = () => { h = Math.imul(h ^ h >>> 15, 1 | h); h = h + Math.imul(h ^ h >>> 7, 61 | h) ^ h; h = (h + 0x6D2B79F5) | 0; return ((h ^ h >>> 14) >>> 0) / 4294967296; }; for (let i = 0; i < T.length; i++) T[i] = r(); }
+  const uf = { uHalf: half, uId: { value: idT.texture }, uGo: { value: new THREE.Vector4(0, 0, 0, 0) }, uPt: { value: new THREE.Vector4(0, 0, 0, 9) }, uPix: { value: 600 }, uCoLick: lick };
+  const mFl = raw(`in vec3 position;in vec4 f;out vec2 c;out float R,tn,sd;uniform vec2 uHalf;uniform sampler2D uId;uniform vec4 uGo,uPt;uniform float uPix;${LICK}
+    float hh(float n){return fract(sin(n*127.1+3.7)*43758.5453);}
+    void main(){vec2 p=f.xy;float h=f.z,g=f.w;gl_Position=vec4(9.,9.,9.,1.);
+      if(g<.5){float H=2.*uHalf.y+.06;p.y=mod(p.y*H-uGo.x*(.65+.7*hh(h+2.))+9.*H,H)-.5*H;p.x*=2.*uHalf.x+.06;if(hh(h+5.)>uGo.y)return;}
+      ivec2 sz=textureSize(uId,0);float who=floor(texelFetch(uId,clamp(ivec2((p/uHalf*.5+.5)*vec2(sz)),ivec2(0),sz-1),0).r*255.+.5);if(who!=g)return;
+      float r=.0019+.0030*h*h+.0036*pow(h,14.);
+      for(int i=0;i<3;i++){vec4 k=uCoLick[i];if(k.w<-8.)continue;float d=lkD(k,p),e=hh(h*3.+float(i));if(abs(d)<1.&&p.y>lkB(k,d)&&p.y<lkF(k,d)&&e>.03){p.y=lkF(k,d)+.055*pow(hh(h+7.),2.2)*smoothstep(0.,.35,k.w-k.z);p.x+=(hh(h+11.)-.5)*.012;}}
+      vec2 a=p-uPt.xy;float l=length(a),w=uPt.w*.9;p+=a/max(l,.02)*uPt.z*.016*sin(clamp((w-l)*26.,0.,6.283))*exp(-l*2.2);
+      float dl=max(0.,uGo.z-.55*hh(h+3.)-.25*(p.y/uHalf.y*.5+.5));p.y-=1.9*dl*dl;p.x+=.05*sin(h*40.+dl*5.)*dl;
+      R=r*${BIG.toFixed(2)}*uPix;tn=.90+.10*hh(h+8.);sd=h;c=position.xy*(R+1.);gl_Position=vec4((p+c/uPix)/uHalf,0.,1.);}`,
+    `in vec2 c;in float R,tn,sd;out vec4 o;void main(){float a=atan(c.y,c.x),e=length(c)*(1.+.11*sin(a*3.+sd*50.)+.07*sin(a*5.+sd*90.)),m=clamp(R+.5-e,0.,1.);m*=min(1.,R*1.4);o=vec4(vec3(tn-.10*smoothstep(-.2,1.,(c.x*.5-c.y*.7)/R)),1.)*m;}`, uf, { transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+  const fine = (n, f, use) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(quad, 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const A = new THREE.InstancedBufferAttribute(f, 4).setUsage(use); g.setAttribute('f', A); g.instanceCount = n; const m = new THREE.Mesh(g, mFl); m.frustumCulled = false; sFl.add(m); return { g, A, f }; }, sFl = new THREE.Scene();
+  const N0 = 24000, still = fine(0, Float32Array.from({ length: N0 * 4 }, (_, i) => { const j = NT * 3 - 1 - (i >> 2) * 3; return i % 4 === 0 ? T[j] - .5 : i % 4 === 1 ? T[j - 1] : i % 4 === 2 ? T[j - 2] : 0; }), THREE.StaticDrawUsage), move = fine(0, new Float32Array(MAX * 4), THREE.DynamicDrawUsage);
+  R.bin.push(idT, out, ball, lumps, mId, mFl, still.g, move.g);
+  // how big each bit ever gets, so its share of the flecks never has to change
+  const RG = new Float32Array(NG), ax = new Float32Array(NG * 9), th = new Float32Array(NG), ox = new Float32Array(NG), oy = new Float32Array(NG), box = new Float32Array(NG * 4), first = new Int16Array(NG), had = new Uint8Array(NG);
+  const nil = { low: 0, air: 0, look: 0, roll: 0, nod: 0, up: 0, jaw: 0, ear: 0, lid: 0, tail: 0, beat: 0, sniff: 0 }, each = f => { let g = 0; for (let i = 0; i < B.n; i++) { if (B.g[i] !== g) { g = B.g[i]; first[g] = i; } f(i, g, first[g]); } return g; };
+  for (let k = 0; k < 40; k++) { B.pose(k / 20, d => [d, 0, 1, 0], { ...nil, low: k % 2, air: 1, jaw: 1, tail: 1, beat: k }); each((i, g, j) => { const o = i * 12, p = j * 12, m = B.m; RG[g] = Math.max(RG[g], 1.06 * (Math.hypot(m[o + 3] - m[p + 3], m[o + 7] - m[p + 7], m[o + 11] - m[p + 11]) + Math.max(Math.hypot(m[o], m[o + 1], m[o + 2]), Math.hypot(m[o + 4], m[o + 5], m[o + 6]), Math.hypot(m[o + 8], m[o + 9], m[o + 10])))); }); }
+  const X = { idT, out, B, uf, hush, lick, on: false, moving: 0, n: 0, reset() { had.fill(0); th.fill(0); ox.fill(0); oy.fill(0); X.on = false; hush.value.set(0, 0, 0, 0); uf.uGo.value.set(0, 0, 0, 0); uf.uPt.value.set(0, 0, 0, 9); for (const l of lick.value) l.set(0, .1, 0, -9); move.g.instanceCount = 0; B.n = 0; },
+    // is it there? Only the snow knows
+    hit(x, y) { let z = 1e9, w = 0; const dx = x / F, dy = y / F, m = B.m; for (let i = 0; i < B.n; i++) { const o = i * 12; let A = 0, b = 0, c = -1; for (let j = 0; j < 3; j++) { const e = o + j * 4, l = m[e] * m[e] + m[e + 1] * m[e + 1] + m[e + 2] * m[e + 2], d = (m[e] * dx + m[e + 1] * dy - m[e + 2]) / l, q = -(m[e] * m[o + 3] + m[e + 1] * (m[o + 7] - EY) + m[e + 2] * m[o + 11]) / l; A += d * d; b += d * q; c += q * q; } const q = b * b - A * c; if (q > 0) { const t = (-b - Math.sqrt(q)) / A; if (t > .16 && t < z) { z = t; w = B.g[i]; } } } return w; },
+    shape(as) {
+      const H = half.value, m = B.m, f = move.f; H.set(.5 * as / Math.min(1, as), .5 / Math.min(1, as)); still.g.instanceCount = Math.min(N0, Math.round(MANY * (2 * H.x + .06) * (2 * H.y + .06)));
+      box.fill(9); for (let i = 2; i < box.length; i += 4) box[i] = box[i + 1] = -9; let n = 0, ng = each((i, g) => { const o = i * 12, z = -m[o + 11], k = F / Math.max(.2, z), x = m[o + 3] * k, y = (m[o + 7] - EY) * k, p = g * 4, ex = k * 1.05 * Math.hypot(m[o], m[o + 4], m[o + 8]) + .02, ey = k * 1.05 * Math.hypot(m[o + 1], m[o + 5], m[o + 9]) + .02; ln.array[i] = g; if (z < .16) return; box[p] = Math.min(box[p], x - ex); box[p + 1] = Math.min(box[p + 1], y - ey); box[p + 2] = Math.max(box[p + 2], x + ex); box[p + 3] = Math.max(box[p + 3], y + ey); });
+      for (let g = 1; g <= ng; g++) {
+        const o = first[g] * 12, e = g * 9, r = RG[g]; let wx = 0, wy = 0, wz = 0;
+        for (let j = 0; j < 3; j++) { const p = o + j * 4, q = e + j * 3, l = Math.hypot(m[p], m[p + 1], m[p + 2]), a = m[p] / l, b = m[p + 1] / l, c = m[p + 2] / l, A = ax[q], B_ = ax[q + 1], c_ = ax[q + 2]; wx += B_ * c - c_ * b; wy += c_ * a - A * c; wz += A * b - B_ * a; ax[q] = a; ax[q + 1] = b; ax[q + 2] = c; }
+        // it turns with the bone, and slides a little as the bone rolls round
+        if (had[g]) { th[g] += wz * .5; const c = Math.cos(th[g]), s = Math.sin(th[g]), dx = wy * .32 * r, dy = -wx * .32 * r; ox[g] += dx * c + dy * s; oy[g] += dy * c - dx * s; } had[g] = 1;
+        const z = -m[o + 11]; if (z < .16) continue; const k = F / z, x0 = Math.max(-H.x - .02, box[g * 4]), y0 = Math.max(-H.y - .02, box[g * 4 + 1]), x1 = Math.min(H.x + .02, box[g * 4 + 2]), y1 = Math.min(H.y + .02, box[g * 4 + 3]); if (x0 >= x1 || y0 >= y1) continue;
+        const cu = m[o + 3] * k, cv = (m[o + 7] - EY) * k, D = 2 * r, nn = Math.min(NT, Math.round(MANY * D * D * k * k)), c = Math.cos(th[g]) * k, s = Math.sin(th[g]) * k, px = ox[g] / D + 90, py = oy[g] / D + 90; let i = (g * 7919) % NT * 3;
+        for (let j = 0; j < nn; j++, i += 3) { if (i >= NT * 3) i = 0; let a = T[i] + px, b = T[i + 1] + py; a = (a - Math.floor(a) - .5) * D; b = (b - Math.floor(b) - .5) * D; const x = cu + c * a - s * b, y = cv + s * a + c * b; if (x < x0 || x > x1 || y < y0 || y > y1 || n >= MAX) continue; const p = n++ * 4; f[p] = x; f[p + 1] = y; f[p + 2] = T[i + 2]; f[p + 3] = g; }
+      }
+      X.n = n; move.g.instanceCount = n; move.A.clearUpdateRanges(); move.A.addUpdateRange(0, n * 4); move.A.needsUpdate = true; lumps.instanceCount = B.n; lb.needsUpdate = ln.needsUpdate = true;
+    },
+    draw() { const s = u.uRes.value, k = Math.min(1, 900 / Math.max(s.x, s.y)); if (out.width !== s.x || out.height !== s.y) { out.setSize(s.x, s.y); idT.setSize(Math.round(s.x * k), Math.round(s.y * k)); } uf.uPix.value = Math.min(s.x, s.y); gl.setClearColor(0, 0); body.visible = B.n > 0; gl.setRenderTarget(idT); gl.render(sId, eye); gl.setRenderTarget(out); gl.render(sFl, eye); gl.setRenderTarget(null); },
+  };
+  return X;
+}
+
 // painted once, however often you come back. Every other visit it's asleep when you get there
 const kept = {}; let been = 0;
 export function make(C, R, G) {
   const { U, u } = C, M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), UP = V(0, 1, 0), a = V(), b = V(), S1 = V(1, 1, 1);
-  const face = u.uCoFace = { value: new THREE.Vector4(.3, .3, 0, 0) }, air = u.uCoAir = { value: new THREE.Vector4(0, 0, 0, .03) }, ring = u.uCoRing = { value: new THREE.Vector4(0, 0, .36, .038) }, snow = u.uCoSnow = { value: new THREE.Vector4(0, 0, 0, 0) };
+  const sit = u.uCoSit = { value: 2.02 }, face = u.uCoFace = { value: new THREE.Vector4(.3, .3, 0, 0) }, air = u.uCoAir = { value: new THREE.Vector4(0, 0, 0, .03) }, ring = u.uCoRing = { value: new THREE.Vector4(0, 0, .36, .038) }, snow = u.uCoSnow = { value: new THREE.Vector4(0, 0, 0, 0) };
   const paint = (k, f) => { if (kept[k]) return kept[k]; const t = kept[k] = new THREE.CanvasTexture(f()); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t; }, big = C.Q.low ? 1024 : 2048, dozy = been++ % 2 === 1;
   const awake = paint('awake', () => plate(big)), asleep = dozy ? paint('asleep', () => plate(big, true)) : awake, sheet = u.uCoPlate = { value: awake }, life = u.uCoLife = { value: 0 }; u.uCoGhost = { value: paint('ghost', () => ghost(1024)) };
+  const cubAt = u.uCoCubAt = { value: new THREE.Vector4(0, 0, .15, 0) }, cubA = u.uCoCubA = { value: 0 }, bit = u.uCoBit = { value: new THREE.Vector4(0, 0, 0, 0) }; u.uCoCub = { value: paint('runt', () => { const c = document.createElement('canvas'); c.width = CUB.w * 4; c.height = CUB.h * 4; c.did = 0; return c; }) }; u.uCoCub.value.premultiplyAlpha = true;
+  // it gets drawn while you're staring at the flower, one pose at a time, because nothing else is moving then
+  const draw1 = () => { const c = u.uCoCub.value.image; if (c.did < CUB.n) { pose(c.getContext('2d'), c.did++); if (c.did === CUB.n) u.uCoCub.value.needsUpdate = true; } };
   const lidO = paint('lidO', () => plate(big, false, true)), lidS = paint('lidS', () => plate(big, true, true)), lid = u.uCoLid = { value: lidS }, eye = u.uCoEye = { value: new THREE.Vector4(0, 0, 0, 0) }, ear = u.uCoEar = { value: new THREE.Vector4(0, 0, 0, 0) }, shake = u.uCoShake = { value: new THREE.Vector4(0, 0, 0, 0) }, lamp = u.uCoLit = { value: new Float32Array(12).fill(1) };
   R.add(G.snow, { kinds: [201], id: 3, noShadow: 1 });
   // leaves stir a little when nobody has to keep still
@@ -219,11 +433,63 @@ export function make(C, R, G) {
   const walk = { c: null, l: 0, d: 0, n: 0 }, path = P => new THREE.CatmullRomCurve3(P.map(p => V(p[0], 0, p[1])), false, 'centripetal'), GAP = 1.15;
   const go_ = (c, from = 0) => { walk.c = c; walk.l = c.getLength(); walk.d = 0; walk.n = 0; stride(from, 1); };
   function stride(d, old) { const w = walk; if (!w.c) return; w.d = Math.min(w.l, w.d + d); while (w.n * GAP < w.d) { const k = w.n * GAP / w.l; w.c.getPointAt(k, a); const x = a.x, z = a.z; w.c.getTangentAt(k, b); step1(x, z, Math.atan2(-b.x, -b.z), old); w.n++; } }
-  const COME = path([[-5.5, 9], [-3.6, 3], [-2.2, -3], [-2.4, -8.5], [-1.3, -13], [-.5, -17.2]]), AWAY = path([[-1.2, -16.4], [-4.2, -13.4], [-10, -10.6], [-19, -9.4], [-30, -8.2], [-39.5, -7.6]]), OUT = path([[.4, -16.8], [1.2, -14], [1.1, -11], [2.0, -7.6], [2.6, -3.5], [3.0, 1]]);
+  const COME = path([[-5.5, 9], [-3.6, 3], [-2.2, -3], [-2.4, -8.5], [-1.3, -13], [-.5, -17.2]]), AWAY = path([[-1.2, -16.4], [-4.2, -13.4], [-10, -10.6], [-19, -9.4], [-30, -8.2], [-39.5, -7.6]]), OUT = path([[.4, -16.8], [1.2, -14], [1.1, -11], [2.0, -7.6], [2.6, -3.5], [3.0, 1]]), TUO = path([[-.4, -16.8], [-1.2, -14], [-1.1, -11], [-2.0, -7.6], [-2.6, -3.5], [-3.0, 1]]);
   const HOME = path([[FB.x + 1, FB.z - 2.4], [FB.x + 8, FB.z - 4], [-26, -7.6], [-16, -8.8], [-7, -12], [-2.4, -14.2], [-.8, -17]]);
   const RINGP = path(Array.from({ length: 56 }, (_, i) => { const t = i / 55 * TAU * 2.6, r = 5.3 + .55 * Math.sin(i * 1.9) + .3 * Math.sin(i * .7); return [FB.x + Math.sin(t) * r * 1.12, FB.z - Math.cos(t) * r * .86]; }));
+  // ---- the snow that stopped, and what's in it
+  const fl = flecks(C, R), cat = { s: 0, v: 0, go: 0, hold: 0, end: 0, pay: 0, beat: 0, ear: 99, dash: 0, drop: 0, wait: 0, x: 0, y: 0, knock: 0, path: null, as: 0, stops: [], hush: 0, far: 0, seen: 0, lk: 0 }, mood = { low: 0, air: 0, look: 0, roll: 0, nod: 0, up: 0, jaw: 0, ear: 0, lid: 0, tail: 0, beat: 0, sniff: 0 };
+  // where it goes: across, round, back across, and then at you
+  const lay = as => { const hx = .5 * as / Math.min(1, as), W = hx / .42, X0 = hx / .31 + 1.0, P = [[X0 + 4, -4.7], [X0 + 2, -4.6], [X0, -4.5], [X0 * .5, -4.4], [0, -4.35], [-W * .50, -4.1], [-W * .78, -3.45], [-W * .52, -2.92], [0, -2.95], [W * .36, -2.85], [W * .42, -2.35], [W * .16, -1.95], [.03, -1.5], [0, -.9], [0, 0], [0, 2], [0, 4]], L = spline(P, 40, false), D = [0]; for (let i = 1; i < L.length; i++) D.push(D[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]));
+    const n = Math.floor(D[D.length - 1] / .02), xs = new Float32Array(n), zs = new Float32Array(n); for (let i = 0, j = 0; i < n; i++) { while (D[j + 1] < i * .02) j++; const k = (i * .02 - D[j]) / (D[j + 1] - D[j] || 1); xs[i] = mixn(L[j][0], L[j + 1][0], k); zs[i] = mixn(L[j][1], L[j + 1][1], k); }
+    const start = 4, o = [0, 0, 0, 0], find = f => { for (let i = start * 50; i < n; i++) if (f(xs[i], zs[i], i)) return i * .02 - start; return 0; }; cat.as = as; cat.path = d => { const e = clamp((d + start) * 50, 1, n - 3), i = Math.floor(e), k = e - i, ax = xs[i + 1] - xs[i - 1], az = zs[i + 1] - zs[i - 1], bx = xs[i + 2] - xs[i], bz = zs[i + 2] - zs[i], tx = mixn(ax, bx, k), tz = mixn(az, bz, k), l = Math.hypot(tx, tz) || 1; return [mixn(xs[i], xs[i + 1], k), mixn(zs[i], zs[i + 1], k), tx / l, tz / l]; };
+    cat.end = find((x, z) => z > -1.40); cat.stops = [find((x, z) => z > -3.2), find((x, z, i) => z > -2.5)]; cat.far = find(x => x < hx / .31 - .4); };
+  const still0 = () => { Object.assign(cat, { s: 0, go: 0, hold: 0, pay: 0, beat: 0, ear: 99, dash: 0, drop: 0, wait: 0, knock: 0, taps: 0, hush: 0, seen: 0, lk: 0, x: 9, y: 9, stuck: 0, itch: 0 }); fl.reset(); };
+  const loose = () => { if (!cat.drop) cat.drop = 1e-3; };
+  // everything it does comes from how far it's got and how long it's been let. Nobody moving: it comes. Somebody moves: there's nobody there
+  function stalk(dt, s) {
+    const c = cat, calm = C.calm, m = mood; if (!c.path || Math.abs(c.as - C.cam.aspect) > .01) { const k = c.end ? c.s / c.end : 0; lay(C.cam.aspect); c.s = k * c.end; } const near = clamp(c.s / c.end);
+    if (Math.hypot(s.px - c.x, s.py - c.y) > .012) { if (!c.lk && c.s > c.far + .5) { c.hold = c.dash > 0 ? c.hold : .75; if (c.dash <= 0) { if (c.go > .3) c.seen++; c.go = 0; } } c.x = s.px; c.y = s.py; }
+    if (c.wait > 0) { c.wait -= dt; c.go = 0; } else if (c.hold > 0) { c.hold -= dt; c.stuck += dt; if (c.stuck > 3.4) { c.stuck = 0; c.itch = .5; c.ear = 0; } } else c.go = toward(c.go, 1, .55, dt);
+    if (c.seen === 1 && c.hold < .45) { c.seen = 2; say('still', "Keep still.", 2.4); }
+    if (c.dash > 0) { c.dash -= dt; c.go = 1; if (c.dash <= 0) { c.go = 0; c.hold = .8; } }
+    if (c.go > 0) c.stuck = 0; c.itch = Math.max(0, c.itch - dt); const g = c.go, e = dt * g, e2 = c.itch > 0 ? dt : e; if (c.s < c.end) { const was = c.s, v = (c.dash > 0 ? 2.6 : mixn(.95, .46, ss(.25, .85, near))) * (calm ? .85 : 1); c.s = Math.min(c.end, c.s + v * e); for (const k of c.stops) if (was < k && c.s >= k && c.dash <= 0) c.wait = 1.5; } else c.pay += e;
+    c.beat += e2; c.ear += e2; const p = c.path(c.s + .6), a = Math.atan2(p[0] * p[3] - p[1] * p[2], -p[0] * p[2] - p[1] * p[3]), T = c.pay, gz = Math.max(ss(.16, .22, near) * (1 - ss(.32, .36, near)), ss(.50, .56, near));
+    m.look = clamp(a, -1.15, 1.15) * gz; m.low = mixn(.25, 1, ss(.3, .6, near)) * (1 - .12 * ss(0, 1.6, T)); m.up = .04 * ss(0, 1.8, T); m.sniff = T > 1.1 && T < 1.75 ? Math.max(0, Math.sin((T - 1.1) * 29)) : 0; m.air = Math.sin(c.beat * 2.1); m.beat = c.beat * 1.9; m.tail = .35 + .65 * ss(.5, 1, near); m.ear = -.62 * Math.sin(c.ear * 21) * Math.exp(-c.ear * 4.6); if (T > .7 && T - e <= .7) c.ear = 0; if (T > 1.1 && T - e <= 1.1) sniff();
+    m.lid = ss(2.5, 2.95, T) * (1 - ss(3.2, 3.7, T)); m.nod = .02 * Math.sin(c.beat * 2.1 + 1); m.roll = .05 * Math.sin(c.beat * .7) * ss(.8, 1, near) + .30 * there(T - 1.75, .5, 1.0, .7); m.jaw = 0;
+    if (T > 3.3 && T - e <= 3.3) chuff(.06);
+    const LK = calm ? [[4.3, .02, .23, -.40, .33, 2.6]] : [[4.3, -.15, .15, -.36, .27, .95], [5.65, .17, .155, -.33, .33, .95], [7.0, .0, .20, -.46, .36, 1.15]]; LK.forEach(([t0, x, w, y0, y1, d], i) => { const k = (T - t0) / d; if (k <= 0) return; if (T - e <= t0) { c.lk = 1; rasp(d); } const y = ss(0, 1, k); fl.lick.value[i].set(x, w, y0, y0 + (y1 - y0) * y + .02); const b = there(k, .2, .5, .5); m.nod += b * (-.22 + .55 * y); m.roll += b * x * -1.1; m.jaw = Math.max(m.jaw, b); m.lid = Math.max(m.lid, b * .7); });
+    if (T > LK[LK.length - 1][0] + LK[LK.length - 1][5] + .7) loose();
+    fl.B.pose(c.s, c.path, m); if (fl.B.steps && g > 0 && c.s > c.far) soft((.035 + .09 * near * near) * (c.s < c.end ? 1 : 0));
+  }
+  const sniff = () => { const s = C.sound; if (!s?.on || !s.c) return; for (let i = 0; i < 3; i++) s.hiss(s.c.currentTime + i * .217, .10, .05, 1300 + 200 * i, 'bandpass', .9, .03); };
+  const rasp = d => { const s = C.sound; if (!s?.on || !s.c) return; const t = s.c.currentTime; for (let i = 0; i < 22; i++) s.hiss(t + i * d / 24, .05, .085 * Math.sin((i + 2) / 25 * PI), 1500 + 46 * i, 'bandpass', 1.4, .006); }, knock = (x, y) => { cat.knock = 0; fl.uf.uPt.value.set(x, y, 1, 0); const s = C.sound; if (s?.on && s.c) { const t = s.c.currentTime; s.tone(1180, t, .09, .04, 'sine', s.band, .002, .08); s.tone(1890, t, .05, .02, 'sine', s.band, .002, .05); } };
+  // ---- the small one. There's a hole in everybody's eye, about fifteen degrees out, and this is the right size to fall into it
+  let nap = 0; const wee = { x: 0, v: 0, ph: 0, way: 1, turn: 0, idle: 0, on: 0, gone: 0, spot: null, moved: 0, px: 9, n: 0, k: 0, hop: 0, hx: 0, hz: 0, run: null }, page = () => { const as = C.cam.aspect, m = Math.min(1, as); return { m, hx: .5 * as / m, px: Math.min(innerWidth, innerHeight) }; }, SMALL = () => page().hx < .6;
+  const swatch = { t: 99 }, tear = h => { const { m } = page(); bit.value.x = h.x * .5 * C.cam.aspect / m; bit.value.y = h.y * .5 / m; swatch.t = 0; const s = C.sound; if (s?.on && s.c) { const t = s.c.currentTime; for (let i = 0; i < 11; i++) s.hiss(t + i * .028 + .02 * C.rng(), .04, .05 + .05 * C.rng(), 2300 + 900 * C.rng(), 'bandpass', 1.6, .003); } };
+  // it's going to say it's sitting on the words, so it had better be. Put them up where nobody can see, and look where they come
+  const SAT = "And now it's sitting on these words."; let sat = ''; const seat = () => {
+    const now = st + ' ' + innerWidth + ' ' + innerHeight, e = document.getElementById('say'); if (now === sat || !e) return; sat = now; const c = e.cloneNode(false), r = document.createRange(); c.style.cssText = 'opacity:0;transition:none'; c.textContent = SAT; e.after(c); r.selectNodeContents(c); const top = r.getBoundingClientRect().top + .26 * parseFloat(getComputedStyle(c).fontSize), as = C.cam.aspect; c.remove();
+    if (top > innerHeight * .5) sit.value = clamp((top - innerHeight / 2) / (innerHeight * Math.min(.29, .37 * as)), 1.47, 3);
+  };
+  const HX = () => { const { hx } = page(); return SMALL() ? [-hx + .13, hx - .09] : [-hx + .20, hx - .13]; };
+  function slide(dt, s) { // it goes where you push it, and if you don't, it goes by itself
+    const w = wee, { m, px } = page(), [L, E] = HX(), h = clamp(SMALL() ? 66 / px : 110 / px, .10, .19) / 1.38; if (q < 2.6) draw1(); w.on = toward(w.on, w.gone ? 0 : q > 2.6 ? 1 : 0, w.gone ? .06 : .9, dt); if (Math.abs(s.px - w.px) > .01) { if (q > 3.6 && w.px < 5) w.moved = q; w.px = s.px; }
+    const from = L + .30, k = clamp((q - 4.6) / 12), to = w.moved && q - w.moved < 6 ? clamp(s.px * .5 * C.cam.aspect / m, from, E) : w.moved ? w.x : mixn(from, E, mixn(k, ss(0, 1, k), .5)), was = w.x; if (q < 3) w.x = from; else w.x += clamp((to - w.x) * (1 - Math.exp(-dt * 5)), -.24 * dt, .24 * dt);
+    // its feet stay where it puts them, unless you're really hurrying it. Left alone, it has a look at you
+    const d = q < 3 ? 0 : w.x - was, D = d < 0 ? -1 : 1; w.v += (d / Math.max(dt, 1e-3) - w.v) * (1 - Math.exp(-dt * 7)); if (Math.abs(w.v) > .02 && D !== w.way && Math.sign(w.v) === D) { w.way = D; w.turn = .16; } w.turn -= dt; w.ph += Math.min(Math.abs(d) / (.46 * h), dt * 3.4); w.idle = Math.abs(w.v) < .012 ? w.idle + dt : 0;
+    const i = w.idle, c = (i - .7) % 3.6, f = w.turn > 0 ? 13 : i < .1 ? Math.floor(w.ph * 12) % 12 : i < .7 ? 12 : c < 1.9 ? (c > 1 && c < 1.13 ? 14 : 13) : c < 2.8 ? 12 : 15; cubAt.value.set(w.x, -.095 * (w.x - L) - h * .34, h, (f + 1) * w.way); cubA.value = w.on * w.on * (3 - 2 * w.on);
+  }
+  // you've lost it, and you've said so. So it goes
+  const lost = () => { wee.gone = q; const { m } = page(); wee.spot = { x: wee.x * m / C.cam.aspect * 2, m }; chuff(.022, .25); };
+  // and later on there are some small tracks. They go to where you lost it, and that's as far as they go
+  function tag(dt) {
+    const w = wee; if (q < 8 || w.n === 2 || w.n > 3) return;
+    if (!w.n) { w.n = 1; w.hop = w.k = 0; a.set(w.spot.x, -.44, .5).unproject(C.cam).sub(C.cam.position); const k = a.y < -.01 ? Math.min(22, -(C.cam.position.y - .15) / a.y) : 14; w.hx = C.cam.position.x + a.x * k; w.hz = C.cam.position.z + a.z * k; w.run = path([[-.5, -16.7], [mixn(-.5, w.hx, .25) - .7, mixn(-16.7, w.hz, .3)], [mixn(-.5, w.hx, .62) + .55, mixn(-16.7, w.hz, .66)], [w.hx, w.hz]]); }
+    w.hop += dt * (w.n === 3 ? 11 : 6); const len = w.run.getLength(), G = .56; while (w.k * G < Math.min(len, w.hop)) { const u = w.k * G / len; w.run.getPointAt(u, a); const x = a.x, z = a.z; w.run.getTangentAt(u, b); const g = Math.atan2(-b.x, -b.z), o = w.k % 2 ? .17 : -.17; print(x + Math.cos(g) * o, z - Math.sin(g) * o, g, .31); soft(.03); w.k++; }
+    if (w.hop >= len) { if (w.n === 1) for (const o of [-.17, .17]) print(w.hx + o, w.hz + .1, PI, .33); w.n++; }
+  }
   // ---- what happens
-  let st = 0, q = 0, dye = 0, blank = 0, mist = 0, dusk = 0, sharp = 0, open = 0, fall = 0, thick = 0, lit = 0, gap = 0, vel = 0, place_ = 0, zoom = 1, tilt = 0, lookX = 0, lookY = 0, cover = 0, held = 0, settle = 0, slip = 0, breeze = 0, seen = 0, said = {}, petal = 0, kit = { x: 0, z: 0, d: 0, w: 0 }, play = 0, wasAt = 0;
+  let st = 0, q = 0, dye = 0, blank = 0, mist = 0, dusk = 0, sharp = 0, open = 0, fall = 0, thick = 0, lit = 0, gap = 0, vel = 0, place_ = 0, zoom = 1, tilt = 0, lookX = 0, lookY = 0, cover = 0, held = 0, settle = 0, slip = 0, breeze = 0, seen = 0, said = {}, petal = 0, kit = { x: 0, z: 0, d: 0, w: 0 }, play = 0, wasAt = 0, pan = 0;
   const say = (k, t, hold = 0) => { if (said[k]) return; said[k] = 1; C.say(t, '', hold, true); }, next = () => { st++; q = 0; }, toward = (v, to, sec, dt) => v < to ? Math.min(to, v + dt / sec) : Math.max(to, v - dt / sec);
   const bell = (m, v = .05, l = 4) => { const s = C.sound; if (!s?.on || !s.c) return; const t = s.c.currentTime, f = 440 * Math.pow(2, (m - 69) / 12); s.tone(f, t, l, v, 'sine', s.band, .012, l * .95); s.tone(f * 2.756, t, l * .4, v * .22, 'sine', s.band, .006, l * .38); };
   // the friendly noise a tiger makes down its nose
@@ -237,7 +503,7 @@ export function make(C, R, G) {
   const there = (t, a, b, c) => ss(0, a, t) * (1 - ss(a + b, a + b + c, t)), head = HEAD(), body = BODY(), tailE = TAIL().edge, within = (P, x, y) => { let k = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > y !== P[j][1] > y && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) k = !k; return k; };
   const onIt = (x, y) => y > -.95 && (within(head, x, y) || within(body, x, y) || within(tailE, x, y) || Math.hypot(Math.abs(x) - .86, y - 1) < .3);
   // a place on its face, d in front of you
-  const spot = (x, y, d, o) => o.set(x * face.value.x * 2, y * face.value.y * 2, .5).unproject(C.cam).sub(C.cam.position).normalize().multiplyScalar(d).add(C.cam.position), clear = () => (st === 1 || st === 10) && sharp > .9 && dye > .9;
+  const spot = (x, y, d, o) => o.set(x * face.value.x * 2, y * face.value.y * 2, .5).unproject(C.cam).sub(C.cam.position).normalize().multiplyScalar(d).add(C.cam.position), clear = () => (st === 1 || st === 10) && sharp > .9 && dye > .9, bare = () => swatch.t > 5 && (st === 2 && q > 1.2 && held < .25 || st === 11 && blank > .9);
   const rustle = (v = .05) => { const s = C.sound; if (!s?.on || !s.c) return; const t = s.c.currentTime; for (let i = 0; i < 9; i++) s.hiss(t + i * .055, .07, v * (1 - i / 11), 3000 + 420 * (i % 3), 'bandpass', 1.1, .01); };
   const shiver = (p, k = 1, r = .05) => { tug.value.set(p.x, p.y, p.z, k * (C.calm ? .4 : 1)); wide.value.x = r; rustle(.05 * k); };
   // bamboo's hollow, so it knocks
@@ -251,22 +517,27 @@ export function make(C, R, G) {
   const jump = (x, z) => { const dx = x - kit.x, dz = z - kit.z; leap.a = Math.atan2(-dx, -dz); leap.x = x; leap.z = z; leap.t = 0; leap.next = 0; const c = Math.cos(leap.a), n = Math.sin(leap.a); for (const o of [-.42, .42]) print(kit.x + c * o, kit.z - n * o, leap.a, .60); kick(kit.x, kit.z, 4, .7); C.sound.whoosh(.6); };
   const shut = i => { lids[i] = 0; slow[i] = 0; }, dozing = () => dozy && sheet.value === asleep;
   const aims = [
-    { on: () => st < 11 && flower.visible && (place_ < .02 || place_ > .98), p: flower.position, r: () => flower.scale.x * 1.05, f() { ate = 1; if (fold < 1.3) return; fold = 0; NOTES.forEach((m, i) => { const s = C.sound; if (!s?.on || !s.c) return; const t = s.c.currentTime + .16 + i * .075, f = 440 * Math.pow(2, (m - 69) / 12); s.tone(f, t, 1.6, .022, 'sine', s.band, .01, 1.5); }); } },
+    { on: () => st < 11 && st !== 8.5 && flower.visible && (place_ < .02 || place_ > .98), p: flower.position, r: () => flower.scale.x * 1.05, f() { ate = 1; if (fold < 1.3) return; fold = 0; NOTES.forEach((m, i) => { const s = C.sound; if (!s?.on || !s.c) return; const t = s.c.currentTime + .16 + i * .075, f = 440 * Math.pow(2, (m - 69) / 12); s.tone(f, t, 1.6, .022, 'sine', s.band, .01, 1.5); }); } },
     // the one that isn't there. If you do catch it, it turns round and goes the other way
     { on: () => st === 4 && q > 3 && lit > .5, p: () => bulb(gap), r: () => .62, f() { ate = 1; if (stay > 0) return; stay = .55; way = -way; bell(way > 0 ? 86 : 81, .05, 2.4); C.voice.once('nearly', "Nearly.", '', 2.2, true); } },
     ...Array.from({ length: 12 }, (_, i) => ({ on: () => st === 4 && lit > .5, p: () => bulb(i), r: () => .62, f() { ate = 1; dark[i] = 0; bell(NOTES[i], .05, 2.6); } })),
     ...[-1, 1].map((sd, i) => ({ on: clear, p: () => spot(sd * .455, .355, 7, a), r: .34, f() { ate = 1; shut(i); if (dozing()) chuff(.02); else bell(86, .02, .6); } })),
     ...[-1, 1].map((sd, i) => ({ on: clear, p: () => spot(sd * .88, 1.04, 7, a), r: .40, f() { ate = 1; ears[i] = 0; rustle(.03); } })),
+    ...[-1, 1].map(sd => ({ on: bare, p: () => spot(sd * 1.58, -.74, 7, a), r: .72, f(h) { ate = 1; tear(h); } })),
     { on: clear, p: () => spot(2.24, .25, 7, a), r: 1.0, last: 1, f() { ate = 1; if (tail > 1.2) tail = 0; C.sound.whoosh(.5); } },
     ...[...STRIPES.map(([n, d, L]) => { let x = n[0], y = n[1]; for (const [t] of L) { x += t[0]; y += t[1]; } const k = L.length + 1; return [x / k, y / k, d, .42]; }), ...WILD.map(([x, y, d, ang, , l]) => [x + Math.cos(ang) * l * .5, y + Math.sin(ang) * l * .5, d, l * .55])].map(([x, y, d, r]) => { const p = place(x, y, d).add(EYE); return { on: () => place_ < .3 && !clear(), p, r: r * U0 * d / D0, last: 1, f() { ate = 1; shiver(p); } }; }),
   ], live = [];
   const bulb = i => { const n = i * TAU / 12, m = Math.min(1, C.cam.aspect), r = ring.value.z * m * 2; return a.set(Math.sin(n) * r / C.cam.aspect, Math.cos(n) * r, .5).unproject(C.cam).sub(C.cam.position).normalize().multiplyScalar(7).add(C.cam.position); };
   function poke(h) {
     const X = h.x * .5 / face.value.x, Y = h.y * .5 / face.value.y, it = onIt(X, Y), low = !h.sky && h.p.y < land(h.p.x, h.p.z) + .6;
-    if ((st === 1 || st === 10) && it) { ate = 1; if (sharp < .9) { if (peep > 1.2) peep = 0; } else if (lids[0] > 1.2 && lids[1] > 1.2) { lids[0] = lids[1] = 0; slow[0] = slow[1] = 1; if (dozing()) ears[X < 0 ? 0 : 1] = 0; chuff(.045); } } // a slow blink. It's what they do when they like you
+    if (bare() && it && !within(head, X, Y)) { ate = 1; tear(h); } // go on then, what colour is it?
+    else if (st === 6.5) { ate = 1; if (!wee.gone && q > 3.4) lost(); }
+    else if (st === 11 && wee.n === 2 && Math.hypot(h.x - wee.spot.x, h.y + .44) < .5) { ate = 1; wee.n = 3; wee.hop = wee.k = 0; wee.run = path([[wee.hx, wee.hz], [wee.hx + 1.2, wee.hz + 1.4], [wee.hx + 1.6, wee.hz + 4], [wee.hx + 3.4, wee.hz + 9]]); chuff(.03); if (q > 12) q = 12; }
+    else if ((st === 1 || st === 10) && it) { ate = 1; if (sharp < .9) { if (peep > 1.2) peep = 0; } else if (lids[0] > 1.2 && lids[1] > 1.2) { lids[0] = lids[1] = 0; slow[0] = slow[1] = 1; if (dozing()) ears[X < 0 ? 0 : 1] = 0; chuff(.045); } } // a slow blink. It's what they do when they like you
     else if (st === 2 && it) { shiver(place(0, .3, 13).add(EYE), 1.6, .006); chuff(.05); } // it was sitting there all right
     else if ((st === 0 || st === 2 || st === 3 || st === 9) && low) { ate = 1; pat(h.p, st === 2 ? PI : 0); }
     else if (st === 6 && q > .4) { const l = Math.min(40, h.p.distanceTo(h.o)); if (!kit.w) kit = { x: FB.x + 5, z: FB.z + 3, d: 0, w: 1 }; b.copy(h.o).addScaledVector(h.d, h.d.y < -.02 ? Math.min(40, (h.o.y - .2) / -h.d.y) : l); if (leap.t < .6) { leap.next = 1; leap.nx = b.x; leap.nz = b.z; } else jump(b.x, b.z); }
+    else if (st === 8.5) { ate = 1; const m = Math.min(1, C.cam.aspect), x = h.x * .5 * C.cam.aspect / m, y = h.y * .5 / m; if (cat.drop || cat.lk) return true; if (fl.B.n && fl.hit(x, y)) { cat.ear = 0; chuff(.03); if (cat.s < cat.end) { cat.dash = .42; cat.hold = cat.wait = 0; } } else if (q > 2) { knock(x, y); if (q > 10 && ++cat.taps > 2) loose(); } } // you found it. It didn't expect that
     else if ((st === 7 || st === 8) && it) { ate = 1; if (shk > 1.1) { shk = 0; const s = C.sound; if (s?.on && s.c) { const t0 = s.c.currentTime; for (let i = 0; i < 13; i++) s.hiss(t0 + i * .062, .06, .10 * Math.sin((i + 1.5) / 15 * PI), i % 2 ? 420 : 760, 'bandpass', .8, .012); } chuff(.05, 1.0); } }
     else if ((st < 4 || st > 8) && st < 11 && !clear() && !h.sky && h.z < 70) { ate = 1; shiver(h.p, h.z < 16 ? 1 : 1.5, h.z < 16 ? .5 : .03); if (h.z > 13) tok(); }
     else if (st === 7) { gust += h.x < 0 ? .30 : -.30; C.sound.gust(1.5); } else if (st === 8 && q > .5) { jolt = 1; bell(98, .02, .5); }
@@ -285,7 +556,7 @@ export function make(C, R, G) {
     own: true, show: 1e9, stage: () => st, touch: () => { live.length = 0; for (const t of aims) if (t.on()) live.push(t); return live; }, poke,
     enter() {
       ate = shk = gust = jolt = bald = stay = 0; way = 1; fold = peep = tail = shk = leap.t = 99; leap.next = 0; lids.fill(99); slow.fill(0); ears.fill(99); dark.fill(99); lamp.value.fill(1); tug.value.w = 0; eye.value.set(0, 0, 0, 0); ear.value.set(0, 0, 0, 0); shake.value.set(0, 0, 0, 0); for (let i = 0; i < NC; i++) { bits[i].t = 99; clods.setMatrixAt(i, M.makeScale(0, 0, 0)); } clods.instanceMatrix.needsUpdate = true;
-      sheet.value = asleep; life.value = 0; st = 0; q = 0; dye = blank = mist = dusk = sharp = open = fall = thick = lit = gap = vel = place_ = tilt = lookX = lookY = settle = slip = cover = held = play = petal = 0; zoom = 1; said = {}; kit.w = walk.w = walk.o = 0; wipe(); go_(COME, 13);
+      still0(); Object.assign(wee, { x: 0, v: 0, ph: 0, way: 1, turn: 0, idle: 0, on: 0, gone: 0, spot: null, moved: 0, px: 9, n: 0, k: 0, hop: 0 }); cubAt.value.w = 0; cubA.value = 0; pan = 0; swatch.t = 99; bit.value.set(0, 0, 0, 0); sheet.value = asleep; life.value = 0; st = 0; q = 0; dye = blank = mist = dusk = sharp = open = fall = thick = lit = gap = vel = place_ = tilt = lookX = lookY = settle = slip = cover = held = play = petal = 0; zoom = 1; said = {}; sat = ''; nap = 0; kit.w = walk.w = walk.o = 0; wipe(); go_(COME, 13);
       U.uAmb.value = 1; U.uAmbC.value.set(1, 1, 1); u.uWob.value = 1.2; u.uBold.value = 1.5; U.uExp.value = 2;
     },
     step(dt, hero, t, s) {
@@ -295,9 +566,9 @@ export function make(C, R, G) {
       if (st === 0) { // following somebody's tracks into the bamboo
         if (dozy && t < 1) C.voice.first = ["You know about the flower."]; free = 1; place_ = 0; stride(dt * 3.1, 0); open = .10 * ss(2, 5, q); if (q > 7.2 || (tap && q > 2)) next();
       } else if (st === 1 || st === 10) { // look at the flower. The colours are all wrong
-        wantDye = 1; sharp = st === 1 ? .16 * ss(1.5, 6, q) + .84 * ss(6.2, 11, q) : ss(.6, 3, q); open = .10 + .90 * clamp((q - 1.2) / (HOLD - 1.8)); petals((open - .1) / .9); if (q > HOLD || (tap && q > 6)) { chuff(.05); if (st === 10) { wipe(); walk.c = null; } next(); }
+        wantDye = 1; if (st === 1 && q > 1) { nap -= dt; if (nap < 0) { nap = .6; draw1(); } } sharp = st === 1 ? .16 * ss(1.5, 6, q) + .84 * ss(6.2, 11, q) : ss(.6, 3, q); open = .10 + .90 * clamp((q - 1.2) / (HOLD - 1.8)); petals((open - .1) / .9); if (q > HOLD || (tap && q > 6)) { chuff(.05); if (st === 10) { wipe(); walk.c = null; } next(); }
       } else if (st === 2) { // and now there's no colour at all
-        open = 1; if (held > .25) { wantDye = 1; q = Math.min(q, 6); } if (q > 3.8) say('sit', "And now it's sitting on these words.", 4.6); if (q > 10.4) say('pic', dozy ? "Shh. It's asleep." : "Take a picture of it, if you like.", 4.4); free = ss(8, 11, q) * (held ? 0 : .5); if (q > 16.4 || (tap && q > 1.5)) { next(); go_(AWAY); }
+        open = 1; if (held > .25) { wantDye = 1; q = Math.min(q, 6); } if (q > 3.8) say('sit', SAT, 4.6); if (q > 10.4) say('pic', dozy ? "Shh. It's asleep." : "Take a picture of it, if you like.", 4.4); free = ss(8, 11, q) * (held ? 0 : .5); if (q > 16.4 || (tap && q > 1.5)) { next(); go_(AWAY); }
       } else if (st === 3) { // it's gone. You can see which way
         free = .6; stride(dt * 6.2, 0); open = 1 - .92 * ss(.2, 2.2, q); place_ = ss(1.6, 8.2, q); if (q > 5.2) say('again', "Look at the flower again.", 3.4); if (q > 8.4) { next(); wipe(); walk.c = null; petal = 0; }
       } else if (st === 4) { // twelve lights, and one that isn't there
@@ -305,17 +576,26 @@ export function make(C, R, G) {
       } else if (st === 5) { lit = toward(lit, 0, .3, dt); open = 1; if (q > 4.6) { next(); go_(RINGP, 400); } } else if (st === 6) { // it saw it too
         lit = 0; mist = toward(mist, 0, 1.8, dt); dusk = toward(dusk, .55, 5, dt); if (q > 1 && s.auto < .5 && (s.tap || s.held || Math.abs(px - wasAt) > .002)) play = q; wasAt = px;
         if (q > 1.8) { const on = s.auto < .5; if (!kit.w) { kit = { x: FB.x + 5, z: FB.z + 3, d: 0, w: 1 }; } if (on) { a.set(px, py, .5).unproject(C.cam).sub(C.cam.position); const k = a.y < -.02 ? Math.min(40, -(C.cam.position.y - .2) / a.y) : 40; b.copy(C.cam.position).addScaledVector(a, k); } else b.set(FB.x + 6.5 * Math.sin(q * .8 + 1.2), 0, FB.z + 4 * Math.cos(q * 1.1)); const dx = b.x - kit.x, dz = b.z - kit.z, l = Math.hypot(dx, dz); if (l > 1.1 && leap.t > .6) { const v = Math.min(l - .8, (on ? 9 : 4.5) * dt); kit.x += dx / l * v; kit.z += dz / l * v; kit.d += v; if (kit.d > GAP) { kit.d = 0; step1(kit.x, kit.z, Math.atan2(-dx, -dz)); } } }
-        if (q > (play > q - 1.4 && q < 15 ? 99 : 6.4) || q > 15) { kit.w = 0; next(); if (calm) { st = 9; } }
+        if (q > (play > q - 1.4 && q < 15 ? 99 : 6.4) || q > 15) { kit.w = 0; st = 6.5; q = 0; }
+      } else if (st === 6.5) { // one that's really there
+        mist = toward(mist, q < 90 && !(wee.gone && q - wee.gone > 2.2) ? 1 : 0, 1.5, dt); if (q > 1.5) say('eye', SMALL() ? "Shut your left eye. Look at the flower, and come closer." : "Shut your left eye. Keep the other one on the flower.", 6.5);
+        slide(dt, s); if ((wee.gone && q - wee.gone > 2.4) || (!wee.gone && (wee.moved ? q - wee.moved > 9 || q > 50 : q > 18))) { st = calm ? 8.5 : 7; q = 0; }
       } else if (st === 7) { // snow. It comes down for a while
-        dusk = toward(dusk, 1, 3, dt); thick = toward(thick, 1, 2, dt); vel = toward(vel, 1, 1.5, dt); cover = clamp((q - 3) / 9); settle = ss(4, 16.5, q); open = 1 - .15 * ss(0, 14, q); if (q > 17 || (tap && q > 7)) next();
+        dusk = toward(dusk, 1, 3, dt); mist = toward(mist, 0, 2.2, dt); thick = toward(thick, 1, 2, dt); vel = toward(vel, 1, 1.5, dt); cover = clamp((q - 3) / 9); settle = ss(4, 16.5, q); open = 1 - .15 * ss(0, 14, q); if (q > 17 || (tap && q > 7)) next();
       } else if (st === 8) { // and then it doesn't
-        vel = toward(vel, 0, .35, dt); if (q > 2.4) say('stop', "It's stopped snowing.", 3.4); if (q > 8.6) next();
+        vel = toward(vel, 0, .35, dt); if (q > 2.4) say('stop', "It's stopped snowing.", 3.4); if (q > 8.6) { st = 8.5; q = 0; }
+      } else if (st === 8.5) { // it starts again, properly this time. Then it stops again, and something's in it
+        const G = fl.uf.uGo.value, f = calm ? 0 : .52 * ss(0, .8, q) * (1 - ss(3.3, 3.75, q)); fl.on = true; dusk = toward(dusk, 1, 3, dt); mist = toward(mist, 0, 2.2, dt); thick = toward(thick, 0, 1.6, dt); vel = toward(vel, 1, 1, dt); slip = q * q * .4; if (q > 1.6) settle = 0; open = toward(open, .1, 2, dt); G.x += f * dt; G.y = ss(0, 3, q); cat.hush = ss(.2, 3.4, q);
+        if (q > (calm ? 3.6 : 4.9)) stalk(dt, s); else { cat.x = s.px; cat.y = s.py; } if (q > 48 && !cat.pay) loose(); if (cat.drop > .5) { st = 9; q = 0; settle = 0; vel = 0; }
       } else if (st === 9) { if (!walk.w) { walk.w = 1; sheet.value = awake; wipe(); cover = 0; go_(HOME); } stride(dt * 6.4, 0); free = .5; slip = q * q * .55; if (q < .1) say('last', "One more time. When it goes white, look at the wall.", 5.6); vel = toward(vel, .5, 1, dt); thick = toward(thick, 0, 2.2, dt); dusk = toward(dusk, 0, 4, dt); place_ = 1 - ss(.4, 6, q); open = toward(open, .10, 3, dt); if (q > 7) { walk.w = 0; petal = 0; next(); } } else if (st === 11) { // nothing left
-        open = 1; blank = toward(blank, 1, .4, dt); if (q > 3.4 && !walk.o) { walk.o = 1; go_(OUT); } if (walk.o) stride(dt * 3, 0); tilt = ss(2.4, 8, q); if (q > 5.4 && walk.o === 1) { walk.o = 2; chuff(.05); } if (q > 11 || (tap && q > 3)) { walk.o = 0; C.go(null, { x: .5, y: .5 }); st = 12; q = 0; }
+        open = 1; blank = toward(blank, 1, .4, dt); if (q > 3.4 && !walk.o) { walk.o = 1; go_(wee.spot && wee.spot.x > 0 ? TUO : OUT); } if (walk.o) stride(dt * 3, 0); if (wee.spot) tag(dt); tilt = ss(2.4, 8, q); if (q > 5.4 && walk.o === 1) { walk.o = 2; chuff(.05); } if (q > (wee.spot ? 15 : 11) || (tap && q > 3)) { walk.o = 0; C.go(null, { x: .5, y: .5 }); st = 12; q = 0; }
       } else if (st === 12 && q > 5) { q = 0; C.go(null, { x: .5, y: .5 }); }
       if (st < 12) { dye = toward(dye, wantDye, wantDye ? (st === 2 ? .5 : 2) : .38, dt); }
       if (st !== 11 && st !== 12) blank = 0; zoom = mixn(1, Math.min(1.3, Math.max(1.08, .45 * C.cam.aspect / Math.min(.29, .37 * C.cam.aspect))), st >= 9 ? ss(1, 7, st > 9 ? 9 : q) : 0) * (st >= 11 ? 1 - .25 * tilt : 1);
       life.value = (st === 2 && !wantDye) || st === 11 ? .075 * (.5 - .5 * Math.cos(Math.max(0, q - 1) * TAU / 3.8)) * ss(1, 2, q) : 0;
+      if (fl.on || cat.drop) { const G = fl.uf.uGo.value, p = fl.uf.uPt.value; cat.knock += dt; p.w = cat.knock; if (cat.drop) { cat.drop += dt; G.z = cat.drop; if (fl.on && cat.drop > 2.1) { fl.on = false; fl.B.n = 0; } } const h = cat.hush * (1 - ss(.1, 1.7, cat.drop)); fl.hush.value.set(h, fl.on ? 1 : 0, cat.lk ? 1 - ss(1.4, 4.4, cat.drop) : 0, 0); if (cat.drop > 5) cat.drop = 0; }
+      pan = toward(pan, st === 6.5 && !(wee.gone && q - wee.gone > 1.6) ? 1 : 0, 2.4, dt); if (st !== 6.5 && cubA.value > 0) { wee.on = toward(wee.on, 0, .8, dt); cubA.value = wee.on; if (!wee.on) cubAt.value.w = 0; }
+      swatch.t += dt; bit.value.z = swatch.t > 5 ? 0 : ss(0, .30, swatch.t) * (1 + .12 * Math.sin(Math.min(PI, Math.max(0, swatch.t - .2) * 9))); bit.value.w = swatch.t > 5 ? 0 : Math.pow(clamp((swatch.t - 3.6) / .9), 1.6);
       settleDown(dt); fall += vel * dt * .25; const k = 1 - Math.exp(-dt * 2.2); lookX += (px * free - lookX) * k * back(); lookY += (py * free - lookY) * k * back();
       for (let i = 0; i < NP; i++) if (paw[i].t >= 0 && paw[i].t < .3) { paw[i].t += dt; put(i); }
       U.uRoomT.value.set(open * (fold > 1.5 ? 1 : 1 - there(fold, .12, .03, 1.3)), calm ? 0 : t * 1.1, 0, 0); U.uRoomU.value.x = cover; U.uRoomU.value.y = breeze = toward(breeze, calm || wantDye || st > 9 || st === 7 || st === 8 || (st === 0 && q > 5) || (st === 2 && q < 9) ? 0 : 1, 1.6, dt);
@@ -323,12 +603,14 @@ export function make(C, R, G) {
       R.light(0, a.set(0, 50, 0), [1, 1, 1], 0, 10, 0);
     },
     view(cam, dt, t) {
+      if (fl.on) { fl.shape(cam.aspect); fl.draw(); } if (st === 1 || st === 2) seat();
       const as = cam.aspect, s = Math.min(.29, .37 * as), tan = .1 / s; cam.up.copy(UP);
       const inn = ss(0, 6.6, st === 0 ? q : 99), w = place_, h = w * w * (3 - 2 * w);
       // from the tracks, up to the flower
       a.set(mixn(3.4, 0, inn), mixn(8.2, CY, inn), mixn(13, 0, inn)); b.set(mixn(-1.6, 0, ss(0, 5.4, st === 0 ? q : 99)), mixn(-1.2, CY, ss(.3, 6.2, st === 0 ? q : 99)), mixn(-3, -14, inn));
       if (h > 0) { const arc = Math.sin(h * PI); a.lerp(EYEB, h); a.y += 1.6 * arc; a.z += 5 * arc; b.lerp(FB, h); b.y -= 1.2 * arc; }
       if (st >= 11) { b.y -= 2.6 * tilt; }
+      if (pan > 0) { const [L] = HX(), e = pan * pan * (3 - 2 * pan) * L * Math.min(1, as) * .2 / s * a.distanceTo(b); a.x -= e; b.x -= e; }
       a.x += lookX * 1.5; a.y += lookY * .5; cam.position.copy(a); cam.lookAt(b); cam.fov = 2 * Math.atan(tan / zoom) * 180 / PI;
       face.value.x = s * zoom / as; face.value.y = s * zoom;
       // one flower, wherever you're looking
