@@ -225,7 +225,7 @@ void main(){float z=texture(tA,vUv).z;vec2 U0=vUv;${RAY}vec3 s_=vec3(0.);float t
 
 // The drawing pass.
 const DRAW_F = o => /* glsl */`layout(location=0) out vec4 o; in vec2 vUv;
-uniform highp sampler2D tA; uniform sampler2D tB,tC,tPaper,tL; uniform vec2 uRes; uniform float uPx,uBoil,uSeed,uAsp,uFog,uWob,uErase,uEdgeFade,uNight,uTime,uPig,uBold,uSkyH,uQuiet,uHat;uniform vec4 uSkyC,uHs; uniform float uHb,uDoorK; uniform vec4 uDoor; uniform sampler2D uGlimpse; uniform vec3 uPal[5]; uniform vec3 uFogC,uSky;
+uniform highp sampler2D tA; uniform sampler2D tB,tC,tPaper,tL; uniform vec2 uRes; uniform float uPx,uBoil,uSeed,uAsp,uFog,uWob,uErase,uEdgeFade,uNight,uTime,uPig,uBold,uSkyH,uQuiet,uHat,uAge;uniform vec4 uSkyC,uHs; uniform float uHb,uDoorK; uniform vec4 uDoor; uniform sampler2D uGlimpse; uniform vec3 uPal[5]; uniform vec3 uFogC,uSky;
 ${o.hole ? 'uniform float uHoleR,uHoleZ,uLeaf; uniform vec2 uHoleS;' : ''}
 ${NOISE}${LINE}
 vec4 A(vec2 uv){return texture(tA,uv);}
@@ -279,7 +279,7 @@ void main(){
     if(me>.5){vec2 gu=clamp(g+.5,.004,.996);vec3 pc=texture(uGlimpse,gu).rgb;float op=smoothstep(.0,.10,uDoorK*1.25-length(g)*.95-.22*(1.-uDoorK)*vn(g*9.+3.));vec3 ik=vec3(.032,.015,.010)+.02*pp.r;col=mix(ik,pc*1.04,op*mix(a,1.,smoothstep(.6,1.2,uDoor.z)));}
     else if((a0.z<=0.||a0.z>dz)&&(a0.w<1.5)){float in2=0.;for(int i=0;i<8;i++){float t=float(i)*.7854;in2=max(in2,step(3.5,A(u1+vec2(cos(t),sin(t))*ps*w2).w));}col=mix(col,uPal[4]*mix(vec3(1.),pg,.1)*1.05,b);float ring=(1.-b)*(c_-in2*c_);col=mix(col,mix(uPal[0],uPal[4],step(dot(col,lumw),.22)),ring*.85);col=mix(col,uPal[4],(1.-b)*in2*.30);}}}
   // it's still paper
-  col*=.95+.10*pp.r;col=mix(col,col*vec3(.80,.62,.44),pp.b*.30);col*=1.-.10*pp.a;
+  col*=.95+.10*pp.r;col=mix(col,col*vec3(.80,.62,.44),pp.b*.30*uAge);col*=1.-.10*pp.a*uAge;
   ${o.hole ? `if(!fr){vec2 d=(vUv-uHoleS)*vec2(uAsp,1.);float r=length(d),R=uHoleR;float a=atan(d.y,d.x);float w=1.+.006*vn(vec2(a*9.,1.));float k=smoothstep(R*w,R*.965*w,r);col=mix(col,vec3(.012,.006,.004)+.018*pp.r,k);
     float sc=line(abs(fract(r/R*13.-uTime*.25+vn(vec2(a*5.,r*20.))*.5)-.5),.07)*k*.10*smoothstep(.3,1.,r/R);col+=vec3(.8,.6,.35)*sc;float a2=a+uTime*.05;
     float ring=exp(-pow((r/R-1.035)/.020,2.));vec3 gold=mix(vec3(1.,.72,.25),vec3(1.,.96,.78),vn(vec2(a2*40.,3.)));col=mix(col,gold,ring*.95);
@@ -331,7 +331,7 @@ export class Ink {
     this.u = Object.assign({}, U, {
       tA: { value: this.g.textures[0] }, tB: { value: this.g.textures[1] }, tC: { value: this.g.textures[2] }, tPaper: { value: this.paper.texture }, tL: { value: this.air.texture }, tD: { value: this.d.texture },
       uRes: { value: v2(4, 4) }, uSeed: { value: 0 }, uIPV: { value: new THREE.Matrix4() }, uPV: { value: new THREE.Matrix4() }, uFw: { value: v3() }, uShaft: { value: 0 }, uFog: { value: 0 }, uFogC: { value: v3(.1, .07, .05) }, uSky: { value: v3(.0, 1, 0) },
-      uWob: { value: 1.6 }, uPig: { value: .5 }, uBold: { value: 2.1 }, uSkyH: { value: 0 }, uQuiet: { value: .45 }, uHat: { value: 1 }, uSkyC: { value: new THREE.Vector4(0, 0, 0, 0) }, uPal: { value: Array.from({ length: 5 }, () => v3()) }, uAsp: { value: 1 }, uEdgeFade: { value: 1 }, uErase: { value: 0 }, uNight: { value: 0 }, uHoleR: { value: .1 }, uHoleZ: { value: 120 }, uHoleS: { value: v2(.5, .5) }, uLeaf: { value: .8 },
+      uWob: { value: 1.6 }, uPig: { value: .5 }, uBold: { value: 2.1 }, uSkyH: { value: 0 }, uQuiet: { value: .45 }, uHat: { value: 1 }, uAge: { value: 1 }, uSkyC: { value: new THREE.Vector4(0, 0, 0, 0) }, uPal: { value: Array.from({ length: 5 }, () => v3()) }, uAsp: { value: 1 }, uEdgeFade: { value: 1 }, uErase: { value: 0 }, uNight: { value: 0 }, uHoleR: { value: .1 }, uHoleZ: { value: 120 }, uHoleS: { value: v2(.5, .5) }, uLeaf: { value: .8 },
       uHs: { value: v4(0, 0, 1, 0) }, uHb: { value: 9 }, uDoor: { value: v4(0, 0, 1, 0) }, uDoorK: { value: 0 }, uGlimpse: { value: null }, uFlip: { value: 0 }, uFold: { value: 0 }, uSwirl: { value: 0 }, uBlot: { value: v4() }, uBlotS: { value: v3() },
     });
     this.fin = this.pass(FINAL_F, this.u); this.variants = {}; this.shCam = new THREE.PerspectiveCamera(70, 1, 2, 1500); this.shCam.layers.set(0); this.shCam.layers.enable(2);
