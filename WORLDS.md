@@ -46,7 +46,7 @@ export function make(C, R, G) {
 }
 ```
 
-Add it to `js/rooms/index.js` in both places and it's in.
+Add it to `js/rooms/index.js` in both places and it's in. Then give it a name, a line or two about the place, how to get about in it and a few hints in `js/guide.js`, and a square picture, 640 pixels across, at `art/glimpse/NAME.jpg`. The picture goes on the sheet of worlds and shows through the doorway. Hints point at something and stop there; they don't say what happens.
 
 What a module can export:
 

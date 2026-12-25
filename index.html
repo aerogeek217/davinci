@@ -14,32 +14,47 @@
 <p id="birds" role="status"></p>
 <p id="say" role="status" aria-live="polite"></p>
 <div id="corner"><button id="hush" type="button" aria-pressed="false">Wake the musicians</button><button id="info" type="button">What is this?</button></div>
-<div id="fleet" role="group" aria-label="Choose a machine">
+<div id="fleet" role="group" aria-label="Choose a machine or a world">
 <button type="button" data-ship="wings" aria-pressed="true"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M24 15c-5-6-13-8-21-3 2 3 1 5 0 8 3-2 5-1 7 2 1-3 4-4 6-1 1-3 4-3 6-1M24 15c5-6 13-8 21-3-2 3-1 5 0 8-3-2-5-1-7 2-1-3-4-4-6-1-1-3-4-3-6-1M24 14v13M24 27l-5 7M24 27l5 7M24 27v8M19 34q5 3 10 0M21 18h6M21 22h6M14 9l-4 13M34 9l4 13"/></svg><span>Wings</span></button>
 <button type="button" data-ship="screw" aria-pressed="false"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M24 2v31M24 5c9-1 14 2 12 5s-13 4-19 6S5 21 9 25s25 3 32-3c2-3-6-5-17-5M17 16l7-2M9 25l15-5M41 22l-17-2M36 10l-12-3M24 24L15 34M24 24l9 10M13 34h22M12 37h24"/></svg><span>Screw</span></button>
 <button type="button" data-ship="tent" aria-pressed="false"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M24 2L7 18c4 3 8 1 11 3 4 1 8 1 12 0 4-2 8 0 11-3zM24 2l-6 19M24 2l6 19M7 18l16 13M41 18L25 31M18 21l5 9M30 21l-5 9M24 29v6M24 32l-3-2M24 32l3-2M24 35l-2 4M24 35l2 4"/></svg><span>Tent</span></button>
+<button type="button" id="worlds" aria-haspopup="dialog"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M24 3a14 14 0 1 0 0 28a14 14 0 1 0 0-28M24 3c-7 6-7 22 0 28M24 3c7 6 7 22 0 28M10.5 14.5c5 5 21 7 27 0M10.5 20c6 6 21 5 27-.5M33 5.5L15 28.5M24 31v5M17 38q7-4 14 0"/></svg><span>Worlds</span></button>
 </div>
 <button id="wing" type="button" aria-label="Flap">flap</button>
 <dialog id="about" aria-labelledby="about-t">
 <h1 id="about-t" tabindex="-1" autofocus>The great bird</h1>
-<p>In 1505 Leonardo da Vinci wrote that a great bird would take its first flight from a hill outside Florence. If it ever did, nobody wrote it down.</p>
-<p>So here it is. Everything is drawn in the old manner except the shadows, which have got ahead of themselves.</p>
+<div id="about-what"></div>
+<h2>What to do here</h2>
+<ul id="about-how"></ul>
+<div id="hint"><h2>A hint</h2><p id="about-hint" aria-live="polite"></p><button type="button" id="another">Another hint</button></div>
+<div id="about-fly">
 <h2>To fly</h2>
 <ul>
-<li>Steer with the mouse, a finger, or the arrow keys. Push up to dive, pull down to climb.</li>
-<li>Press and hold to beat the wings. The space bar serves too.</li>
-<li>His other machines wait in the bottom left corner. Point there, tap the page, or press 1, 2 or 3. The screw climbs. The tent comes down slowly.</li>
-<li>To hush the musicians, or find this page again, point to the top right corner or tap the page.</li>
-<li>After a while your shadow gets up and stands in front of you, with the next room showing through it. Fly into it to go there. To call it sooner, fly low.</li>
-<li>You can't crash. Lean on the ground and you'll slide along it.</li>
-<li>Touch things. A quick click is enough, or a tap, or the Enter key for whatever lies ahead. Candles go out. Statues mind.</li>
-<li>Go near a cage and it will open.</li>
-<li>Let go, and the machine will mind itself.</li>
-<li>Some rooms take the machine off you. Touch things there too.</li>
+<li><span class="mouse">Steer with the mouse or the arrow keys.</span><span class="finger">Steer with a finger.</span> Push up to dive, pull down to climb.</li>
+<li>Press and hold to beat the wings, or hold <span class="mouse">the space bar</span><span class="finger">the round button</span>. You can't crash.</li>
+<li><span class="mouse">Click a thing to touch it. The Enter key touches whatever is ahead.</span><span class="finger">Tap a thing to touch it.</span></li>
+<li>There are two more machines in the bottom left corner<span class="mouse">, or press 1, 2 or 3</span>. The screw climbs. The tent comes down slowly.</li>
+<li>If you see a bird in a cage, fly close and the door will open.</li>
+<li>After a while your shadow gets up and stands in front of you, with another world showing through it. Fly into it to go there. If you can't wait, fly low.</li>
 </ul>
-<h2>Whose work this is</h2>
+</div>
+<h2>Finding your way</h2>
+<ul>
+<li class="mouse">To choose another world, point to the bottom left corner and click Worlds, or press M.</li>
+<li class="mouse">The music and this page are in the top right corner. Point there and they'll show themselves.</li>
+<li class="finger">To choose another world, tap the picture, then tap Worlds in the bottom left corner.</li>
+<li class="finger">The same tap brings back the music and this page, in the top right corner.</li>
+<li>If you leave it alone, it carries on by itself.</li>
+</ul>
+<details>
+<summary>Whose work this is</summary>
 <p>The pictures are by Leonardo, Raphael, Botticelli, Michelangelo and Dürer. The dead man holding up his heart is Ligier Richier's. The statues and the rhinoceros were scanned by Oliver Laric for <a href="https://threedscans.com" target="_blank" rel="noopener">Three D Scans</a>. The letters are Igino Marini's Fell Types and Vernon Adams's Meddon. The earth at night comes from Natural Earth and NASA, and the number of people on it from the United Nations, by way of Our World in Data. It is all drawn with three.js as you watch.</p>
-<form method="dialog"><button>Back to flying</button></form>
+</details>
+<form method="dialog"><button type="button" id="elsewhere" class="quiet">Other worlds</button><button id="about-back">Back to flying</button></form>
+</dialog>
+<dialog id="atlas" aria-labelledby="atlas-t">
+<header><h1 id="atlas-t" tabindex="-1" autofocus>Where to?</h1><p id="atlas-n"></p><form method="dialog"><button type="button" id="surprise" class="quiet">Surprise me</button><button>Stay here</button></form></header>
+<ul id="prints"></ul>
 </dialog>
 <script type="module" src="js/main.js"></script>
 </body>

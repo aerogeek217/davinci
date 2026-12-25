@@ -9,7 +9,7 @@ body{background:#160c06;color:#f3e0ba;overflow:hidden;position:relative;font:19p
 .on #wait{opacity:0}
 .test *{transition:none!important}
 /* captions sit on a torn strip of the same paper */
-#say{position:absolute;left:50%;bottom:max(26px,calc(env(safe-area-inset-bottom) + 18px));transform:translate(-50%,10px);width:max-content;max-width:min(540px,calc(100% - 40px));margin:0;padding:9px 20px 10px;box-sizing:border-box;text-align:center;text-wrap:balance;font-size:22px;line-height:1.28;color:#2a1408;background:#e6c890;opacity:0;transition:opacity .45s,transform .45s;pointer-events:none;clip-path:polygon(0 12%,4% 3%,11% 9%,23% 2%,38% 7%,52% 1%,67% 6%,81% 2%,92% 8%,100% 4%,99% 41%,100% 88%,95% 97%,83% 92%,70% 99%,55% 94%,41% 100%,26% 95%,13% 99%,3% 93%,1% 58%)}
+#say{position:absolute;left:50%;bottom:max(26px,calc(env(safe-area-inset-bottom) + 18px));transform:translate(-50%,10px);width:max-content;max-width:min(540px,calc(100% - 40px));margin:0;padding:9px 20px 10px;box-sizing:border-box;text-align:center;text-wrap:balance;font-size:22px;line-height:1.28;color:#2a1408;background:#e6c890;opacity:0;transition:opacity .45s,transform .45s,margin .35s;pointer-events:none;clip-path:polygon(0 12%,4% 3%,11% 9%,23% 2%,38% 7%,52% 1%,67% 6%,81% 2%,92% 8%,100% 4%,99% 41%,100% 88%,95% 97%,83% 92%,70% 99%,55% 94%,41% 100%,26% 95%,13% 99%,3% 93%,1% 58%)}
 #say.up{opacity:1;transform:translate(-50%,0)}
 #say .who{display:block;font-style:italic;font-size:17px;color:#7a4a22;margin-bottom:1px}
 #corner{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;gap:4px;z-index:2}
@@ -23,7 +23,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-he
 button:focus-visible,a:focus-visible{outline:2px solid #f0c060;outline-offset:2px;border-radius:3px}
 #birds{position:absolute;left:max(18px,env(safe-area-inset-left));top:max(20px,env(safe-area-inset-top));margin:0;font-size:18px;color:#f3dcb0;text-shadow:0 0 6px #1a0d05,0 0 2px #1a0d05;opacity:0;transition:opacity .6s;pointer-events:none}
 #birds.up{opacity:.92}
-/* three machines, inked small in the corner. They go away while you fly and come back when you look for them */
+/* three machines and a globe, inked small in the corner. They go away while you fly and come back when you look for them */
 #fleet{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:max(14px,calc(env(safe-area-inset-bottom) + 8px));display:flex;gap:2px;z-index:2;opacity:0;pointer-events:none;transition:opacity 1.1s}
 .fly.pick #fleet,.fly #fleet:focus-within{opacity:1;pointer-events:auto;transition-duration:.35s}
 #fleet button{width:48px;height:52px;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f8e6c0;opacity:.72;font-size:14px;line-height:1;text-shadow:0 0 7px #1a0d05,0 0 4px #1a0d05,0 0 2px #1a0d05;transition:opacity .25s}
@@ -31,6 +31,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #f0c060;outline-offset:2p
 #fleet button[aria-pressed=true]{opacity:1;color:#ffd98a}
 #fleet svg{width:31px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 1px #1a0d05) drop-shadow(0 0 2px #1a0d05) drop-shadow(0 0 4px #1a0d05)}
 #fleet span{display:block;margin-top:3px}
+#fleet #worlds{margin-left:10px}
 #wing{display:none;position:absolute;right:max(20px,env(safe-area-inset-right));bottom:max(104px,calc(env(safe-area-inset-bottom) + 96px));width:84px;height:84px;border-radius:50%;font-size:22px;font-style:italic;color:#2a1408;background:#e6c890;opacity:.88;touch-action:none;z-index:2;box-shadow:inset 0 0 0 2px #7a4a22,inset 0 0 0 5px #e6c890,inset 0 0 0 6px #7a4a22}
 #wing.down{transform:scale(.93);background:#f4dca8}
 @media (pointer:coarse){#wing{display:block}}
@@ -42,14 +43,52 @@ dialog h2{font-size:23px;font-weight:400;font-style:italic;margin:20px 0 4px}
 dialog p,dialog li{margin:0 0 10px;max-width:62ch}
 dialog ul{margin:0;padding-left:20px}dialog li{margin-bottom:5px}
 dialog a{color:#7a2e10}
-dialog form{margin-top:18px;text-align:right}
+dialog form{display:flex;flex-wrap:wrap;gap:8px 10px;justify-content:flex-end}
+#about{--side:30px;padding-left:var(--side);padding-right:var(--side);overflow-x:hidden}
+#about form{position:sticky;bottom:-22px;margin:14px calc(-1*var(--side)) -22px;padding:14px var(--side) 20px;background:linear-gradient(#e2c58f00,#e2c58f 14px)}
+#hint{margin:20px 0 0;padding:12px 16px 14px;background:#f3dfb0;box-shadow:0 1px 2px #5a2c0e44,0 3px 9px #5a2c0e2e}#hint h2{margin:0 0 2px}#hint p{margin:0 0 10px;min-height:1.45em}#hint button{min-height:44px;padding:0 16px;border-radius:2px;box-shadow:inset 0 0 0 1.5px #7a4a22;color:#2a1408}#hint button:hover{background:#7a4a2226}#hint button[hidden]{display:none}
+dialog summary{cursor:pointer;font-size:19px;font-style:italic;min-height:44px;display:flex;align-items:center;gap:9px;width:max-content;max-width:100%}
+dialog summary::before{content:'';width:0;height:0;border:5px solid transparent;border-left:8px solid #7a4a22;margin-right:-4px;transition:transform .2s}
+dialog details[open] summary::before{transform:translate(-2px,3px) rotate(90deg)}
+dialog summary::-webkit-details-marker{display:none}
+dialog summary:focus-visible{outline:2px solid #7a2e10;outline-offset:2px;border-radius:3px}
+dialog details{margin-top:14px}
 dialog form button{background:#2a1408;color:#f3e0ba;padding:0 22px;border-radius:2px}
-@media (max-width:1000px) and (min-width:761px){#say{max-width:min(620px,calc(100% - 340px))}}
+dialog form button.quiet{background:none;color:#2a1408;box-shadow:inset 0 0 0 1.5px #7a4a22}
+dialog form button:hover{background:#4a2410}
+dialog form button.quiet:hover{background:#7a4a2226}
+dialog button:focus-visible{outline-color:#7a2e10}
+/* everywhere there is: twenty-one prints pasted on one sheet, seven across and three down */
+#atlas{width:min(1240px,100% - 32px,(100vh - 290px)*2.3334 + 140px);min-width:min(800px,100% - 32px);padding:22px 28px 20px;overflow-x:hidden}
+#atlas header{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 20px;margin-bottom:18px}#atlas form{margin-left:auto}
+#atlas h1{margin:0}#atlas header p{margin:0;max-width:none;flex:1 1 240px;line-height:1.3;font-style:italic;color:#6b3f1c}
+#prints{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px 14px}
+#prints li{margin:0;max-width:none}
+#prints button{width:100%;padding:0;display:flex;flex-direction:column;align-items:stretch;color:inherit;text-align:center}
+#prints .plate{display:block;position:relative;padding:5px;background:#f6e7c1;box-shadow:0 1px 1px #5a2c0e55,0 3px 9px #5a2c0e40;transition:transform .28s cubic-bezier(.2,.8,.3,1),box-shadow .28s}
+#prints img{display:block;width:100%;height:auto;aspect-ratio:1;background:#cda972;-webkit-user-drag:none}
+#prints li:nth-child(3n+1) .plate{transform:rotate(-.7deg)}#prints li:nth-child(4n+2) .plate{transform:rotate(.8deg)}#prints li:nth-child(5n+3) .plate{transform:rotate(-1.1deg)}
+#prints .title{display:block;margin-top:7px;font-size:16px;line-height:1.16;min-height:2.32em;text-wrap:balance}
+/* the ones you haven't seen yet are only sketched in */
+#prints img{transition:filter .5s}#prints button:not(.been) img{filter:grayscale(1) sepia(1) contrast(.84) brightness(1.03) saturate(.82)}#prints button:not(.been):hover img,#prints button:not(.been):focus-visible img{filter:none}
+#prints button:hover .plate,#prints button:focus-visible .plate{transform:scale(1.07);box-shadow:0 2px 2px #5a2c0e44,0 12px 24px #5a2c0e66;z-index:1}
+#prints button:hover .title{color:#7a2e10}
+#prints button:active .plate{transform:scale(1.02)}
+/* a tick in red chalk on the ones you've been to */
+#prints .been:not([aria-current]) .plate::after{content:'';position:absolute;right:2px;bottom:-3px;width:26px;height:26px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 14.5C7.5 15.5 9.5 18 10.8 21.5 13 14 17 8 22.5 4' stroke='%23f6e7c1' stroke-width='6.5'/%3E%3Cpath d='M5 14.5C7.5 15.5 9.5 18 10.8 21.5 13 14 17 8 22.5 4' stroke='%23a5301a' stroke-width='2.9'/%3E%3C/svg%3E") center/contain no-repeat}
+#prints [aria-current] .plate{background:#a5301a}
+#prints [aria-current] .plate::before{content:"you're here";position:absolute;left:50%;top:-9px;transform:translateX(-50%) rotate(-2deg);padding:0 9px 1px;font-size:15px;line-height:1.25;font-style:italic;white-space:nowrap;color:#f6e7c1;background:#a5301a}
+@media (pointer:coarse){.mouse{display:none}}@media not all and (pointer:coarse){.finger{display:none}}
+@media (max-width:831px){#atlas header{gap:8px 20px}#atlas{width:min(600px,100% - 24px);min-width:0;padding:20px 18px}#prints{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
+@media (max-height:520px){#about form{padding-top:8px;padding-bottom:12px}}
+@media (max-width:480px){#about{--side:18px}#prints .title{font-size:15px}#prints .plate{padding:4px}dialog form button{padding:0 16px}}
+@media (max-width:1000px) and (min-width:761px){#say{max-width:min(620px,calc(100% - 340px))}.pick:not(.solo) #say{margin-bottom:58px}}
 @media (max-width:760px){#say{bottom:max(104px,calc(env(safe-area-inset-bottom) + 98px))}}
-@media (max-height:520px) and (min-width:561px){#say{max-width:calc(100% - 340px);bottom:max(14px,calc(env(safe-area-inset-bottom) + 6px));font-size:19px}}
+@media (max-height:520px) and (min-width:561px){#say{max-width:calc(100% - 340px);bottom:max(14px,calc(env(safe-area-inset-bottom) + 6px));font-size:19px}.pick:not(.solo) #say{margin-bottom:62px}}
 @media (max-width:560px){#say{font-size:19px;padding:8px 16px 9px}#corner button{font-size:16px;padding:0 9px}#birds{top:58px}#wing{bottom:max(24px,calc(env(safe-area-inset-bottom) + 18px))}dialog{padding:20px 18px}body{font-size:18px}}
-@media (prefers-reduced-motion:reduce){#c,#say,#wait,#birds,#fleet,#fleet button{transition-duration:.01s}}
+@media (prefers-reduced-motion:reduce){#c,#say,#wait,#birds,#fleet,#fleet button,#prints .plate,#prints img,dialog summary::before{transition-duration:.01s}}
 
 /* worlds with their own way of getting about have no use for the machines */
-.solo #fleet{display:none}
+.solo #fleet [data-ship]{display:none}
+.solo #fleet #worlds{margin-left:0}
 .solo:not(.press) #wing{display:none}

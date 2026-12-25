@@ -17,24 +17,35 @@ Some of the worlds have nothing to do with Leonardo. In those there's no machine
 |---|---|
 | ![A blue kitchen with a gap in the middle of it the shape of a person, and another kitchen showing through](pictures/kitchen.jpg) | ![The roots of an oak from underneath, with a hare drawn among them in light](pictures/roots.jpg) |
 
-Add a name to the address to go straight to one:
+There are twenty-one worlds. Point to the bottom left corner and click Worlds (or press M) for a sheet with a picture of each. The ones you haven't been to are only sketched in.
+
+![A sheet of old paper with twenty-one small square pictures on it. Some are in colour with a red tick, the rest are in brown ink](pictures/worlds.jpg)
+
+You can also add a name to the address to go straight to one. The first nine are Leonardo's:
 
 | Address ends in | World |
 |---|---|
-| `#colour` | The Colour That Isn't There |
-| `#deluge` | The Deluge (this one is half his) |
+| `#page` | The First Page |
+| `#city` | The City of Wax |
+| `#nave` | The Cathedral with a Pulse |
+| `#hall` | The Long Hall |
+| `#sea` | The Sea of Domes |
+| `#stair` | The Double Stair |
+| `#orrery` | The Heavens by Candlelight |
+| `#flock` | The Flock |
+| `#word` | The Country of Words |
+| `#deluge` | The Deluge |
 | `#body` | The Body |
-| `#forest` | Under the Forest |
-| `#firstlight` | First Light |
 | `#orchard` | The Orchard |
 | `#laststar` | The Last Star |
+| `#asleep` | Falling Asleep |
+| `#forest` | Under the Forest |
+| `#firstlight` | First Light |
+| `#colour` | The Colour That Isn't There |
 | `#missing` | The Missing Thing |
 | `#everyone` | Everyone Alive |
-| `#asleep` | Falling Asleep |
 | `#teacup` | Storm in a Teacup |
 | `#slowtime` | Slow Time |
-
-Leonardo's own are `#page`, `#city`, `#nave`, `#hall`, `#sea`, `#stair`, `#orrery`, `#flock` and `#word`.
 
 It runs in a browser with WebGL 2. There's nothing to install or build.
 
@@ -53,7 +64,8 @@ Then open http://localhost:8000.
 - Steer with the mouse, a finger or the arrow keys. Push up to dive, pull down to climb.
 - Press and hold (or hold the space bar) to flap.
 - Click things (or tap them, or press Enter for whatever's ahead). Candles go out, statues turn to look, words get crossed out and rewritten. It's different in every world.
-- 1, 2 and 3 swap machines. The icons are in the bottom left corner, the sound and the "What is this?" page in the top right. Both hide while you fly; point at the corner or tap to bring them back.
+- 1, 2 and 3 swap machines, and M opens the sheet of worlds. The icons for both are in the bottom left corner. The sound and the "What is this?" page are in the top right. Both corners hide while you fly; point at one, or tap, to bring them back.
+- "What is this?" is different in every world. It says how to get about there and gives you a hint, and another if you ask.
 - After a while your shadow gets up and stands in front of you with the next room showing through it. Fly into it to go there, or turn away and it'll come back later. Flying low calls it sooner. You can't crash.
 
 ## Find your way round
@@ -66,6 +78,7 @@ Then open http://localhost:8000.
 - `js/touch.js` works out what you clicked and what it does about it.
 - `js/contraptions.js` has the old flying machines that throw the shadows.
 - `js/visits.js` and `js/mate.js` are the surprises.
+- `js/guide.js` has the name of every world and what "What is this?" says there. `js/atlas.js` is that page and the sheet of pictures.
 - `js/words.js` is what people say, `js/sound.js` is the music, all made up on the spot.
 - `tools/` takes test shots and flies the machines about to look for crashes. The scripts in `tools/art/` made the files in `art/`; they're kept for reference and expect the original scans and pictures beside them.
 - `sketches/` has the first concept drawings.
