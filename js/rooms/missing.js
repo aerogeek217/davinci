@@ -8,7 +8,7 @@ const { sin, cos, exp, sqrt, abs, min, max, atan2, hypot } = Math;
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k;
 
 // ---- the shape. Nobody says what it's the shape of. x, y, z, how round
-const GAP = (() => { const K = [[-2.2, 15.75, .8, 1.15], [-1.4, 14.1, .7, .95], [-.1, 12.6, .3, 1.95], [.9, 10.9, 0, 2.6], [1.0, 9, -.2, 2.45], [.55, 7.1, -.1, 2.0], [.1, 5.3, .1, 1.8], [-.1, 3.6, .2, 1.7], [-.1, 2.15, .1, 1.5], [.1, 1.05, 0, 1.0]], P = new THREE.CatmullRomCurve3(K.map(k => V(k[0], k[1], k[2]))), W = new THREE.CatmullRomCurve3(K.map((k, i) => V(k[3], i, 0))), n = 15; return Array.from({ length: n }, (_, i) => { const t = i / (n - 1), p = P.getPoint(t); return [p.x, p.y, p.z, W.getPoint(t).x]; }); })();
+const GAP = (() => { const K = [[-1.95, 15.4, .9, 1.3], [-.9, 13.85, .7, .75], [.25, 12.1, .2, 1.95], [1.05, 10.4, -.1, 2.15], [.75, 8.4, -.2, 1.85], [.05, 6.6, 0, 1.95], [-.55, 4.8, .2, 2.2], [-.65, 3.1, .2, 2.05], [-.3, 1.8, .1, 1.5], [.5, .95, 0, .85]], P = new THREE.CatmullRomCurve3(K.map(k => V(k[0], k[1], k[2]))), W = new THREE.CatmullRomCurve3(K.map((k, i) => V(k[3], i, 0))), n = 15; return Array.from({ length: n }, (_, i) => { const t = i / (n - 1), p = P.getPoint(t); return [p.x, p.y, p.z, W.getPoint(t).x]; }); })();
 const NB = GAP.length;
 // the same outline, for everything that has to leave room for it. at: a vec2 in units, feet at 0. gives gs, how far outside
 const OUTLINE = at_ => `float gs;{const vec3 GB[${NB}]=vec3[${NB}](${GAP.map(b => `vec3(${b[0].toFixed(3)},${b[1].toFixed(3)},${b[3].toFixed(3)})`)});vec2 gp=${at_};float sm=0.;for(int i=0;i<${NB};i++)sm+=exp(-clamp((length(gp-GB[i].xy)-GB[i].z)/.6,-40.,40.));gs=-.6*log(sm);}`;
@@ -49,12 +49,12 @@ void main(){vec2 th=(vUv-.5)*vec2(uAsp,1.);float z0=texture(gA,vUv).z;
   // nearer than it is: nothing happens to you
   if((z0>0.&&z0<uL.x-.6)||(z0<=0.&&th.y<uM.y)){oA=texture(gA,vUv);oB=texture(gB,vUv);oC=texture(gC,vUv);return;}
   // how far outside the shape this is, and which way is out
-  float kk=uL.y,sw=0.;vec2 n=vec2(0.);for(int i=0;i<${NB};i++){vec2 d=th-uG[i].xy;float l=length(d)+1e-5,e=exp(-min(60.,max(-60.,(l-uG[i].z)/kk)));sw+=e;n+=d/l*e;}
-  float sd=-kk*log(sw);n/=sw;n/=max(length(n),.35);float w=uL.z,op=uL.w,d=sd-op;
+  float kk=uL.y,sw=0.,lw=0.;vec2 n=vec2(0.);for(int i=0;i<${NB};i++){vec2 d=th-uG[i].xy;float l=length(d)+1e-5,e=exp(-min(60.,max(-60.,(l-uG[i].z)/kk)));sw+=e;n+=d/l*e;lw+=uG[i].z*e;}
+  float sd=-kk*log(sw);n/=sw;n/=max(length(n),.35);float lo_=lw/sw,w=lo_*1.12,op=uL.w,d=sd-op;
   // inside this line the light has been the long way round, and it's late
   if(d<0.){float x=clamp(1.+sd/(w*.86),0.,1.);float disp=(sd>0.?w*w/(w+sd):w*sqrt(x))*uM.x;vec2 p=clamp((th-n*disp)/uM.w,vec2(-.5*uAsp,-.5)+.002,vec2(.5*uAsp,.5)-.002);
-    vec4 A=texture(hA,S(p));oB=texture(hB,S(p));oC=texture(hC,S(p));oB.g=max(oB.g,.21*(1.-smoothstep(0.,.02,sd)));float c=smoothstep(.80,.16,x),c2=smoothstep(.60,.30,x);oA=vec4(mix(A.xyz,vec3(.5,.5,uL.x),c2),A.w+4.);oB=vec4(mix(oB.r,.5,c),mix(oB.g,.54,c),oB.b*(1.-c2),oB.a*(1.-c));oC.rgb=mix(oC.rgb,vec3(1.),c);return;}
-  float W=w+op;vec2 al=n*W*W/(W+d);float kp=0.;vec2 best=th-al;const int N=22;
+    vec4 A=texture(hA,S(p));oB=texture(hB,S(p));oC=texture(hC,S(p));oB.g=max(oB.g,.21*(1.-smoothstep(0.,.02,sd)));float c=smoothstep(.70,.02,x),c2=smoothstep(.42,.12,x);oA=vec4(mix(A.xyz,vec3(.5,.5,uL.x),c2),A.w+4.);oB=vec4(mix(oB.r,.5,c),mix(oB.g,.54,c),oB.b*(1.-c2),oB.a*(1.-c));oC.rgb=mix(oC.rgb,vec3(1.),c);return;}
+  float W=w*1.25+op;vec2 al=n*W*W/(W+d);float kp=0.;vec2 best=th-al;const int N=22;
   for(int i=1;i<=N;i++){float k=float(i)/float(N);k=1.-(1.-k)*(1.-k);if(i==N)k=.9999;vec2 p=th-al*k;float zs=Z(p),zr=uL.x/(1.-k);if(zs<uL.x-.6)continue;
     if(zs<=zr*1.0005){if(zr-zs<zs*.35+2.){float lo=kp,hi=k;for(int j=0;j<5;j++){float c=(lo+hi)*.5;if(Z(th-al*c)<=uL.x/(1.-c))hi=c;else lo=c;}best=th-al*hi;break;}}else best=p;kp=k;}
   vec2 uv=S(best);oA=texture(gA,uv);oB=texture(gB,uv);oC=texture(gC,uv);
@@ -95,9 +95,9 @@ const LIE = [0, -3.32, 0, 0, -1.02, .92, 0, 0, 0, -.42, .35, .35, 0, -.45, 1.95,
 const STAND = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], CROUCH = [-.2, -.95, -.12, -.1, -.55, .5, 0, 0, .1, .2, .3, .3, 0, -.35, .75, -.3, -.15, .4, -.2, .35, -.75, .55, .3, -.65, .5];
 function gallop(ph, o) { const s = sin(ph), c = cos(ph), leg = (p, k) => { const a = sin(p), f = max(0, cos(p)); return [a * .85 * k, -f * 1.05 + .1, -f * .5]; }; o[0] = 0; o[1] = .35 + .38 * sin(ph + .6); o[2] = .13 * sin(ph - .4); o[3] = -.20 * s; o[4] = -.50 + .12 * s; o[5] = .42; o[6] = o[7] = 0; o[8] = .5; o[9] = .85 + .2 * c; o[10] = .1; o[11] = -.1; o[12] = 0;
   [leg(ph, 1.1), leg(ph - .55, 1.1)].forEach((l, i) => { o[13 + i * 3] = l[0]; o[14 + i * 3] = l[1] ; o[15 + i * 3] = l[2]; }); [leg(ph + 2.6, 1), leg(ph + 2.1, 1)].forEach((l, i) => { o[19 + i * 3] = l[0]; o[20 + i * 3] = -l[1] * -.55; o[21 + i * 3] = -l[1] * .5; }); return o; }
-const boneM = Array.from({ length: NBONE }, () => new THREE.Matrix4());
-function pose(P, out) { const e = new THREE.Euler(), R_ = new THREE.Matrix4(), A = new THREE.Matrix4(), B = new THREE.Matrix4(); const rot = b => { const l = (b - 9) % 3; switch (b) { case 0: return e.set(0, 0, P[2]); case 1: return e.set(0, 0, P[3]); case 2: return e.set(0, P[6] * .5, P[4], 'YZX'); case 3: return e.set(P[7], P[6] * .5, P[5], 'YZX'); case 4: return e.set(P[8] * .6, 0, P[8]); case 5: return e.set(-P[8] * .6, 0, P[8]); case 6: return e.set(0, P[12] * .6, -P[9], 'YZX'); case 7: return e.set(0, P[12] * .5, -P[10], 'YZX'); case 8: return e.set(0, P[12] * .4, -P[11], 'YZX'); default: return e.set(0, 0, P[13 + (b - 9)]); } };
-  for (let b = 0; b < NBONE; b++) { const [, pa, x, y, z] = BONES[b]; R_.makeRotationFromEuler(rot(b)); e.order = 'XYZ'; A.makeTranslation(x + (b ? 0 : P[0]), y + (b ? 0 : P[1]), z).multiply(R_).multiply(B.makeTranslation(-x, -y, -z)); if (pa < 0) boneM[b].copy(A); else boneM[b].multiplyMatrices(boneM[pa], A); out[b].copy(boneM[b]); } }
+const X_ = V(), boneM = Array.from({ length: NBONE }, () => new THREE.Matrix4());
+function pose(P, out, head = 1) { const e = new THREE.Euler(), R_ = new THREE.Matrix4(), A = new THREE.Matrix4(), B = new THREE.Matrix4(); const rot = b => { const l = (b - 9) % 3; switch (b) { case 0: return e.set(0, 0, P[2]); case 1: return e.set(0, 0, P[3]); case 2: return e.set(0, P[6] * .5, P[4], 'YZX'); case 3: return e.set(P[7], P[6] * .5, P[5], 'YZX'); case 4: return e.set(P[8] * .6, 0, P[8]); case 5: return e.set(-P[8] * .6, 0, P[8]); case 6: return e.set(0, P[12] * .6, -P[9], 'YZX'); case 7: return e.set(0, P[12] * .5, -P[10], 'YZX'); case 8: return e.set(0, P[12] * .4, -P[11], 'YZX'); default: return e.set(0, 0, P[13 + (b - 9)]); } };
+  for (let b = 0; b < NBONE; b++) { const [, pa, x, y, z] = BONES[b]; R_.makeRotationFromEuler(rot(b)); e.order = 'XYZ'; A.makeTranslation(x + (b ? 0 : P[0]), y + (b ? 0 : P[1]), z).multiply(R_); if (b === 3 && head !== 1) A.scale(X_.setScalar(head)); A.multiply(B.makeTranslation(-x, -y, -z)); if (pa < 0) boneM[b].copy(A); else boneM[b].multiplyMatrices(boneM[pa], A); out[b].copy(boneM[b]); } }
 const DOG = { vhead: `uniform mat4 uBone[${NBONE}];`, vobj: `{float a=floor(k.z+.5),b2=floor(a/32.),b1=a-b2*32.;mat4 B=uBone[int(b1)]*(1.-k.w)+uBone[int(b2)]*k.w;p=(B*vec4(p,1.)).xyz;n=normalize(mat3(B)*n);}` };
 
 export const info = { lights: 4, lens: LENS };
@@ -126,6 +126,9 @@ export const surf = {
     float tone=mix(mix(.36,.17,cm),mix(.70,1.10,max(cm,glow*.0)),day);tone=mix(tone,mix(.15,.36,glow),nt);ink=max(ink,m*rim*(1.-nt)*.8*step(.02,cl+day));
     float d1=smoothstep(.36+.06*n,.35+.06*n,el),d2=smoothstep(.17+.05*n,.16+.05*n,el);tone=mix(tone,.36+.34*d1+.40*d2,dawn);pig=mix(pig,mix(vec3(.80,.72,.95),mix(vec3(1.,.74,.62),vec3(1.,.90,.66),d2),d1),dawn);
     if(nt>.01){float la=asin(clamp(d.y,-1.,1.)),lo=atan(d.z,d.x)+uTime*.006;vec2 s=vec2(lo*9.,la*11.);vec2 c=floor(s);vec2 o=.2+.6*h22(c);float mm=h21(c+5.);float dd=length((fract(s)-o)*vec2(cos(la)*1.2,1.));float R=.02+.09*mm*mm;float star=smoothstep(R,R*.5,dd)*nt*step(.35,mm)*smoothstep(-.02,.05,el);emis=star*2.2;pig=mix(pig,vec3(1.,.93,.72),star);}
+    float la_=asin(clamp(d.y,-1.,1.)),az_=atan(d.z,d.x);if(m>.5){vec2 a_=vec2(az_+1.5708,la_);a_.x-=6.28318*floor(a_.x/6.28318+.5);
+      if(day>.05&&nt<.5){${OUTLINE('vec2(9.-(a_.y-.235)*62.*1.4-9.+.6*vn(a_*40.),(a_.x+.60)*46.+8.)')}float cv=smoothstep(.25,.0,gs)*smoothstep(.2,.6,day);tone=mix(tone,1.10,cv);ink=max(ink,line(abs(gs),.10)*day*.9);pig=mix(pig,vec3(1.),cv);}
+      if(nt>.05){${OUTLINE('vec2((a_.x-.36)*38.,(a_.y-.10)*38.)')}float k_=fract(atan(a_.y-.33,a_.x-.36)*3.9);ink=max(ink,0.);float ch=line(abs(gs),.05)*nt*step(.16,k_)*step(k_,.84);ink=mix(ink,-.55,ch);float st_=smoothstep(.30,.12,length(vec2(gs,min(k_,1.-k_)*5.)))*nt;emis=max(emis,st_*2.4);pig=mix(pig,vec3(1.,.93,.72),st_);}}
     lift=tone*m;chk=0.;`,
   // crockery. At night somebody's in
   153: `float gl=vn(vec2(uv.x*9.,uv.y*3.)+vK.y);alb=.95-.10*gl;spec=.5;float t=h11(vK.y*3.1);float bd=line(abs(uv.y-.62),.018)+line(abs(uv.y-.70),.008);pig=t<.35?vec3(.42,.58,.80):t<.65?vec3(1.,.95,.84):t<.85?vec3(.86,.52,.32):vec3(.55,.70,.52);pa=t<.35||t>.65?.75:.35;ink=min(1.,bd)*.7;hs=.9;hp=vP;hd=normalize(vec3(.4,.85,.3));sp=5.;
@@ -139,6 +142,8 @@ export const surf = {
   // hedges
   159: `alb=.50-.22*vn(uv*vec2(40.,3.));pig=vec3(.36,.54,.28);pa=.85;hp=vP;sp=5.;hd=normalize(vec3(.3,.9,.3));ink=smoothstep(.70,.76,vn(uv*vec2(90.,5.)))*.7*smoothstep(900.,200.,vZ);wrapL=.3;lineS=.8;`,
   162: `alb=mix(.12,.42,uv.y);pig=vec3(.46,.62,.26);pa=.5;hs=0.;lineS=.0;ink=.6*(1.-uv.y);`,
+  // the only red thing here
+  163: `float st=smoothstep(.16,.13,abs(vO.y+.1*vO.x));alb=mix(.80,.97,st);pig=mix(vec3(.95,.10,.05),vec3(1.,.96,.86),st);pa=1.;hs=.7;sp=3.4;wrapL=.4;emis=mix(.10,.0,st);ink=line(abs(abs(vO.y+.1*vO.x)-.15),.012)*.7;`,
   // rain
   160: `if(h11(floor(vK.w*997.+.5))>uRoomT.w*1.05)discard;alb=.1;hs=0.;lineS=0.;chk=0.;if(vK.w>.6){ink=-1.;alb=.9;lift=.4;}else ink=1.;`,
   161: `alb=mix(.16,.55,uRoomU.x);pig=vec3(.6,.6,.7);pa=.4;hs=0.;lineS=.5;trans=.3;`,
@@ -197,7 +202,7 @@ export function geo(art, Q) {
   G.loaf = one(b => b.lathe(Array.from({ length: 17 }, (_, i) => { const a = i / 16 * PI; return [sin(a) + .001, -cos(a) * .62]; }), 40, new THREE.Matrix4().makeScale(1.5, 1.05, .95), 43, (a, y) => .05 * sin(a * 3) * sin(y * 4) + (y > .3 ? -.10 * max(0, 1 - abs(sin(a * 2)) * 7) : 0)));
   G.slice = one(b => { const f = a => { const c = cos(a), s_ = sin(a); return [c * 1.32 * (s_ > .2 ? 1.12 : 1) / Math.pow(Math.pow(abs(c), 3.5) + Math.pow(abs(s_), 3.5), 1 / 3.5) * (s_ > .75 ? .97 : 1), 1.42 + s_ * 1.42 / Math.pow(Math.pow(abs(c), 3.5) + Math.pow(abs(s_), 3.5), 1 / 3.5)]; }; b.as(156); for (const z of [.13, -.13]) b.sheet((u, v) => { const [x, y] = f(u * TAU); return V(x * (1 - v), mix(y, 1.42, v), z); }, 64, 10); });
   G.dog = dogShape(Q.low ? .17 : .115);
-  G.ball = one(b => b.geo(new THREE.SphereGeometry(.85, 28, 20), null, 154));
+  G.ball = one(b => b.geo(new THREE.SphereGeometry(.85, 28, 20), null, 163));
   return G;
 }
 
@@ -216,7 +221,7 @@ export function make(C, R, G) {
   both(G.ground, GROUND, 1); both(G.sky, SKY, 1);
   const NEAR = { vhead: LEAN, vobj: `p=lean(p);` };
   both(G.table, { kinds: [1], ...NEAR }); both(G.chair, { kinds: [1], ...NEAR });
-  const lamp = both(G.lamp, { kinds: [154], noShadow: 1 }, 1), cord = both(G.cord, { kinds: [3], RIBBON: 1, ribbon: 1.6, noShadow: 1 }, 1), ball = both(G.ball, { kinds: [154] });
+  const lamp = both(G.lamp, { kinds: [154], noShadow: 1 }, 1), cord = both(G.cord, { kinds: [3], RIBBON: 1, ribbon: 1.6, noShadow: 1 }, 1), ball = both(G.ball, { kinds: [163] });
   for (const m of both(G.loaf, { kinds: [43] })) { m.position.set(11.6, 8.1, -1.6); m.rotation.y = .5; } for (const m of both(G.slice, { kinds: [156] })) { m.position.set(9.2, 7.52, .9); m.rotation.set(-.22, .12, 0); }
   // the shelf. piece, along the wall, how high, and where in the valley it's bound for
   const POTS = [['jug', -14.4, 0, -10.6, -9.4], ['cup', -11.9, 0, -8.6, -7.8], ['teapot', -8.9, 0, -7.1, -9.6], ['jar', -5.4, 0, -4.2, -9.2], ['mill', -14.5, 1, -6.0, -8.2], ['pan', -11.8, 1, -9.0, -10.4], ['cup', -8.2, 1, -5.1, -7.2], ['jug', -5.6, 1, -4.9, -10.4], ['jar', -10.2, 1, -7.4, -7.0],
@@ -234,13 +239,16 @@ export function make(C, R, G) {
     vec3 w=Wd(q+tn*g*(r2-.5)*3.2,1.,hh);float s=mix(2.7,1.1+1.1*r1,g)*pow(uRoomT.x,.66);float a=g*r1*6.;p=vec3(cos(a)*p.x-sin(a)*p.z,p.y,sin(a)*p.x+cos(a)*p.z);p.z*=mix(.02,1.,g);p=w+vec3(tn.x*p.x+inn.x*(p.z+.02),p.y-.04*g,tn.y*p.x+inn.y*(p.z+.02))*s;n=normalize(vec3(tn.x*n.x+inn.x*n.z,n.y,tn.y*n.x+inn.y*n.z));if((j>.5&&g<.01)||dot(inn,uCam.xz-w.xz)<0.)p=vec3(0.,-9e3,0.);M=mat4(1.);}` };
   for (const [un, par] of [[now], [then, old]]) R.many(G.tree, { ...TREES, uniforms: un }, SP.length, (i, m) => { const p = SP[i]; m.makeTranslation(p[0], p[1], p[2]); m.elements[0] = 2 + p[3]; }, 1, par);
   R.add(G.hedge, { kinds: [159], noShadow: 1, uniforms: now, vhead: WORLD, vobj: `{float g=smoothstep(.12,.65,uRoomT.z);vec3 b=Wp(position.xz);vec2 cd=abs(n.x)>abs(n.z)?vec2(sign(n.x),0.):vec2(0.,sign(n.z));p=b+vec3(cd.x*abs(k.z),k.w-.05,cd.y*abs(k.z))*g*13.;if(g<.01)p=vec3(0.,-9e3,0.);}` }, 1);
-  const rain = R.add(G.rain, { kinds: [160], RIBBON: 1, ribbon: 1.05, noShadow: 1, fog: 0, uniforms: now, vhead: `vec3 drop(vec3 s,float y){vec2 o=vec2(.1,0.),v=o-uCam.xz;float D=length(v);v/=D;vec2 r=vec2(-v.y,v.x);vec2 c=s.xz*54.+vec2(y*.17,0.)-uCam.xz;float t=dot(c,v),l=dot(c,r);float a=(5.6+26.*uBeat)*smoothstep(50.,13.,y-40.*uBeat)*max(0.,t/D);l=(l<0.?-1.:1.)*sqrt(l*l+a*a);return vec3(uCam.xz+v*t+r*l,y).xzy;}`, vobj: `{float y=mod(position.y*78.-uTime*(88.+20.*k.w),78.)-7.+uv.x*mix(9.,20.,k.w);p=drop(position,y);n=normalize(drop(position,y+.3)-p);k.z=.05;}` }, 1);
+  const rain = R.add(G.rain, { kinds: [160], RIBBON: 1, ribbon: 1.05, noShadow: 1, fog: 0, uniforms: now, vhead: `vec3 drop(vec3 s,float y){vec2 o=vec2(.1,0.),v=o-uCam.xz;float D=length(v);v/=D;vec2 r=vec2(-v.y,v.x);vec2 c=s.xz*54.+vec2(y*.17,0.)-uCam.xz;float t=dot(c,v),l=dot(c,r);float a=5.6*smoothstep(50.,13.,y)*max(0.,t/D);l=(l<0.?-1.:1.)*sqrt(l*l+a*a);return vec3(uCam.xz+v*t+r*l,y).xzy;}`, vobj: `{float y=mod(position.y*78.-uTime*(88.+20.*k.w),78.)-7.+uv.x*mix(9.,20.,k.w);p=drop(position,y);{vec2 v=normalize(-uCam.xz),c=p.xz-uCam.xz;if(uBeat>.03&&abs(dot(c,vec2(-v.y,v.x)))<(4.+24.*uBeat)*max(0.,dot(c,v)/length(uCam.xz)))p.y=-9e3;}n=normalize(drop(position,y+.3)-p);k.z=.05;}` }, 1);
   R.many(G.tuft, { kinds: [162], noShadow: 1, uniforms: now, vhead: WORLD + LEAN, vobj: `{vec3 t=instanceMatrix[3].xyz;float s=instanceMatrix[0].x*smoothstep(.35,.8,uRoomT.z);p.xz+=p.y*p.y*.12*vec2(sin(uTime*1.3+t.x*.2+t.z*.1),.3);p=p*s+vec3(t.x,dip(t.xz)-.05,t.z);p=lean(p);M=mat4(1.);if(s<.02)p.y=-9e3;}` }, C.Q.low ? 260 : 700, (i, m) => { const a = rnd(i + 11) * TAU, r = 9 + 95 * Math.pow(rnd(i + 511), .8); m.makeTranslation(cos(a) * r, 0, sin(a) * r); m.elements[0] = .5 + .8 * rnd(i + 71); }, 1);
   // birds
   const flapK = { value: 1 };
   const NBIRD = C.Q.low ? 70 : 130, birds = R.many(G.bird, { kinds: [161], noShadow: 1, uniforms: { ...now, uFlapK: (flapK) }, vobj: `{float ph=instanceMatrix[3].x*.02+vK.y;float fl=uGlow;float bw=abs(p.x);if(bw>.06){float an=(sin(uTime*(9.+fract(vK.y*.37)*4.)+vK.y)*.8*(.6+bw)+.15)*fl;float r=bw-.06;p.x=sign(p.x)*(.06+r*cos(an));p.y+=r*sin(an);}}`.replace('uGlow', 'uFlapK'), vhead: 'uniform float uFlapK;' }, NBIRD, (i, m) => m.makeTranslation(0, -9e3, 0), 1);
-  const bones = { value: Array.from({ length: NBONE }, () => new THREE.Matrix4()) }, dog = R.add(G.dog, { kinds: [155], ...DOG, uniforms: { ...now, uBone: bones } }, 0), P = LIE.slice();
-  const st = R.st = { LIE, UPRIGHT, STAND, CROUCH, gallop, g: 0, az: 0, open: 0, hold: 0, T, S };
+  const rig = (par, un) => { const B = { value: Array.from({ length: NBONE }, () => new THREE.Matrix4()) }; return { P: UPRIGHT.slice(), B, m: R.add(G.dog, { kinds: [155], ...DOG, uniforms: { ...un, uBone: B } }, 0, par) }; };
+  const dog = rig(undefined, now), pup = rig(old, then), W1 = UPRIGHT.slice(), W2 = UPRIGHT.slice();
+  const lerpP = (o, a, b, k) => { for (let i = 0; i < o.length; i++) o[i] = mix(a[i], b[i], k); return o; };
+  const mouth = (d, o) => o.set(4.9, 5.85, 0).applyMatrix4(d.B.value[3]).applyMatrix4(d.m.matrixWorld);
+  const st = R.st = { LIE, UPRIGHT, STAND, CROUCH, gallop };
   const oldG = Object.assign(I.g.clone(), {}); let frames = 0;
   // the kitchen as it was, seen from the same place. It only gets drawn every few frames, the way you remember things
   function remember(cam) {
@@ -255,21 +263,90 @@ export function make(C, R, G) {
   function bend(cam) { const h = 2 * Math.tan(cam.fov * PI / 360), zz = -D.set(0, 8.5, 0).applyMatrix4(cam.matrixWorldInverse).z;
     GAP.forEach((b, i) => { X.set(b[0], b[1], b[2]).applyMatrix4(cam.matrixWorldInverse); const s = 1 / (-X.z * h); LU.uG.value[i].set(X.x * s, X.y * s, b[3] * s, 0); }); const s = 1 / (zz * h);
     LU.uL.value.set(zz, .62 * s, 3.4 * s, (.2 + 17 * st.open) * s); X.set(0, 0, 0).project(cam); LU.uM.value.set(1.15, X.y * .5, 0, WIDE); LU.uAsp.value = cam.aspect; ['A', 'B', 'C'].forEach((k, i) => { LU['h' + k].value = oldG.textures[i]; }); }
-  return { own: true, press: 'look', show: 110,
-    enter() { dress(To, 1); st.g = 0; st.az = 0; st.open = 0; frames = 0; u.uFog.value = 0; u.uWob.value = 1.4; u.uPig.value = .85; },
+  // ---- birds. They were on the wallpaper
+  const BIRDS = Array.from({ length: NBIRD }, (_, i) => { const per = rnd(i + 3.3) * 62, side = per < 17 ? 0 : per < 31 ? 1 : per < 48 ? 2 : 3, k = (Math.floor(rnd(i + 8) * 5) + .25 + .5 * (i % 2)) / 5; const [x, z] = side === 0 ? [mix(-HX, HX, k), -HZ] : side === 1 ? [HX, mix(-HZ, HZ, k)] : side === 2 ? [mix(-HX, HX, k), HZ] : [-HX, mix(-HZ, HZ, k)];
+    return { x, z, h: (8.9 + 1.9 + 3.5 * (i % 3)) / HT, side, off: .205 + .13 * rnd(i + 21), a: rnd(i + 5) * TAU, r: 26 + 30 * rnd(i + 6), y: 17 + 17 * rnd(i + 7), w: .8 + .4 * rnd(i + 9), X: (rnd(i + 31) + rnd(i + 32) - 1) * 26, Y: 2 + 28 * rnd(i + 33), s: -75 - 110 * rnd(i + 34), p: V(), v: V(0, 0, -1), up: 0 }; });
+  const F = V(), Rt = V(), Q0 = V(), Q1 = V(), Q2 = V(), Zc = V();
+  function fly(dt, g, t) { const on = g > .15 && g < .86; birds.visible = true; if (g < .6) st.str = 0; else if (!st.str) { st.str = 1; st.sT = 0; st.fw = V(-sin(st.az), 0, -cos(st.az)); st.rt = V(cos(st.az), 0, -sin(st.az)); } if (st.str) st.sT += dt;
+    for (let i = 0; i < NBIRD; i++) { const b = BIRDS[i], e1 = smooth(b.off, b.off + .035, g); let sc = 1.25;
+      Wd(T, b.x, b.z, 1, b.h, Q0); const nx = b.side === 1 ? -1 : b.side === 3 ? 1 : 0, nz = b.side === 0 ? 1 : b.side === 2 ? -1 : 0; Q0.x += nx * .08; Q0.z += nz * .08;
+      if (e1 < .001) { const sm = .62 * Math.pow(T.x, .8), vis = nx * (cam_.position.x - Q0.x) + nz * (cam_.position.z - Q0.z) > 0 ? 1 : 0; M.makeBasis(D.set(-nz, 0, nx), X.set(nx, 0, nz), Y.set(0, -1, 0)); M.scale(s_.setScalar(sm * vis + 1e-4)); M.setPosition(Q0); birds.setMatrixAt(i, M); b.p.copy(Q0); b.up = 0; continue; }
+      const R1 = min(b.r, .72 * 16 * T.x), a = b.a + t * b.w * 24 / b.r; Q1.set(cos(a) * R1, min(b.y, HT * T.y * .8) + 3 * sin(t * .9 + b.a * 3), sin(a) * R1);
+      const e2 = st.str ? smooth(0, 3.2, st.sT - 1.2 * b.w) : 0; if (e2 > 0) { const s = b.s + st.sT * 34 + max(0, st.sT - 4) * 22 * max(0, st.sT - 4) * .5; let Xp = b.X, Yp = b.Y + 3; // round it, whatever it is, and close up again after
+        const rho = 4.6 * exp(-(s * s) / 900); let bd = 1e9, cx = 0, cy = 0, cr = 0; for (const k of GAP) { const gx = k[0] * st.rt.x + k[2] * st.rt.z, q = hypot(Xp - gx, Yp - k[1]) - k[3]; if (q < bd) { bd = q; cx = gx; cy = k[1]; cr = k[3]; } } const l = max(.05, hypot(Xp - cx, Yp - cy)), nl = sqrt(l * l + (rho + cr * exp(-(s * s) / 900)) ** 2); Xp = cx + (Xp - cx) / l * nl; Yp = max(1.2, cy + (Yp - cy) / l * nl); const far = smooth(40, 700, s); Xp *= 1 - .4 * far; Yp += far * 150;
+        Q2.copy(st.fw).multiplyScalar(s).addScaledVector(st.rt, Xp); Q2.y += Yp; Q1.lerp(Q2, e2); if (s > 1200) sc = 0; else sc *= 1 + far * 2.5; }
+      Q0.lerp(Q1, e1); D.copy(Q0).sub(b.p); if (dt > 0 && D.lengthSq() > 1e-6) b.v.lerp(D.normalize(), 1 - exp(-dt * 6)); b.p.copy(Q0); Zc.copy(b.v).normalize().negate(); D.set(0, 1, 0).cross(Zc).normalize(); X.crossVectors(Zc, D); M.makeBasis(D, X, Zc); M.scale(s_.setScalar(mix(.62 * Math.pow(T.x, .8), sc, e1) + 1e-4)); M.setPosition(Q0); birds.setMatrixAt(i, M); }
+    birds.instanceMatrix.needsUpdate = true; flapK.value = smooth(.2, .26, g); }
+
+  // ---- the dog and the ball
+  const HOME = V(-8.2, 0, 5.2), REST = V(-1.9, .85, 6.3), BP = V(), BV = V(), LAND = V(), roll = new THREE.Quaternion(), RQ = new THREE.Quaternion(), wasB = V();
+  const face = (d, x, y, z, k = 1) => { // look at something
+    mouthless.set(3.2, 6.4, 0).applyMatrix4(d.B.value[2]).applyMatrix4(d.m.matrixWorld); const dx = x - mouthless.x, dy = y - mouthless.y, dz = z - mouthless.z, ya = atan2(-dz, dx) - d.m.rotation.y, yy = atan2(sin(ya), cos(ya)); return [clamp(yy, -1.5, 1.5) * k, clamp(atan2(dy, hypot(dx, dz)), -.7, .9) * k]; }, mouthless = V();
+  const tune = f => { const S_ = C.sound; if (S_?.on && S_.c) f(S_, S_.c.currentTime); };
+  const thud = (v, f = 150) => tune((S_, c) => { S_.tone(f, c, .12, .10 * v, 'sine', S_.master, .004, .1); S_.hiss(c, .05, .05 * v, 900, 'lowpass', 1, .004); });
+  function hound(dt, t, s) { const d = dog, P = d.P; st.bt += dt; let tgt = W1, rate = 5, wag = .10 * max(0, sin(t * .7)) * sin(t * 7), lookK = 1; const br = .012 * sin(t * 1.9);
+    lerpP(W1, UPRIGHT, LIE, st.chin); d.m.position.copy(HOME); d.m.rotation.y = 0; d.m.scale.setScalar(1); BP.copy(REST); let lx = 0, ly = 13, lz = 0;
+    if (!st.fin) { st.chinT = max(0, st.chinT - dt); st.chin += ((st.chinT > 0 ? 1 : 0) - st.chin) * (1 - exp(-dt * 1.6));
+      if (st.nud) { const k = st.nT += dt; st.chinT = 0; // push it over, and round it comes
+        const pu = smooth(0, .4, k) * (1 - smooth(.62, 1.1, k)); W1[4] -= .62 * pu; W1[5] += .15 * pu; W1[3] -= .10 * pu; W1[8] = .3; wag = .5 * sin(t * 13) * smooth(.8, 1.6, k);
+        if (k > .5) { const u_ = min(1, (k - .5) / 3.6), e = 1 - Math.pow(1 - u_, 1.8), a0 = atan2(REST.z, REST.x), r0 = hypot(REST.x, REST.z), th = a0 - TAU * (e < .06 ? e * e * 8.3 : e), r = r0 - 1.9 * smooth(0, .12, e) + 1.9 * smooth(.80, 1, e); BP.set(cos(th) * r, .85, sin(th) * r); lx = BP.x; ly = .8; lz = BP.z; if (u_ >= 1) { st.nud = 0; st.chinT = 5.5; } } else { lx = REST.x; ly = .8; lz = REST.z; } } }
+    else { const f = st.fin += dt, right = st.rt2, fwd = st.fw2; wag = 0; st.chin = 0;
+      const pu = smooth(0, .4, f) * (1 - smooth(.62, 1.1, f)); W1[4] -= .62 * pu; W1[5] += .15 * pu; W1[8] = .3;
+      // this time it doesn't come back
+      const k1 = smooth(.5, 1.5, f); BP.set(mix(REST.x, .1, k1), .85, mix(REST.z, -1.2, k1)); ball[0].visible = f < 1.7 || f > T0;
+      if (f > 1.6 && f < T0) W1[7] = .42 * smooth(2.0, 2.4, f) * (1 - smooth(3.4, 3.8, f)); const up = smooth(3.3, 4.2, f); lerpP(W2, W1, STAND, up); W2[8] = .3; W2[9] = .35 * up; tgt = W2; rate = 14;
+      if (f > T0) { const h = f - T0, u_ = min(1, h / 3.5), o = V(.6 * right.x, 11.5, .6 * right.z); BP.copy(o).lerp(LAND, u_); BP.y = mix(o.y, LAND.y, u_) + 4 * 62 * u_ * (1 - u_); if (u_ >= 1) { const q = h - 3.5; for (const [a, b, H_] of [[0, .8, 9], [.8, 1.35, 4], [1.35, 1.7, 1.2]]) if (q >= a && q < b) { const w = (q - a) / (b - a); BP.y += 4 * H_ * w * (1 - w); } BP.addScaledVector(BV, 22 * (1 - exp(-q * 1.1))); BP.y = max(BP.y, dip(T, BP.x, BP.z) + 1); } lx = BP.x; ly = BP.y; lz = BP.z; }
+      // out a little way, and then he looks back
+      const st1 = clamp((f - T0 - 1.5) / 1.1), a0 = atan2(HOME.z, HOME.x), aL = atan2(LAND.z, LAND.x); let da = atan2(sin(aL - a0), cos(aL - a0)); const run = max(0, f - T0 - 5.0), R0 = 19.5, L0 = 13 + abs(da) * R0; const go_ = st1 * 7 + (run < .5 ? run * run * 56 : run * 56 - 14); const at_ = (l, o) => { const l1 = 13; if (l < l1) { const k = l / l1, r = mix(hypot(HOME.x, HOME.z), R0, smooth(0, 1, k)), a = a0 + da * .25 * k; return o.set(cos(a) * r, 0, sin(a) * r); } const l2 = L0 * 1 - l1 - 13 * 0; if (l < l1 + abs(da) * .75 * R0) { const a = a0 + da * .25 + Math.sign(da) * (l - l1) / R0; return o.set(cos(a) * R0, 0, sin(a) * R0); } const l3 = l - l1 - abs(da) * .75 * R0; o.set(cos(aL) * (R0 + l3), 0, sin(aL) * (R0 + l3)); return o; };
+      const end = 13 + abs(da) * .75 * R0 + hypot(LAND.x, LAND.z) + 16 - R0; let l = go_, back = 0; if (l > end) { back = l - end; l = end - max(0, back - 26) * .8; } at_(l, D); at_(l + 1.5, X); D.y = dip(T, D.x, D.z); d.m.position.copy(D); let yaw = atan2(-(X.z - D.z), X.x - D.x); if (st1 <= 0) yaw = 0; else yaw = yaw * smooth(0, .5, st1); if (back > 0) yaw += PI * smooth(4, 26, back); st.yaw = yaw; d.m.rotation.y = yaw; const dc = d.m.position.distanceTo(cam_.position); d.m.scale.setScalar(1 + smooth(60, 260, dc) * .7);
+      const mv = (st1 > 0 && st1 < 1 ? .55 : 0) + smooth(0, .5, run); if (mv > 0) { gallop(st.ph += dt * (run > 0 ? 13.5 : 9), W1); lerpP(W2, W2, W1, min(1, mv)); rate = 40; }
+      if (st1 >= 1 && run <= 0) { lx = 0; ly = 12; lz = 0; W2[8] = .2; } if (run > 0 && back < 22) lookK = .25; if (back > 22) { st.has = 1; lookK = 0; }
+      wag = run > 0 ? 0 : .28 * sin(t * 12) * smooth(4.2, 5, f);
+      if (f > T0 && !st.t1) { st.t1 = 1; tune((S_, c) => { S_.hiss(c, .7, .16, 420, 'bandpass', .8, .12, 1500); }); } if (f > T0 + 3.5 && !st.t2) { st.t2 = 1; thud(.7, 120); }
+      if (f > T0 + 3.0 && !st.t3) { st.t3 = 1; C.say("Go on, then.", '', 3.2, true); } if (back > 60 && !st.t4) { st.t4 = 1; D.copy(d.m.position).project(cam_); C.go(null, { x: clamp(D.x * .5 + .5), y: clamp(D.y * .5 + .5) }); } }
+    d.m.updateMatrixWorld(); const [yw, pt] = face(d, lx, ly, lz, lookK * (1 - st.chin)); for (let q = 0; q < P.length; q++) { let v = tgt[q]; if (q === 6) v += yw; if (q === 5) v += pt * .55; if (q === 3) v += br; if (q === 4) v += pt * .25; if (q === 12) { P[q] = wag; continue; } P[q] += (v - P[q]) * (1 - exp(-dt * rate)); } pose(P, d.B.value);
+    if (st.has) mouth(d, BP); const bs = st.fin ? max(1, BP.distanceTo(cam_.position) / 130) : 1; ball[0].scale.setScalar(st.has ? d.m.scale.x : bs); D.copy(BP).sub(wasB); const rl = D.length(); if (rl > 1e-4 && rl < 30) { X.set(D.z, 0, -D.x).normalize(); RQ.setFromAxisAngle(X, rl / .85); roll.premultiply(RQ); } wasB.copy(BP); ball[0].quaternion.copy(roll); ball[0].position.copy(BP); if (rl > 3) wasB.copy(BP); }
+  const T0 = 4.5;
+  // the same dog, a good while ago. There was somebody to throw it
+  function whelp(dt) { const d = pup, k = (st.pt = (st.pt + dt) % 6.4), P = d.P, B = ball[1].position; let x = -4.4, z = 3.6, ry = .35, g_ = 0, look = [0, 13, 0]; const away = smooth(2.1, 3.3, k), home = smooth(3.9, 5.5, k), a = away * (1 - home); x = mix(-4.4, -12.6, a); z = mix(3.6, -6.5, a); if (k > 2.1 && k < 3.4) { ry = PI + .85; g_ = 1; } else if (k >= 3.4 && k < 3.9) { ry = PI + .85 - 2.9 * smooth(3.4, 3.9, k); g_ = .3; } else if (k >= 3.9 && k < 5.5) { ry = .85 - 1.75; g_ = 1; }
+    d.m.position.set(x, 0, z); d.m.rotation.y = ry; d.m.scale.setScalar(.62); if (g_) gallop(st.pt * 17, W1); lerpP(W2, STAND, W1, g_); W2[8] = .3; W2[9] = .7; W2[12] = .9 * sin(st.pt * 19); if (!g_) { W2[1] = .25 * abs(sin(st.pt * 8)) * step_(k < 2.1); W2[2] = .10; W2[19] = W2[22] = .1; }
+    if (k < 1.7 || k >= 5.8) B.set(0, 9, -1); else if (k < 3.5) { const q = (k - 1.7) / 1.8, seg = [[0, .42, 5], [.42, .75, 2.6], [.75, 1, 1]]; B.set(mix(-.5, -14.2, q), .85, mix(-1, -8.2, q)); for (const [a_, b_, h] of seg) if (q >= a_ && q < b_) { const w = (q - a_) / (b_ - a_); B.y += 4 * h * w * (1 - w); } B.y += mix(8, 0, min(1, q / .3)); look = [B.x, B.y, B.z]; }
+    d.m.updateMatrixWorld(); const [yw, pt] = g_ ? [0, 0] : face(d, ...look); W2[6] = yw; W2[5] += pt * .7; W2[4] += pt * .4; for (let q = 0; q < P.length; q++) P[q] += (W2[q] - P[q]) * (1 - exp(-dt * 18)); pose(P, d.B.value, 1.22); d.m.updateMatrixWorld(); if (k >= 3.5 && k < 5.8) mouth(d, B); ball[1].visible = true; }
+  const step_ = b => b ? 1 : 0;
+  const dawnPal = [0x2a1c33, 0x6a4a68, 0xc58a80, 0xf6cfa2, 0xfff6de].map(h => V((h >> 16) / 255, (h >> 8 & 255) / 255, (h & 255) / 255));
+  function finale() { if (st.fin) return; st.fin = 1e-4; st.nud = 0; st.has = 0; st.fw2 = V(-sin(st.az), 0, -cos(st.az)); st.rt2 = V(cos(st.az), 0, -sin(st.az)); const hh = Math.tan(cam_.fov * PI / 360) * cam_.aspect; LAND.copy(st.rt2).multiplyScalar(min(95, 267 * hh * .52)).addScaledVector(st.fw2, 230); LAND.y = dip(T, LAND.x, LAND.z) + 1; BV.copy(LAND).setY(0).normalize(); st.t1 = st.t2 = st.t3 = st.t4 = 0; st.ph = 0; }
+  const nudge = () => { if (st.nud || st.fin) return; if (st.g > .965) return finale(); st.nud = 1; st.nT = 0; thud(.5); };
+
+  return { own: true, press: 'look', show: 130,
+    enter() { dress(To, 1); Object.assign(st, { g: 0, az: 0, open: 0, hold: 0, bt: 0, nud: 0, nT: 0, fin: 0, chin: 0, chinT: 0, has: 0, ph: 0, pt: 0, yaw: 0, still: 0, push: 0, sw: 0, rise: 0, str: 0, sT: 0, wait: 0, n1: 0, n2: 0, daw: 0 }); frames = 0; u.uFog.value = 0; u.uWob.value = 1.4; u.uPig.value = .85; wasB.copy(REST); ball[0].visible = true; dog.P.splice(0, 25, ...UPRIGHT); },
     step(dt, hero, t, s) {
-      if (!st.still) st.g = min(1, st.g + dt / 74); const g = st.g;
-      T.x = exp(key(g, [[0, 0], [.10, .10], [.34, 2.0], [.55, 3.6], [.75, 4.5], [1, 4.55]])); T.y = exp(key(g, [[0, 0], [.10, .06], [.34, 1.0], [.55, 1.6], [1, 1.8]])); T.z = key(g, [[0, 0], [.32, 0], [.58, 1], [1, 1]]);
-      S.set(key(g, [[0, 0], [.78, 0], [.90, 1]]), key(g, [[0, 0], [.34, 0], [.46, 1], [.60, 1], [.70, .22], [.85, 0]]), key(g, [[0, 0], [.58, .15], [.70, 1], [.80, .7], [.88, 0]]), 0);
-      let i = 1; while (i < PAL.length - 1 && g > PAL[i][0]) i++; const k = smooth(PAL[i - 1][0], PAL[i][0], g); for (let j = 0; j < 5; j++) u.uPal.value[j].copy(PAL[i - 1][1][j]).lerp(PAL[i][1][j], k);
-      st.hold += ((s.held ? 1 : 0) - st.hold) * (1 - exp(-dt * 1.6)); st.open = st.force ?? st.hold; U.uBeat.value = st.open; st.az += dt * (s.auto ? .02 : -s.x * .7);
-      dress(T, 0); T.w = st.wet ?? key(g, [[0, 0], [.42, 0], [.50, 1], [.60, 1], [.655, 0]]); rain.visible = T.w > .01;
-      // the lamp
-      const far = T.x - 1, L = X.set(2.9 + far * 4.4, 14.0 + key(g, [[0, 0], [.34, 30], [.58, 250], [.74, 235], [.92, 200], [1, 120]]), -5 - far * 13.5), sc = 1 + far * .40; lamp[0].position.copy(L); lamp[0].scale.setScalar(sc); cord[0].position.copy(L).add(Y.set(0, 3 * sc, 0)); cord[0].scale.set(1, max(1, mix(HT * T.y, 2600, T.z) - L.y - 3 * sc), 1); lamp[1].position.set(2.9, 14, -5); cord[1].position.set(2.9, 17, -5); cord[1].scale.set(1, 9, 1);
-      const pz = st.pose ? st.pose(P) : UPRIGHT; for (let j = 0; j < P.length; j++) P[j] = pz[j]; pose(P, bones.value); dog.position.set(-8.2, 0, 5.2); 
-      ball[0].position.set(-1.7, .85, 6.4); ball[1].position.set(2.6, .85, 9);
-      const d = L.length(); R.light(0, L, [1, .86, .62], 2.4, 20 + d * 1.1, .35 * (1 - T.z)); R.light(1, D.set(-14 * cos(st.az) + 34 * sin(st.az), 24, 34 * cos(st.az)), [.72, .82, 1], .9, 50, 0); R.light(3, D.set(sin(st.az) * 3.5, 6.5, cos(st.az) * 3.5), [1, .60, .20], 2.2 * (1 - .7 * S.z), 8, 0); R.light(2, D.set(0, 900, 300), [1, .97, .9], 1.6 * S.z, 2000, 0); U.uAmb.value = mix(.10, .45, max(S.z, T.z * .5)); U.uAmbC.value.set(.82, .9, 1); u.uFogC.value.set(.62, .70, .74).lerp(D.set(.12, .17, .36), S.x); u.uFog.value = .00045 * T.z; u.uNight.value = max(S.x, 1 - smooth(.1, .4, g));
+      const au = s.auto > .5, calm = C.calm ? .5 : 1;
+      // ---- what you do
+      if (!st.fin) {
+        if (s.tap) nudge();
+        // walk at it and you go round it
+        if (!st.sw && !au && s.y < -.22) st.push += -s.y * dt * .8; else if (!st.sw) st.push = max(0, st.push - dt); if (st.push > 1) { st.push = 0; st.sw = 1e-3; st.sd = s.x > .05 ? -1 : 1; st.a0 = st.az; }
+        if (st.sw) { const p0 = smooth(0, 1, st.sw); st.sw += dt / 3.1 * calm; const p1 = smooth(0, 1, min(1, st.sw)); st.az += st.sd * PI * (p1 - p0); st.g = min(1, st.g + dt * .016); if (st.sw >= 1) st.sw = 0; }
+        if (au) { const home = Math.round(st.az / TAU) * TAU; if (!st.sw) st.az += (home + .26 * sin(t * .13) - st.az) * (1 - exp(-dt * .5)); } else st.az -= s.x * dt * .62 * calm;
+        st.rise += ((au ? 0 : max(0, s.y)) - st.rise) * (1 - exp(-dt * 1.5));
+        const quiet = !au && !s.held && abs(s.x) < .06 && abs(s.y) < .06; st.still = quiet ? st.still + dt : max(0, st.still - dt * 2); const g0 = st.g, w = (a, b) => smooth(a, a + .03, g0) * (1 - smooth(b - .03, b, g0));
+        const tg = max(s.held ? 1 : 0, au ? .36 * w(.15, .25) + .40 * w(.49, .585) + .14 * w(.88, .96) : .30 * smooth(1.5, 4, st.still) * (1 - smooth(9, 11, st.still)), st.sw ? .20 * sin(PI * min(1, st.sw)) : 0); st.hold += (tg - st.hold) * (1 - exp(-dt * (tg > st.hold ? 1.1 : 2)));
+        if (!st.stop) st.g = min(1, st.g + dt / 66 * (au ? 1 : 1 - .75 * st.hold));
+        if (!st.n1 && t > 8.5 && st.g < .14) { st.n1 = 1; nudge(); } if (!st.n2 && st.g > .40) { st.n2 = 1; nudge(); }
+        if (st.g >= .999) { st.wait += dt; if (st.wait > 3) finale(); }
+      } else { const f = st.fin; st.hold += ((f > T0 - 1.1 && f < T0 + .2 ? .16 : 0) - st.hold) * (1 - exp(-dt * 3)); st.daw = smooth(1.6, 7.5, f); if (st.rise > 0) st.rise = max(0, st.rise - dt); }
+      st.open = st.force ?? st.hold; U.uBeat.value = st.open;
+      // ---- how big it's got
+      const g = st.g, dw = st.daw;
+      T.x = exp(key(g, [[0, 0], [.10, .10], [.34, 2.0], [.55, 3.6], [.75, 4.5], [1, 4.55]])); T.y = exp(key(g, [[0, 0], [.10, .06], [.34, 1.0], [.55, 1.6], [1, 1.8]])); T.z = key(g, [[0, 0], [.32, 0], [.58, 1], [1, 1]]); T.w = st.wet ?? key(g, [[0, 0], [.42, 0], [.50, 1], [.60, 1], [.655, 0]]); rain.visible = T.w > .01;
+      S.set(key(g, [[0, 0], [.78, 0], [.90, 1]]) * (1 - dw), key(g, [[0, 0], [.34, 0], [.46, 1], [.60, 1], [.70, .22], [.85, 0]]), key(g, [[0, 0], [.58, .15], [.70, 1], [.80, .7], [.88, 0]]) * (1 - dw), dw);
+      let i = 1; while (i < PAL.length - 1 && g > PAL[i][0]) i++; const k = smooth(PAL[i - 1][0], PAL[i][0], g); for (let j = 0; j < 5; j++) u.uPal.value[j].copy(PAL[i - 1][1][j]).lerp(PAL[i][1][j], k).lerp(dawnPal[j], dw);
+      dress(T, 0); fly(dt, g, t); hound(dt, t, s); whelp(dt);
+      // the lamp's still up there on its flex
+      const far = T.x - 1, L = X.set(2.9 + far * key(g, [[0, 4.4], [.80, 4.4], [.97, .9], [1, .9]]), 14.0 + key(g, [[0, 0], [.34, 30], [.58, 250], [.74, 235], [.92, 215], [1, 190]]), -5 - far * 13.5), sc = 1 + far * .40; lamp[0].position.copy(L); lamp[0].scale.setScalar(sc); cord[0].position.copy(L).add(Y.set(0, 3 * sc, 0)); cord[0].scale.set(1, max(1, mix(HT * T.y, 2600, T.z) - L.y - 3 * sc), 1); lamp[1].position.set(2.9, 14, -5); cord[1].position.set(2.9, 17, -5); cord[1].scale.set(1, 9, 1);
+      const d = L.length(), dy = max(S.z, dw); R.light(0, L, [1, .86, .62], 2.4, 20 + d * 1.1, .35 * (1 - T.z)); R.light(1, D.set(-14 * cos(st.az) + 34 * sin(st.az), 24, 34 * cos(st.az) + 14 * sin(st.az)), [.72, .82, 1], .9, 50, 0); R.light(3, D.set(sin(st.az) * 3.5, 6.5, cos(st.az) * 3.5), [1, .60, .20], 2.2 * (1 - .7 * dy), 8, 0); R.light(2, D.set(0, 900, 300), [1, .97, .9], 1.6 * dy, 2000, 0); U.uAmb.value = mix(.10, .45, max(dy, T.z * .5)); U.uAmbC.value.set(.82, .9, 1); u.uFogC.value.set(.62, .70, .74).lerp(D.set(.12, .17, .36), S.x).lerp(D.set(.92, .74, .66), dw); u.uFog.value = .00045 * T.z; u.uNight.value = max(S.x, 1 - smooth(.1, .4, g));
     },
-    view(cam) { const g = st.g, port = max(1, 1.12 / cam.aspect), dd = 37, ey = key(g, [[0, 12.5], [.3, 12], [.7, 14.5], [1, 9]]), ty = key(g, [[0, 6.6], [.3, 7.4], [.7, 9], [1, 9.6]]); cam.position.set(sin(st.az) * dd, ey, cos(st.az) * dd); cam.up.set(0, 1, 0); cam.fov = min(74, 2 * Math.atan(Math.tan(47 * PI / 360) * min(port, 1.9)) * 180 / PI); cam.lookAt(0, ty, 0); if (st.cam) st.cam(cam); cam_ = cam; },
+    view(cam, dt) { const g = st.g, f = st.fin, port = max(1, 1.12 / cam.aspect), pf = smooth(T0, T0 + 5, f), dd = 37 - 4 * min(1, st.push) - 3 * sin(PI * min(1, st.sw)), ey = key(g, [[0, 12.5], [.3, 12], [.7, 14.5], [1, 9]]) + 12 * st.rise + 9 * pf, ty = key(g, [[0, 6.6], [.3, 7.4], [.7, 9], [1, 9.6]]) + .5 * pf;
+      cam.position.set(sin(st.az) * dd, ey, cos(st.az) * dd); cam.up.set(0, 1, 0); cam.fov = min(74, 2 * Math.atan(Math.tan(47 * PI / 360) * min(port, 1.9)) * 180 / PI); cam.lookAt(cos(st.az) * 5 * pf, ty, -sin(st.az) * 5 * pf); if (st.cam) st.cam(cam); cam_ = cam; },
     shadow() { remember(cam_); bend(cam_); const d = max(8, R.L[0].p.length()); return { at: V(0, 4, 0), fov: min(120, 2 * Math.atan(30 / d) * 180 / PI), near: max(1, d - 40), far: d + 60 }; } };
 }
