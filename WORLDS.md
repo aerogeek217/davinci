@@ -1,0 +1,105 @@
+# Building a world
+
+Each world is one file in `js/rooms/`. It brings its own shapes, light, colours, music, words and rules. This is what it has to do, and what we've learned the hard way.
+
+## What we're after
+
+- **A drawing you can go inside.** Everything is ink, hatching and five flat colours, like an old woodcut. That holds for every world, even the ones that have nothing to do with Leonardo. Never plain 3D with a filter on it.
+- **Judge it as a picture first.** Stop it at any moment and it should be worth framing. If it isn't stunning, redraw it. There's no limit on redraws.
+- **One thing to look at.** A clear subject, quiet space round it, strong light and dark. People are only human: one surprise at a time, slow camera, nothing cluttered.
+- **Break a rule the brain relies on.** Each world has one impossible idea. It should come from how the world behaves, not from a caption explaining it.
+- **Unhinged in what happens, strict in how it looks, sincere throughout.** No winking.
+- **No rough geometry.** Real detail in the shapes, real texture in the surfaces, edges that hold up close. Lean on the drawing style where detail would be wasted.
+- **It makes sense with no instructions.** Something nice happens if you do nothing, and something better happens when you touch it.
+
+## Words
+
+Hardly any. Two or three short lines in a whole visit, and none that explain the idea.
+
+- They have to sound like a person, never like a machine wrote them. No grand abstract statements, no "not this but that", no lists of three, no poetic summing up, no dashes. Plain, specific, a bit odd, sometimes funny.
+- Leonardo's worlds sound like an old translation of his notebooks in modern spelling. Real quotes are best, and must be real. The other worlds are plain modern English.
+- If a line has to be read twice, cut it.
+
+## The file
+
+This one works as it stands:
+
+```js
+// A candle on a table that turns when you push the pointer about.
+import { Build, V } from '../build.js';
+import { candle, flameProfile } from '../kit.js';
+export const info = { lights: 1 };
+export const print = [0x101418, 0x33475a, 0x7d8f98, 0xd6cfb8, 0xfbf6e6];
+export const band = { bpm: 60, lute: 1, sparse: .6, wet: .6 };
+export const says = [["Somebody has left a candle burning."], ["Still here."]];
+export const surf = { 190: `float r=length(vP.xz);alb=.8-.3*smoothstep(4.,30.,r);ink=line(abs(fract(r*.4)-.5),.05)*.4;hp=vP;sp=6.;hs=.7;` };
+export function geo(art, Q) { // runs in a worker: no page, no textures, just shapes
+  const G = {}, t = new Build(); t.as(190).lathe([[0, 0], [30, 0], [30, -2], [0, -2]], 64); G.table = t.done();
+  const c = new Build(); candle(c, null, 0, 0, 0, 5, 1, { seg: 40, rows: 30 }); G.candle = c.done(); const f = new Build(); f.lathe(flameProfile, 18, null, 12); G.flame = f.done(); return G; }
+export function make(C, R, G) {
+  R.add(G.table, { kinds: [190] }); R.add(G.candle, { kinds: [5, 7] }); const fl = R.add(G.flame, { kinds: [12], noShadow: 1 }); fl.position.y = 5.2; let a = 0;
+  return { own: true, press: 'blow', show: 40,
+    enter() { a = 0; C.U.uAmb.value = .1; C.u.uSky.value.set(.1, .5, 0); },
+    step(dt, hero, t, s) { a += dt * (s.auto ? .3 : s.x * 1.5); fl.scale.setScalar(s.held ? .4 : 1); R.light(0, V(0, 8, 0), [1, .7, .4], s.held ? .5 : 2.5, 24); if (s.tap && t > 60) C.go(); },
+    view(cam) { cam.position.set(Math.sin(a) * 26, 14, Math.cos(a) * 26); cam.up.set(0, 1, 0); cam.fov = 50; cam.lookAt(0, 4, 0); },
+    shadow: () => ({ at: V(0, 0, 0), fov: 120, near: 1, far: 80 }) };
+}
+```
+
+Add it to `js/rooms/index.js` in both places and it's in.
+
+What a module can export:
+
+- `info`: `{ lights: 1 to 5, warp, sun, hole }`. Set `lights` to what you really use. `warp` bends space; see `WARP` in `js/ink.js`.
+- `print`: five colours, darkest to lightest: line, shadow, middle, light, paper white.
+- `band`: how the music plays here. See `BAND` in `js/sound.js`. `G.sound` also has `tone`, `hiss`, `spark`, `pop`, `bells` for your own sounds. Guard them: `G.sound.c` is null until the person clicks.
+- `says`: the line on a first visit, and on a second.
+- `surf`: your own materials, by number, in your world's range. Each is a bit of GLSL that sets `alb` (how light), `ink` (drawn detail), `pig` and `pa` (colour and how much), `emis` (glows), `hs`, `sp`, `hp`, `hd` (hatching strength, spacing, position, direction). Read the ones in `js/surfaces.js`. `cut` holds the `discard` lines for the shadow pass.
+- `geo(art, Q)`: makes shapes with `Build` (`js/build.js`, `js/kit.js`, `js/props.js`). Runs in a worker, so no page, no textures, no `three` renderer. Respect `Q.low` and `Q.tri` for weak machines.
+- `make(G, R, shapes)`: puts it together. `R.add`, `R.many` (instances), `R.light`. May be async; `G.tex(url)` loads a picture.
+
+What `make` returns decides how you get about:
+
+- **You fly.** Leave `own` out and copy the shape of `js/rooms/stair.js` or `sea.js`: `path`, `surface`, `up`, `cam`, `cruise` and so on. Crossing `surface` leaves the room.
+- **Anything else.** `own: true`. The machines are put away and the world is all yours: walk, sink, get carried, sit still. You get `step(dt, hero, t, steer)` and `view(cam, dt, t, snap)`, which must set the camera's position, up, fov and direction. `steer` has:
+  - `x`, `y`: mouse from the middle, finger drag, or arrow keys, -1 to 1. Up on the mouse or arrows gives a **negative** `y`.
+  - `px`, `py`: where the pointer is, -1 to 1, up is positive. `held`: pressing. `tap`: true for one step after a short press.
+  - `auto`: 0 to 1. At 1 nobody is touching it, so the world should run itself beautifully.
+  - `press: 'word'` puts a button with that word on phones, which counts as `held`. Leave it out for no button.
+  - `show`: seconds before moving on when nobody's there. 45 if you don't say.
+- Every world needs a way out that belongs to it. Call `G.go()`, or `G.go(null, { x, y })` to say where on the screen the ink starts to spread. People who find nothing must still get out in a minute or two.
+- `enter(first)` must put everything back to the start. People come back. `defaults()` in `main.js` lists the settings that get reset for you.
+- `shadow(hero)`: where the main shadow looks: `{ at, fov, near, far }`. Light 0 casts it. Shadows are drawn from layer 0 (seen and casts) and 2 (casts only); layer 1 is seen only.
+
+## Things that will bite you
+
+- `//` in the middle of a long line eats the rest of the line. It's happened twice. Put comments on their own line.
+- Use `G.rng()` for anything random, so test shots come out the same.
+- Allocate nothing big per frame. Reuse vectors.
+- `G.calm` means the person asked for less motion. Slow the camera, drop the spinning, keep the idea.
+- Phones are tall and narrow. Check 390 by 780 as well as 960 by 600.
+- Captions sit at the bottom middle. Don't put the subject there.
+- Aim for under a million triangles, half that with `low`, and fewer than 40 draw calls. Prefer instances and shader motion (`vobj`) to rebuilding shapes.
+- It has to load in about a second. New pictures: only ones long out of copyright, under 500 KB each, as `art/<world>/name.jpg`.
+
+## Trying it
+
+There's no graphics card on the build machine, so shots take a few seconds each and wait their turn. From the repo's top folder:
+
+```bash
+node tools/shot.mjs "room=NAME&t=4@one;room=NAME&t=12@two" 960 600
+```
+
+```bash
+python3 tools/sheet.py 2 one two
+```
+
+That writes `prev/one.jpg`, `prev/two.jpg` and `prev/sheet.jpg`. Useful extras in the address: `manual&sx=.5&sy=0&flap` holds the controls, `do=JS&t2=3` runs some code (`G` is there) then waits three more seconds, `low` is the weak-machine version, `seed=5` changes the luck.
+
+```bash
+tools/crash.sh NAME
+```
+
+runs it alone for a minute and shows any errors. `tools/live.mjs` drives the real page with a script. Add `#NAME` to the address to go straight to a world.
+
+Use 480 by 300 while you're finding your way, and only go bigger to judge a picture. Four shots a go at most.

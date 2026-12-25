@@ -1,7 +1,7 @@
 // Everyone in here has an opinion. The good lines are Leonardo's own.
 import { V } from './build.js';
 const L = 'Leonardo';
-const ARRIVE = {
+export const ARRIVE = {
   city: [["A city made of wax. Keep your linen from the flames."], ["Still burning."]],
   nave: [["How could you describe this heart in words, without filling a whole book?", L], ["The organ here is an organ."]],
   hall: [["Perspective is the bridle and rudder of painting.", L], ["All lines run to one point. Mind you do not."]],

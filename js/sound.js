@@ -4,7 +4,7 @@ const F = m => 440 * Math.pow(2, (m - 69) / 12);
 // eight bars, twice: root, third, fifth
 const FOLIA = [[50, 53, 57], [45, 49, 52], [50, 53, 57], [48, 52, 55], [53, 57, 60], [48, 52, 55], [50, 53, 57], [45, 49, 52], [50, 53, 57], [45, 49, 52], [50, 53, 57], [48, 52, 55], [53, 57, 60], [48, 52, 55], [45, 49, 52], [50, 53, 57]];
 const SCALE = [50, 52, 53, 55, 57, 58, 60, 62, 64, 65, 67, 69, 70, 72, 74, 76, 77, 79, 81];
-const BAND = { // how each room likes its music
+export const BAND = { // how each room likes its music
   page: { bpm: 63, lute: 1, sparse: .45, wet: .35 }, city: { bpm: 104, lute: 1, drum: 1, sparse: .1, wet: .25 }, nave: { bpm: 56, organ: 1, sparse: .8, wet: .9 }, hall: { bpm: 84, lute: 1, sparse: .25, wet: .6, slow: 1 },
   sea: { bpm: 58, lute: 1, organ: .4, sparse: .4, wet: .7, cut: 620 }, stair: { bpm: 76, stair: 1, wet: .6 }, orrery: { bpm: 60, spheres: 1, organ: .5, sparse: 1, wet: .85 }, flock: { bpm: 72, pipe: 1, lute: .7, sparse: .5, wet: .45 }, word: { bpm: 88, lute: 1, dry: 1, sparse: .3, wet: .12 } };
 export class Sound {

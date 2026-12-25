@@ -47,3 +47,7 @@ dialog form button{background:#2a1408;color:#f3e0ba;padding:0 22px;border-radius
 @media (max-height:520px) and (min-width:561px){#say{max-width:calc(100% - 340px);bottom:max(14px,calc(env(safe-area-inset-bottom) + 6px));font-size:19px}}
 @media (max-width:560px){#say{font-size:19px;padding:8px 16px 9px}#corner button{font-size:16px;padding:0 9px}#birds{top:58px}#wing{bottom:max(24px,calc(env(safe-area-inset-bottom) + 18px))}dialog{padding:20px 18px}body{font-size:18px}}
 @media (prefers-reduced-motion:reduce){#c,#say,#wait,#birds,#fleet,#fleet button{transition-duration:.01s}}
+
+/* worlds with their own way of getting about have no use for the machines */
+.solo #fleet{display:none}
+.solo:not(.press) #wing{display:none}

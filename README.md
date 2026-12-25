@@ -27,6 +27,7 @@ Then open http://localhost:8000.
 - `js/ink.js` is the drawing. The scene is rendered once for shape and distance, then drawn over with pen lines, hatching and five colours a room.
 - `js/surfaces.js` says what things are made of.
 - `js/rooms/` has one file for each room.
+- `WORLDS.md` explains how to build a new one. Add `#city` (or any room's file name) to the address to go straight there.
 - `js/visits.js` and `js/mate.js` are the surprises.
 - `js/words.js` is what people say, `js/sound.js` is the music, all made up on the spot.
 - `tools/` takes test shots and flies the machines about to look for crashes. The scripts in `tools/art/` made the files in `art/`; they're kept for reference and expect the original scans and pictures beside them.
