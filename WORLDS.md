@@ -72,6 +72,28 @@ What `make` returns decides how you get about:
 - `enter(first)` must put everything back to the start. People come back. `defaults()` in `main.js` lists the settings that get reset for you.
 - `shadow(hero)`: where the main shadow looks: `{ at, fov, near, far }`. Light 0 casts it. Shadows are drawn from layer 0 (seen and casts) and 2 (casts only); layer 1 is seen only.
 
+## Touching things
+
+People click. Whatever they click ought to notice. A short press (or a tap, or Enter) goes to `js/touch.js`, which works out what was under it and asks your world. Return any of these from `make`:
+
+- `touch`: a list, or a function that returns one, of things that answer: `{ p, r, f, last, quiet }`. `p` is where it is and `r` how big (both can be functions). `f(hit)` is what happens. `last: 1` means only if nothing smaller was there. `quiet: 1` skips the rings.
+- `poke(hit)`: for everything else, like ground, water or sky. Return `true` if you dealt with it. `hit` has `o` and `d` (the line from the eye), `p` (the first drawn thing it met), `z` (how far), `sky` (nothing there), `x`, `y` (where on screen, -1 to 1).
+- `puff`: what flies out if nobody answers: `'bird'`, `'bubble'`, `'star'`, or your own `{ g, o, life, step(b, dt, i, M, G) }`.
+- `smoke`: which ribbon surface to draw smoke with. 35 is pale, 29 is dark for pale rooms.
+
+A room with `own: true` gets none of this until it returns `touch` or `poke`, so an old one that reads `steer.tap` for itself still works. The pointer turns into a hand over anything in `touch`.
+
+`G.touch.ring(p, R)` draws rings running out from a spot over whatever's there. `ring(p, R, 1)` leaves a blot of ink as well. `G.touch.puff(p, hit, n)` and `G.touch.smoke(p, size)` do what they say. `Wicks` looks after candles that can be pinched out and relit, and `Heads` after statues that turn to look.
+
+What makes a good answer:
+
+- **It starts at once.** Under a tenth of a second, or they'll think they missed.
+- **It belongs to the thing.** A candle goes out. A bell rings. A statue minds. Not the same sparkle on everything.
+- **It's bigger than they expected, and then it settles.** Everything goes back by itself, or can be put back with another click.
+- **It can't break anything.** Clicking twenty times, or on everything at once, or while something else is going on, has to be fine. It never throws anyone out of the world.
+- **One or two in each world are a real surprise.** Those can have a line. One line, once.
+- Holding and dragging keep their old jobs. A press that turns into a drag isn't a click.
+
 ## Things that will bite you
 
 - `//` in the middle of a long line eats the rest of the line. It's happened twice. Put comments on their own line.
@@ -101,7 +123,13 @@ That writes `prev/one.jpg`, `prev/two.jpg` and `prev/sheet.jpg`. Useful extras i
 tools/crash.sh NAME
 ```
 
-runs it alone for a minute and shows any errors. `tools/live.mjs` drives the real page with a script. Add `#NAME` to the address to go straight to a world.
+runs it alone for a minute and shows any errors.
+
+```bash
+node tools/poke.mjs NAME 9 640 400 "#0,.6" ".5,-.4,1"
+```
+
+waits nine seconds, presses the nearest thing that answers, waits, takes a picture, then presses at .5, -.4 and takes another. The top of the file has the rest. `tools/live.mjs` drives the real page with a script. Add `#NAME` to the address to go straight to a world.
 
 Use 480 by 300 while you're finding your way, and only go bigger to judge a picture. Four shots a go at most.
 
