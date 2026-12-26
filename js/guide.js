@@ -90,6 +90,16 @@ export const GUIDE = {
     how: ["Press and hold, and it slows down to one ordinary second. Let go and the years run on.", "At the end you get some of your seconds back. Pick one."],
     hints: ["One of the hills isn't a hill.", "Click a long way off, on the ground.", "Click the sky.", "When you're inside a second, click again.", "There are twenty-four different seconds in here. You'll only see a few of them each time."] },
 };
-export const ORDER = ['page', 'city', 'nave', 'hall', 'sea', 'stair', 'orrery', 'flock', 'word', 'deluge', 'body', 'orchard', 'laststar', 'asleep', 'forest', 'firstlight', 'colour', 'missing', 'everyone', 'teacup', 'slowtime'];
-const COUNT = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'twenty-one'];
-export const count = n => COUNT[n] || String(n);
+// How they're laid out on the sheet. A world that's missing from here still turns up, at the end.
+export const GROUPS = [
+  ["Leonardo's rooms", ['page', 'city', 'nave', 'hall', 'sea', 'stair', 'orrery', 'flock', 'word']],
+  ['A very long time', ['firstlight', 'slowtime', 'orchard', 'everyone', 'laststar']],
+  ['Inside you', ['body', 'colour', 'missing', 'asleep']],
+  ['Machines', ['utopia', 'clerks', 'percent', 'moth', 'wedding']],
+  ['Space', ['orbit', 'fast', 'further', 'teaspoon', 'ball']],
+  ['Weather', ['deluge', 'forest', 'teacup']],
+  ['Quantum', ['harbour', 'cat', 'socks', 'dimmer', 'breakfast']],
+  ['Both at once', ['edge']],
+];
+const COUNT = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'], TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty'];
+export const count = n => COUNT[n] || (TENS[n / 10 | 0] ? TENS[n / 10 | 0] + (n % 10 ? '-' + COUNT[n % 10] : '') : String(n));

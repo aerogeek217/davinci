@@ -59,17 +59,18 @@ dialog form button.quiet{background:none;color:#2a1408;box-shadow:inset 0 0 0 1.
 dialog form button:hover{background:#4a2410}
 dialog form button.quiet:hover{background:#7a4a2226}
 dialog button:focus-visible{outline-color:#7a2e10}
-/* everywhere there is: twenty-one prints pasted on one sheet, seven across and three down */
-#atlas{width:min(1240px,100% - 32px,(100vh - 290px)*2.3334 + 140px);min-width:min(800px,100% - 32px);padding:22px 28px 20px;overflow-x:hidden}
+/* everywhere there is: prints pasted on one sheet in little groups, ten across when there's room */
+#atlas{--sheet:min(1480px,100vw - 32px);--w:calc((var(--sheet) - 72px - 8*13px - 34px)/10);width:var(--sheet);padding:22px 28px 24px;overflow-x:hidden}
 #atlas header{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 20px;margin-bottom:18px}#atlas form{margin-left:auto}
 #atlas h1{margin:0}#atlas header p{margin:0;max-width:none;flex:1 1 240px;line-height:1.3;font-style:italic;color:#6b3f1c}
-#prints{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px 14px}
+#prints{display:flex;flex-wrap:wrap;gap:18px 34px}#prints h2{margin:0 0 9px;font-size:18px;font-weight:400;font-style:italic;line-height:1.2;color:#7a4a22;white-space:nowrap}
+#prints ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(var(--n),var(--w));gap:12px 13px}
 #prints li{margin:0;max-width:none}
 #prints button{width:100%;padding:0;display:flex;flex-direction:column;align-items:stretch;color:inherit;text-align:center}
 #prints .plate{display:block;position:relative;padding:5px;background:#f6e7c1;box-shadow:0 1px 1px #5a2c0e55,0 3px 9px #5a2c0e40;transition:transform .28s cubic-bezier(.2,.8,.3,1),box-shadow .28s}
 #prints img{display:block;width:100%;height:auto;aspect-ratio:1;background:#cda972;-webkit-user-drag:none}
 #prints li:nth-child(3n+1) .plate{transform:rotate(-.7deg)}#prints li:nth-child(4n+2) .plate{transform:rotate(.8deg)}#prints li:nth-child(5n+3) .plate{transform:rotate(-1.1deg)}
-#prints .title{display:block;margin-top:7px;font-size:16px;line-height:1.16;min-height:2.32em;text-wrap:balance}
+#prints .title{display:block;margin-top:7px;font-size:16px;line-height:1.16;text-wrap:balance}
 /* the ones you haven't seen yet are only sketched in */
 #prints img{transition:filter .5s}#prints button:not(.been) img{filter:grayscale(1) sepia(1) contrast(.84) brightness(1.03) saturate(.82)}#prints button:not(.been):hover img,#prints button:not(.been):focus-visible img{filter:none}
 #prints button:hover .plate,#prints button:focus-visible .plate{transform:scale(1.07);box-shadow:0 2px 2px #5a2c0e44,0 12px 24px #5a2c0e66;z-index:1}
@@ -79,8 +80,9 @@ dialog button:focus-visible{outline-color:#7a2e10}
 #prints .been:not([aria-current]) .plate::after{content:'';position:absolute;right:2px;bottom:-3px;width:26px;height:26px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 14.5C7.5 15.5 9.5 18 10.8 21.5 13 14 17 8 22.5 4' stroke='%23f6e7c1' stroke-width='6.5'/%3E%3Cpath d='M5 14.5C7.5 15.5 9.5 18 10.8 21.5 13 14 17 8 22.5 4' stroke='%23a5301a' stroke-width='2.9'/%3E%3C/svg%3E") center/contain no-repeat}
 #prints [aria-current] .plate{background:#a5301a}
 #prints [aria-current] .plate::before{content:"you're here";position:absolute;left:50%;top:-9px;transform:translateX(-50%) rotate(-2deg);padding:0 9px 1px;font-size:15px;line-height:1.25;font-style:italic;white-space:nowrap;color:#f6e7c1;background:#a5301a}
+@media (max-width:1239px){#prints section{width:100%}#prints ul{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media (pointer:coarse){.mouse{display:none}}@media not all and (pointer:coarse){.finger{display:none}}
-@media (max-width:831px){#atlas header{gap:8px 20px}#atlas{width:min(600px,100% - 24px);min-width:0;padding:20px 18px}#prints{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
+@media (max-width:831px){#atlas header{gap:8px 20px}#atlas{--sheet:min(600px,100vw - 24px);padding:20px 18px}#prints ul{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
 @media (max-height:520px){#about form{padding-top:8px;padding-bottom:12px}}
 @media (max-width:480px){#about{--side:18px}#prints .title{font-size:15px}#prints .plate{padding:4px}dialog form button{padding:0 16px}}
 @media (max-width:1000px) and (min-width:761px){#say{max-width:min(620px,calc(100% - 340px))}.pick:not(.solo) #say{margin-bottom:58px}}
