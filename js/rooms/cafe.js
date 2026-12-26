@@ -790,7 +790,7 @@ export async function make(G, R, shapes) {
     if (act === 'gather') u.uWhole.value = max(0, u.uWhole.value - dt);
     u.uPaper.value += (sheet_ - u.uPaper.value) * (1 - exp(-dt * 2)); u.uBeamA.value += ((sheet_ ? 0 : act === 'broken' ? 1 : act === 'burst' ? ss(1.2, 3, ta) : 0) - u.uBeamA.value) * (1 - exp(-dt * 4)); if (T < 3 && !sheet_) u.uBeamA.value = ss(1, 2.8, T);
   }
-  const favourite = () => { const n = {}; let b = null; for (const f of F) if (f.dev < .05) { const k = round(f.m); n[k] = (n[k] || 0) + 1; if (n[k] > 3 && !seenM[k] && (!b || n[k] > n[b])) b = k; } return b === null ? null : +b; };
+  const favourite = () => { const n = {}; let b = null; for (const f of F) if (f.dev < .05) { const k = round(f.m); n[k] = (n[k] || 0) + 1; if (n[k] > 3 && !seenM[k] && (k !== 352 || nth > 1) && (!b || n[k] > n[b])) b = k; } return b === null ? null : +b; };
   const plan_hold = () => PLAN.find(p => p.M === M_)?.hold ?? 7;
   function onWhole() { MUS.at = MUS_AT[M_] ?? 8; MUS.act = 'whole'; MUS.n = -1; if (M_ === 352 && !seenM.said) { seenM.said = 1; G.soon(1.2, () => G.say(visits() > 1 ? "He hadn't finished the paper." : "So that's where the violin went.")); } }
   // ---- what it sounds like
