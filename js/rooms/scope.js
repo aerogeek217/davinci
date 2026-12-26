@@ -217,7 +217,7 @@ const bird = t => small(P => { const f = Math.sin(t * 9), up = .55 * f, v = .25 
 const DROP = small(P => { P.run([[0, 1.5], [-.32, .55], [-.62, -.1], [-.55, -.62], [0, -.95], [.55, -.62], [.62, -.1], [.32, .55], [0, 1.5]]); }), STAR = small(P => { for (let i = 0; i <= 5; i++) { const a = Math.PI / 2 + i * TAU * 2 / 5; P.at(Math.cos(a), Math.sin(a)); } }), O = small(P => { for (let i = 0; i <= 96; i++) P.at(Math.cos(i / 96 * TAU), Math.sin(i / 96 * TAU)); });
 
 // ---- the beam. It makes the sound, and the sound's all there is. x is the left speaker, y is the right
-export const LOUD = .5; // how far a speaker moves for one unit of picture
+export const LOUD = .25; // how far a speaker moves for one unit of picture
 const P0 = new Pen(), To = tab(), NIL = [0, 0];
 const nearest = (f, set) => { let b = set[0], d = 9; for (const s of set) for (let o = -3; o <= 3; o++) { const g = s * Math.pow(2, o), e = Math.abs(Math.log2(g / f)); if (e < d) { d = e; b = g; } } return b; };
 // how hard to drive the spot, so that a long line's no dimmer than a short one. It's a knob on the front of the real thing
