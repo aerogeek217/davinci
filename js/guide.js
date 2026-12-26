@@ -177,6 +177,14 @@ export const GUIDE = {
     what: ["One line of light, and you can hear it. Your left ear gets the sideways, and your right ear gets the up and down."],
     how: ["Hold and draw something.", "Click whatever turns up.", "Wear headphones."],
     hints: ["The horse is ticklish.", "That umbrella looks loose.", "Try the owl.", "Hold the down arrow.", "Come back after you've drawn something."] },
+  field: { name: "Don't Touch the Painting",
+    what: ["A gallery, late in the day, with one very big painting and a guard who's nodded off. The less you do, the more there is."],
+    how: ["Keep still.", "Touch what you've been told not to.", "Look behind you."],
+    hints: ["The label's worth leaning in for.", "There's a switch by the guard.", "Keep dripping near his shoes.", "Tap somebody far off.", "Come back."] },
+  hold: { name: 'Hold On to the Piano',
+    what: ["A deaf man's playing the piano in a room made of wood. You can only hear it through what you touch."],
+    how: ["Hold on to things.", "Knock on them.", "Try the rod."],
+    hints: ["The window.", "The cat.", "Count the beans.", "The floor, twice.", "The notebook."] },
 };
 // How they're laid out on the sheet. A world that's missing from here still turns up, at the end.
 export const GROUPS = [

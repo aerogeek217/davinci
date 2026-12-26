@@ -416,7 +416,7 @@ export function make(C, R, S_) {
   const cat = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
   function alone(o) { const x = T / LAG / 3, i = Math.floor(x), t = x - i, n = TUNE.length, P_ = k => TUNE[((i + k) % n + n) % n], e = t * t * (3 - 2 * t) * .55 + t * .45; o[0] = cat(P_(-1)[0], P_(0)[0], P_(1)[0], P_(2)[0], e); o[1] = cat(P_(-1)[1], P_(0)[1], P_(1)[1], P_(2)[1], e); return P_(0)[2]; }
   const point = [0, 0], idle = [0, 0], shp = V(); let ptr = [0, 0], keys = false;
-  const which = s => { if (Math.abs(s.px - ptr[0]) + Math.abs(s.py - ptr[1]) > .002) keys = false; else if (Math.hypot(s.x, s.y) > .1 && !C.input?.mouse && !s.held) keys = true; ptr = [s.px, s.py]; };
+  const which = s => { if (Math.abs(s.px - ptr[0]) + Math.abs(s.py - ptr[1]) > .002) keys = false; else if (Math.hypot(s.x, s.y) > .1 && !C.touch?.input?.mouse && !s.held) keys = true; ptr = [s.px, s.py]; };
   function steer(dt, s) { // the pointer, a finger or the arrow keys
     let a, b; if (keys) { a = s.x * 1.2; b = -s.y * 1.2; } else { const c = C.cam; shp.set(...B.S[3].o); const d = shp.distanceTo(c.position); shp.project(c); const k = Math.tan(c.fov * PI / 360) * d / .66; a = (s.px - shp.x) * c.aspect * k; b = (s.py - shp.y) * k; }
     const mv = alone(idle), k = s.auto, e = 1 - Math.exp(-dt * 14); point[0] += (mix(clamp(a, -2.4, 2.4), idle[0], k) - point[0]) * e; point[1] += (mix(clamp(b, -2, 2), idle[1], k) - point[1]) * e; const bar = Math.floor(T / LAG / 3); if (k > .5 && mv && bar !== steer.b) { steer.b = bar; move(mv); } }
