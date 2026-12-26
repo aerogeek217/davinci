@@ -542,7 +542,7 @@ export function make(C, R, G) {
   function ended() { if (act === 1) { act = 1.5; u2 = 0; } else if (act === 3) out_ = out_ || .001; }
   function start(b, p) { bar = b; tick = b === 101 ? 12 : 0; plan = p; playing = true; }
 
-  return { own: true, show: 200, peek: () => `${act}:${bar}`, peek2: () => [act, bar, tick, live, hnd.thing, hnd.got, hnd.on, lev.rod, queue.length, clock, R.t, lastTune, you, playing],
+  return { own: true, show: 200,
     enter() { T = 0; for (const p of push) p.on = 0; wipe(); for (const l of R.L) l.g = 0; path(.3, -.1); plain(true); him.R.x = .13; UN.uHoMix.value.set(0, .1, 0, 0); UN.uHoDisc.value.set(0, 0, 0, 0); },
     press: null,
     step(dt, hero, t, s) { dt = Math.min(dt, .05); const S = C.sound; total += dt;
