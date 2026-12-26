@@ -565,13 +565,13 @@ const NIGHTS = [[38, 57, 62, 66, 73], [43, 55, 62, 66, 71], [40, 55, 59, 64, 71]
 export const band = { bpm: 128, beats: 4, wet: .3, cut: 3800, tune(S, t, e, bar, s) {
   hum.at = t; hum.n = bar * 4 + e; hum.s = s; const v = hum.v, i = bar % 16, m = TUNE[i * 4 + e], [r, q] = ROOTS[i]; if (v < .02) return;
   if (hum.k === 0) { // a galop. It's in the rules that you can't stand still in one
-    if (e % 2 === 0) { S.tone(hz(e ? r + (r > 36 ? -5 : 7) : r), t, s * .85, .19 * v, 'triangle', S.band, .012, .08); S.drum(t, .10 * v, 62); } else { for (const n of q) S.tone(hz(n), t, s * .42, .05 * v, 'sawtooth', S.band, .008, .05); S.hiss(t, .05, .03 * v, 3800, 'highpass', .7, .003); }
-    if (m) { const l = TUNE[i * 4 + e + 1] === 0 ? s * 1.3 : s * .82; S.tone(hz(m - 12), t, l, .048 * v, 'square', S.band, .012, .05); S.tone(hz(m), t, l, .10 * v, 'triangle', S.band, .012, .05); if (i > 7) S.tone(hz(m - 3 - (i % 4 === 1 ? 1 : 0)), t, l * .7, .03 * v, 'sine', S.band, .02, .05); } }
+    if (e % 2 === 0) { S.tone(hz(e ? r + (r > 36 ? -5 : 7) : r), t, s * .85, .19 * v, 'triangle', S.band, .012, .08); S.drum(t, .10 * v, 62); } else { for (const n of q) S.tone(hz(n), t, s * .42, .075 * v, 'sawtooth', S.band, .008, .05); S.hiss(t, .05, .03 * v, 3800, 'highpass', .7, .003); }
+    if (m) { const l = TUNE[i * 4 + e + 1] === 0 ? s * 1.3 : s * .82; S.tone(hz(m - 12), t, l, .078 * v, 'square', S.band, .012, .05); S.tone(hz(m), t, l, .165 * v, 'triangle', S.band, .012, .05); if (i > 7) S.tone(hz(m - 3 - (i % 4 === 1 ? 1 : 0)), t, l * .7, .05 * v, 'sine', S.band, .02, .05); } }
   else if (hum.k === 1) { // the same tune, given to whoever's got the biggest feet
-    if (m) { const o = S.tone(hz(m - 31), t, s * .9, .20 * v, 'triangle', S.band, .03, .09); S.tone(hz(m - 31), t, s * .7, .035 * v, 'sawtooth', S.band, .04, .08); o.frequency.setValueAtTime(hz(m - 31) * .97, t); o.frequency.linearRampToValueAtTime(hz(m - 31), t + .06); }
-    if (e % 2) for (const n of q) S.pluck(n - 7, t + .01, .14 * v); else if (e === 0) S.drum(t, .08 * v, 80); }
-  else if (hum.k === 2) { const c = NIGHTS[bar % 4], j = (bar % 8) * 4 + e, n = DREAM[j]; if (e === 0) S.pluck(c[0], t, .30 * v); S.pluck(c[1 + (e * 2 + bar) % 4], t + .01, .15 * v); if (n) S.pipe(n - 12, t, s * 2.6, .07 * v); }
-  else if (e % 2 === 0 && m) S.pluck(m - 12, t, .20 * v); } }; // on the way home somebody's humming it
+    if (m) { const o = S.tone(hz(m - 31), t, s * .9, .20 * v, 'triangle', S.band, .03, .09); S.tone(hz(m - 31), t, s * .7, .07 * v, 'sawtooth', S.band, .04, .08); o.frequency.setValueAtTime(hz(m - 31) * .97, t); o.frequency.linearRampToValueAtTime(hz(m - 31), t + .06); }
+    if (e % 2) for (const n of q) S.pluck(n - 7, t + .01, .24 * v); else if (e === 0) S.drum(t, .08 * v, 80); }
+  else if (hum.k === 2) { const c = NIGHTS[bar % 4], j = (bar % 8) * 4 + e, n = DREAM[j]; if (e === 0) S.pluck(c[0], t, .40 * v); S.pluck(c[1 + (e * 2 + bar) % 4], t + .01, .25 * v); if (n) S.pipe(n - 12, t, s * 2.6, .12 * v); }
+  else if (e % 2 === 0 && m) S.pluck(m - 12, t, .34 * v); } }; // on the way home somebody's humming it
 export const says = [["Keep still, please. He's nearly done."], ["Back again. Nobody's moved."]];
 const noise = {
   clink: (S, t) => { for (const [f, v, l] of [[1310, .06, .9], [3010, .02, .5], [660, .03, .3]]) S.tone(f, t, l, v, 'sine', S.band, .002, l * .95); },
