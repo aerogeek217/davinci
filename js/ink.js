@@ -348,6 +348,7 @@ export class Ink {
   }
   print(name) { PRINTS[name].forEach((h, i) => this.u.uPal.value[i].copy(rgb(h))); this.pal = name; }
   passes(room) { const key = `${room.warp}|${room.sun}|${room.lights}|${!!room.hole}|${room.draw?.name || ''}|${room.lens?.id}|${room.hand?.id}`, ln = room.lens, hand = room.draw ? room.draw(NOISE + LINE) : DRAW_F({ hole: room.hole }, room.hand); // a room can bring its own drawing hand: info.draw, a function that returns the shader
+    const had = this.variants[key]; if (had) { for (const [m, us] of [[had.lens, ln?.u], [had.draw, ln?.u], [had.draw, room.hand?.u]]) if (m && us) Object.assign(m.uniforms, us); return had; } // back again: it may have brought new settings
     return this.variants[key] ||= { lens: ln && this.pass(ln.f, ln.u), draw: this.pass(ln?.ink ? ln.ink(hand) : hand, ln || room.hand?.u ? Object.assign({}, this.u, ln?.u, room.hand?.u) : this.u),
       air: this.pass(AIR_F({ warp: room.warp, sun: room.sun, lights: Math.max(1, room.lights || 1) }), this.u, { STEPS: this.steps }) }; }
   // what was last drawn at one spot on the page: how far off, and whether it's the machine or its open shadow
