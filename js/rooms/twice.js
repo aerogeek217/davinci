@@ -164,6 +164,7 @@ export class Band {
   // what the person wants
   human(cue) {
     const h = this.h, T = this.T, b = this.beat, want = 68 + cue.y * 14; if (this.over) return this.stop(T);
+    if (this.wrong && cue.near > .38) this.wrong.away = 1;
     if (this.wrong && !this.wrong.auto && cue.held && cue.near < .3 && T - this.wrong.t > b * .85) return this.mend(T + .01);
     if (h.on && !h.auto && !cue.go && !cue.held) { if (T - h.t0 > (h.n > 2 ? b * .95 : b * .7)) this.stop(T + .01, 'done'); }
     if (cue.held && h.on && !h.auto && h.long) { this.kit?.hold(T, Math.min(1, (T - h.t0) / 1.6)); if (T - h.t0 > b * 9) { this.stop(T + .01, 'done'); h.breathe = T + b; } return; }
@@ -173,7 +174,7 @@ export class Band {
     if (h.on) { // fast hands get every note, slow ones get long notes
       const need = cue.speed > .8 ? .2 : cue.speed > .35 ? .6 : 1.2; if (gap < b * need) return; if (h.start && g - h.start > b * 9.5 && down) { this.stop(g, 'breath'); h.breathe = g + b * .92; return; } if (cue.speed > .5 && this.R() < .13 && h.n > 2 && !down) return; }
     let m, wrong = false, again = false; const W = this.wrong; h.since++;
-    if (W && !cue.held && cue.near < .2 && T - W.t > b * 1.1) { this.bend(cue); return; }
+    if (W && W.away && !cue.held && cue.near < .2 && T - W.t > b * 1.1) { this.bend(cue); return; } // went off and came back to it
     const edge = Math.abs(cue.x) > .985 || Math.abs(cue.y) > .985, luck = (this.slips === 0 ? h.since > 9 && this.R() < .4 : h.since > 34 && this.R() < .04);
     if (!W && (edge && h.since > 5 || luck) && T - this.lastWait > b * 8) { this.slip(g, this.sour(want, c), cue); return; }
     m = this.choose(want, c, down, cue.speed > 1.2); const ghost = down && h.on && cue.speed > .8 && this.R() < .16; if (m === h.m && h.on && this.R() < .7) return;
@@ -207,7 +208,7 @@ export class Band {
     this.kit?.choke(T, T + .02); this.q = this.q.filter(e => e.t <= T); const t = T + .02; this.beatT = t; this.anchor = t; this.slot = 0; this.path = []; this.quietTill = t + b * .5; this.lastG = t;
     const hand = this.voice(c, W.m); this.hand = hand; this.path = this.line(c, this.chord(8), 4); const root = this.path[0];
     this.h.on = false; this.h.start = 0; this.blow(t, W.m, { v: 1, hard: 1, scoop: .6, len: b * 2.4, x: cue.x ?? W.x, y: cue.sy ?? W.y, again: 1, auto: W.auto }); this.h.breathe = t + b * 1.2; this.h.since = 0;
-    hand.forEach((n, i) => this.kit?.key(t + i * .004, n, b * 1.6, .82)); this.kit?.crash(t, .75); this.kit?.kick(t, .6); this.heat = Math.min(1, this.heat + .3);
+    hand.forEach((n, i) => this.kit?.key(t + i * .004, n, b * 1.6, 1.05)); this.kit?.crash(t, 1); this.kit?.kick(t, .85); this.heat = Math.min(1, this.heat + .3);
     const e = { m: W.m, x: W.x, y: W.y, c, by: k, was, key: this.key, n: this.bends.length }; this.bends.push(e); this.emit(t, 'bend', e); this.emit(t, 'comp', { hand, c, len: b * 1.6, v: 1, tutti: 1 }); }
   // ---- somebody answers
   reply(t, n) { if (this.form.k === 'alone' || this.form.k === 'moon' || this.wrong || this.over || (n < 3 && this.R() < .6)) return; const b = this.beat, notes = this.h.last.slice(-3), who = ['hum', 'cab', 'piano', 'hum', 'cat', 'bass'][this.turn++ % 6]; const [g] = this.grid(t + b * .55); this.front = { who, t: g, notes }; this.frontTill = g + b * 3; }
@@ -255,10 +256,10 @@ export class Band {
 export class Kit_ {
   constructor(S) {
     this.S = S; const C = this.C = S.c, G = (v, to) => { const g = C.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }; this.G = G; this.d = 0; this.buf = {}; this.live = []; this.nodes = [];
-    this.out = G(.8, S.master); const room = C.createConvolver(), n = C.sampleRate * .95 | 0, b = C.createBuffer(2, n, C.sampleRate); // a low ceiling and a lot of coats
+    this.out = G(.46, S.master); const room = C.createConvolver(), n = C.sampleRate * .95 | 0, b = C.createBuffer(2, n, C.sampleRate); // a low ceiling and a lot of coats
     for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let l = 0, sum = 0; for (let i = 0; i < n; i++) { const u = i / n; l += ((Math.random() * 2 - 1) - l) * (.42 - .3 * u); d[i] = l * Math.pow(1 - u, 4) * Math.min(1, i / 240); } for (const [ms, a] of [[7, .5], [13, -.42], [19, .36], [29, .3], [41, -.22]]) d[(ms + k * 2.3) * C.sampleRate / 1000 | 0] += a * .5; for (let i = 0; i < n; i++) sum += d[i] * d[i]; const g = 1 / Math.sqrt(sum); for (let i = 0; i < n; i++) d[i] *= g; }
     room.normalize = false; room.buffer = b; const wet = G(.5, this.out); room.connect(wet); const send = v => G(v, room);
-    const strip = (v, w) => { const g = G(v, this.out); g.connect(send(w)); return g; }; this.gate = strip(1, .16); this.drums = G(1.3, this.gate); this.low = G(1, this.gate); this.pno = G(1, this.gate); this.front = strip(1.35, .5); this.hb = strip(1, .34); this.far = G(0); this.hb.connect(this.far); this.far.connect(send(1.5));
+    const strip = (v, w) => { const g = G(v, this.out); g.connect(send(w)); return g; }; this.gate = strip(1, .16); this.drums = G(1.3, this.gate); this.low = G(1.7, this.gate); this.pno = G(1, this.gate); this.front = strip(1.35, .5); this.hb = strip(1, .34); this.far = G(0); this.hb.connect(this.far); this.far.connect(send(1.5));
     this.mouth(); this.todo = []; for (let m = 30; m <= 50; m++) this.todo.push(['b', m]); for (let m = 50; m <= 74; m++) this.todo.push(['k', m]); this.todo.unshift(['r', 0], ['r', 1], ['b', 38], ['b', 36]);
   }
   at(t) { return Math.max(this.C.currentTime + .001, t + this.d); }
@@ -268,7 +269,8 @@ export class Kit_ {
     const id = k + m; if (this.buf[id]) return this.buf[id]; const C = this.C, sr = C.sampleRate, f0 = hz(m), len = k === 'r' ? 1.9 : k === 'b' ? 1.7 : Math.min(2.4, 1.1 + 200 / f0), n = sr * len | 0, b = C.createBuffer(1, n, sr), d = b.getChannelData(0), TAU = Math.PI * 2;
     const ring = (f, a, tau, late = 0) => { if (f > sr * .45) return; const r = Math.exp(-1 / (tau * sr)), w = TAU * f / sr, c = 2 * r * Math.cos(w), r2 = r * r, ph = Math.random() * TAU; let y1 = a * Math.sin(ph), y2 = a * Math.sin(ph - w) / r; const N = Math.min(n, tau * sr * 8 | 0), L = late * sr; for (let i = 0; i < N; i++) { const y = c * y1 - r2 * y2; y2 = y1; y1 = y; d[i] += late ? y * (1 - Math.exp(-i / L)) : y; } };
     if (k === 'k') { const B = .00035 * Math.pow(2, (m - 60) / 12); for (let i = 1; i < 13; i++) { const f = i * f0 * Math.sqrt(1 + B * i * i), a = Math.abs(Math.sin(i * Math.PI / 7.3)) / Math.pow(i, 1.05) * Math.exp(-i * .13 * f0 / 330), tau = 1.5 * Math.pow(220 / f0, .5) / (1 + .3 * i); for (const [c, q] of [[-.7, .55], [.8, .45]]) { ring(f * Math.pow(2, c / 1200), a * q * .7, tau * .28); ring(f * Math.pow(2, c / 1200), a * q * .4, tau); } } }
-    else if (k === 'b') { for (let i = 1; i < 15; i++) { const f = i * f0 * Math.sqrt(1 + .00006 * i * i), a = Math.abs(Math.sin(i * Math.PI * .23)) / Math.pow(i, .72) * Math.exp(-i * .10); ring(f, a * .75, .95 / (1 + .3 * (i - 1)), i > 2 && i < 7 ? .02 : 0); ring(f, a * .5, .16 / (1 + .1 * i)); } }
+    else if (k === 'b') { for (let i = 1; i < 15; i++) { const f = i * f0 * Math.sqrt(1 + .00006 * i * i), a = Math.abs(Math.sin(i * Math.PI * .23)) / Math.pow(i, .5) * Math.exp(-i * .075) * (f > 280 ? 2.7 : 1); ring(f, a * .75, .95 / (1 + .2 * (i - 1)), i > 2 && i < 7 ? .02 : 0); ring(f, a * .7, .16 / (1 + .1 * i)); }
+      for (const [f, a, tau] of [[392, .55, .035], [655, .60, .026], [980, .42, .018], [1510, .22, .010]]) ring(f, a, tau); } // the string and the wood. On a laptop that's all of him you get
     else { let r = 3 + m * 11; const rn = () => { r = (r * 16807 + 11) % 2147483647; return (r % 100000) / 100000; }; for (let i = 0; i < 46; i++) { const u = (i + rn()) / 46, f = 390 * Math.pow(19, u); ring(f, .05 * Math.pow(f / 900, -.25) * (.5 + rn()), .5 * Math.pow(600 / f, .4) * (.6 + .6 * rn()), .004); ring(f * 1.013, .07 * (.4 + rn()), .07 * (.6 + .8 * rn())); } for (const [f, a, u] of [[930, .22, .11], [1490, .30, .09], [2310, .32, .075], [3170, .26, .06], [4460, .18, .045], [5900, .10, .04]]) ring(f * (1 + m * .017), a, u); }
     // the hammer, the finger, the stick
     let l = 0, l2 = 0; const q = k === 'b' ? .06 : k === 'k' ? .16 : .8, dur = (k === 'r' ? .05 : k === 'b' ? .03 : .018) * sr, amp = k === 'r' ? .16 : k === 'b' ? .9 : .32; for (let i = 0; i < dur * 4 && i < n; i++) { const w = Math.random() * 2 - 1; l += (w - l) * q; l2 += (l - l2) * (k === 'r' ? .35 : .02); d[i] += (l - l2) * amp * Math.exp(-i / dur); }
@@ -288,7 +290,7 @@ export class Kit_ {
   sweep(t, len, v) { t = this.at(t); this.noise(t, len, .045 * v, 1500, .55, this.drums, len * .45, 2700); }
   snare(t, v) { t = this.at(t); this.noise(t, .11, .22 * v, 1900, .7, this.drums, .002, 1500); const C = this.C, o = C.createOscillator(), g = this.G(0, this.drums); o.frequency.value = 196; g.gain.setValueAtTime(.09 * v, t); g.gain.setTargetAtTime(0, t, .03); o.connect(g); o.start(t); o.stop(t + .2); this.keep(o, t); }
   // ---- bass and piano
-  bass(t, m, len, v) { t = this.at(t); if (this.lastB) { const g = this.lastB.g.gain; g.setTargetAtTime(0, t, .018); } const o = this.lastB = this.shot(this.tone('b', m), t, v * .52, this.low, { lp: 1000 + 1100 * v, pan: -.12 }); o.s.playbackRate.setValueAtTime(1.012, t); o.s.playbackRate.setTargetAtTime(1, t, .022); o.g.gain.setTargetAtTime(0, t + len, .07); }
+  bass(t, m, len, v) { t = this.at(t); if (this.lastB) { const g = this.lastB.g.gain; g.setTargetAtTime(0, t, .018); } const o = this.lastB = this.shot(this.tone('b', m), t, v * .52, this.low, { lp: 2300 + 1500 * v, pan: -.12 }); o.s.playbackRate.setValueAtTime(1.012, t); o.s.playbackRate.setTargetAtTime(1, t, .022); o.g.gain.setTargetAtTime(0, t + len, .07); }
   key(t, m, len, v) { t = this.at(t); const o = this.shot(this.tone('k', m), t, v * .52, this.pno, { lp: 900 + 3600 * v * v, pan: -.3 + (m - 48) * .012 }); o.g.gain.setTargetAtTime(0, t + len, .075); }
   choke(t0, t1) { t0 = this.at(t0); t1 = Math.max(t0 + .012, this.at(t1)); const g = this.gate.gain; g.cancelScheduledValues(t0); g.setTargetAtTime(0, t0, .009); g.setTargetAtTime(1, t1 - .006, .003); for (const [s, t] of this.live) if (t > t0) try { s.stop(t0); } catch { } this.live = this.live.filter(x => x[1] <= t0); }
   // ---- the horn. A reed, or near enough: two waves, a quiet one and a rude one, that swap over as he leans on it, through a throat, with some air that never quite turns into a note
@@ -384,12 +386,12 @@ function sat(c, x, y, s, f, n, ink, eye, up) { c.push(x, y, 0, s * f, s * (up ? 
 
 // the woman at the window. Facing right, about one high from the sill to the top of her hair. o: how open her mouth is, 0 to 2. back: her head goes back for the high ones
 const HAIR = cutout([[-.30, .60, 1], [-.36, .74], [-.33, .92], [-.20, 1.05], [-.02, 1.10], [.16, 1.05], [.24, .96], [.22, .88, 1], [.05, .84], [-.02, .70], [-.03, .56, 1], [-.14, .50], [-.24, .52]], .09), CURL = cutout([[-.38, .52, 1], [-.24, .62], [-.16, .52], [-.20, .40], [-.34, .40], [-.46, .46, 1]], .07);
-const FACES = [0, 1, 2].map(o => { const j = o * .032; return cutout([[.05, .98], [.19, .96], [.235, .90], [.232, .845], [.222, .81, 1], [.284, .732, 1], [.280, .712], [.232, .698, 1], [.262, .668, 1], [.262, .650], [.19, .642, 1], [.18, .630 - j * .7, 1], [.248, .626 - j * 1.35, 1], [.243, .604 - j * 1.4], [.205, .584 - j * 1.4, 1], [.215, .545 - j * 1.5], [.165, .505 - j * 1.35], [.07, .515 - j * .8], [-.02, .58 - j * .3], [-.10, .70], [-.10, .86]], .05); });
+const JAW = [0, .030, .047], FACES = [0, 1, 2].map(o => { const j = JAW[o]; return cutout([[.05, .98], [.19, .96], [.235, .90], [.232, .845], [.222, .81, 1], [.284, .732, 1], [.280, .712], [.232, .698, 1], [.243, .670, 1], [.240, .656], [.185, .644, 1], [.18, .630 - j * .7, 1], [.228, .624 - j * 1.35, 1], [.226, .606 - j * 1.4], [.200, .586 - j * 1.4, 1], [.215, .545 - j * 1.5], [.165, .505 - j * 1.35], [.07, .515 - j * .8], [-.02, .58 - j * .3], [-.10, .70], [-.10, .86]], .05); });
 const NECK = cutout([[-.13, .72], [.075, .60, 1], [.058, .42], [.085, .30], [.20, .22], [.33, .16], [.395, .06], [.40, -.12, 1], [-.44, -.12, 1], [-.42, .08], [-.33, .19], [-.17, .27], [-.125, .40]], .07), DRESS = cutout([[-.45, -.12, 1], [-.43, .06], [-.33, .13], [-.20, .02], [.02, -.02], [.20, .03], [.31, .12], [.41, .04], [.42, -.12, 1]], .06);
 function woman(c, x, y, s, f, o, back, skin, hair, dress, lip) {
   c.push(x, y, 0, s * f, s); c.put(NECK, skin); c.put(DRESS, dress); c.push(-.02, .56, back * .34).push(.02, -.56); c.put(CURL, hair); c.put(FACES[o], skin); c.put(HAIR, hair);
   // an eye that's shut, an eyebrow, an earring
-  c.bar(.115, .815, .175, .80, .016, hair, .010); c.bar(.175, .80, .205, .812, .010, hair, .004); c.bar(.10, .885, .20, .895, .012, hair, .005); c.quad([.215, .668], [.262, .664], [.258, .650], [.19, .642], lip); if (o) c.quad([.182, .628 - o * .022], [.246, .626 - o * .043], [.243, .604 - o * .045], [.205, .600 - o * .044], lip); c.push(-.012, .60, .1, .03, .042).put(DOT, dress).pop(); c.pop().pop(); c.pop(); }
+  c.bar(.115, .815, .175, .80, .016, hair, .010); c.bar(.175, .80, .205, .812, .010, hair, .004); c.bar(.10, .885, .20, .895, .012, hair, .005); const j = JAW[o]; if (lip) c.quad([.215, .668], [.241, .667], [.238, .656], [.19, .645], lip); if (o && lip) c.quad([.184, .626 - j * .7], [.227, .623 - j * 1.35], [.225, .607 - j * 1.4], [.205, .600 - j * 1.38], lip); c.push(-.012, .60, .1, .03, .042).put(DOT, dress).pop(); c.pop().pop(); c.pop(); }
 
 const CARB = shape([[-.50, .10], [-.51, .20], [-.44, .245], [-.27, .255], [-.19, .355], [-.14, .375], [.09, .375], [.15, .35], [.245, .25], [.44, .225], [.505, .185], [.515, .10]]), CARW = [shape([[-.175, .262], [-.125, .345], [-.035, .345], [-.035, .262]]), shape([[-.005, .262], [-.005, .345], [.085, .345], [.125, .325], [.18, .262]])], WHEEL = shape(snip(11, 3, .03)), FIN = shape([[-.51, .19], [-.56, .30], [-.40, .25]]);
 // a car. Two and a bit tonnes of Detroit. n: how far the wheels have gone round
@@ -405,7 +407,6 @@ const DEAD = { K: [1, .80, 0, 1], A: [1, .20, 0, 1] };
 function sign(c, x, y, h, w, on, lit, bg) { const dead = DEAD[bg]; SIGN.forEach((l, i) => { const ok = on > 1 || (on && l !== 'A'); c.push(x + (h1(i * 3 + 1) - .5) * h * .05, y - i * h * 1.17, (h1(i * 5 + 2) - .5) * .07, w, h).put(LET[l], ok ? lit : dead); if (l === 'A') c.put(LET.a, bg); c.pop(); }); }
 const BUS = shape([[-1.0, .13], [-1.02, .88], [-.96, .98], [.90, .99], [.99, .90], [1.02, .46], [1.0, .13]]);
 function bus(c, x, y, s, f, n, ink, glass, trim, o = {}) { c.push(x, y, 0, s * f, s); c.put(BUS, ink); c.quad([-1.0, .36], [1.015, .37], [1.01, .43], [-1.01, .42], trim); for (let i = 0; i < 7; i++) { const a = -.93 + i * .24; c.quad([a, .52], [a + .195, .52], [a + .195, .84], [a, .84], glass); if (o.who?.[i]) { c.push(a + .1, .60, 0, .072, .09).put(DOT, ink).pop(); c.quad([a + .02, .52], [a + .18, .52], [a + .15, .57], [a + .05, .575], ink); } } c.quad([.775, .20], [.90, .20], [.90, .86], [.775, .86], glass); c.quad([.935, .50], [1.005, .50], [.975, .86], [.935, .86], glass); for (const a of [-.62, .58]) { c.push(a, .13, 0, .155).put(WHEEL, ink).pop(); c.push(a, .13, -n, .07, .06).put(WHEEL, trim).pop(); } c.pop(); }
-export const cast_ = { man, cat, woman, car, tank, lamp, sign, bus };
 
 // ================================================================ the sleeves
 // Each eight bars gets a new picture, made of the same bits of paper. W: half the width of the page (its height's always two).
@@ -549,7 +550,7 @@ export class Stage {
   sit(x, y, s, ink) { const c = this.c, T = this.T, f = this.look && this.look.x < c.at(x, y)[0] ? -1 : 1; sat(c, x, y, s, f, Math.floor(T / (this.beat || .43) / 2) & 1, ink, this.look ? (ink === 'W' ? 'K' : this.sky_ === 'K' ? 'B' : 'W') : null, T - this.meowT < .35); this.catAt = c.at(x, y + s * .3); }
   // her window, close to
   her(V) { const c = this.c, H = V.her, T = this.T, sing = T - this.humT < (this.hum?.len || 0) ? this.hum : null, up = sing ? clamp((sing.m - 72) / 10, -.2, 1) : 0, hit = T - this.humT < .08 ? .012 : 0; const x = H.x, y = H.y, w = H.w / 2, h = H.h / 2; c.push(x, y - h, this.lean(x) * .5).push(0, h); this.girlP = [x, y];
-    c.quad([-w, -h], [w * 1.01, -h - .01], [w * .99, h], [-w * 1.01, h - .012], sing ? 'B' : 'W'); c.quad([-w, h * .60], [w, h * .57], [w, h], [-w, h - .012], 'A'); c.bar(-w * .1, h * .60, -w * .1, h * .5, .008, 'K'); const st = H.s * (this.tall ? .9 : .92); woman(c, -w * .10, -h + .10 + hit, st, 1, sing ? (up > .35 ? 2 : 1) : this.look ? 1 : 0, up, 'K', 'K', 'A', sing ? 'B' : 'W');
+    c.quad([-w, -h], [w * 1.01, -h - .01], [w * .99, h], [-w * 1.01, h - .012], sing ? 'B' : 'W'); c.quad([-w, h * .60], [w, h * .57], [w, h], [-w, h - .012], 'A'); c.bar(-w * .1, h * .60, -w * .1, h * .5, .008, 'K'); const st = H.s * (this.tall ? .9 : .92); woman(c, -w * .10, -h + .10 + hit, st, 1, sing ? (up > .35 ? 2 : 1) : this.look ? 1 : 0, up, 'K', 'K', 'A', null);
     c.quad([-w * 1.14, -h - .02], [w * 1.16, -h - .035], [w * 1.12, -h + .045], [-w * 1.10, -h + .05], 'A'); if (!this.tall) { c.quad([w * .56, -h + .045], [w * .84, -h + .045], [w * .88, -h + .22], [w * .52, -h + .22], 'K'); for (const [a, b, r] of [[.62, .36, .3], [.72, .44, -.05], [.80, .37, -.4]]) { c.bar(w * .70, -h + .20, w * a, -h + b, .010, 'K'); c.push(w * a, -h + b, r + 1.5, .075).put(SHAPES.leaf, 'A').pop(); } } c.pop().pop(); }
   street(V) {
     const c = this.c, T = this.T, W = this.W, tall = this.tall, n = 16, sw = 2.3 * W / n, base = -.90, up = m => .018 + clamp((m - 28) / 24, 0, 1) * .125, paper = V.sky === 'W' ? 'B' : 'W'; const top = i => base + up(this.pave[i]) + (i === this.pi && T - this.pt < .07 ? .022 : 0);
@@ -626,7 +627,7 @@ export function make(C, R) {
   // that lute in the margin doesn't know this one
   const hush = () => { S = C.sound; if (S && !Object.hasOwn(S, 'touch')) { const f = S.touch; S.touch = function (y) { if (C.cur() !== R) f.call(this, y); }; R.bin.push(() => { delete S.touch; }); } };
   function enter() { const v = R.visits_ || 1, again = v > 1; hush(); over = -1; left = false; told = 0; dirty = 1; st.calm = C.calm; uTwP.value = rt.texture;
-    st.reset(I.u.uAsp.value || 1.6, { ink: again ? [9, 1, 7, 3, 6, 11][(v - 2) % 6] : 0, map: again ? v % 2 ? { in: 'window', A1: 'window', A3: 'stairs' } : { in: 'roof', A1: 'roof', A2: 'stairs', A3: 'piano', solo: 'window', solo2: 'roof', C2: 'stairs' } : null }); B.reset(again ? { bpm: 176, key: [10, 3, 7, 0][(v - 2) % 4] } : {}); if (kit) { kit.fade(.8, .2); kit.alone(false); if (kit.eng) kit.engine(0, 34); } W = st.W; R.band_ = B; R.st_ = st; }
+    st.reset(I.u.uAsp.value || 1.6, { ink: again ? [9, 1, 7, 3, 6, 11][(v - 2) % 6] : 0, map: again ? v % 2 ? { in: 'window', A1: 'window', A3: 'stairs' } : { in: 'roof', A1: 'roof', A2: 'stairs', A3: 'piano', solo: 'window', solo2: 'roof', C2: 'stairs' } : null }); B.reset(again ? { bpm: 176, key: [10, 3, 7, 0][(v - 2) % 4] } : {}); if (kit) { kit.fade(.46, .2); kit.alone(false); if (kit.eng) kit.engine(0, 34); } W = st.W; R.band_ = B; R.st_ = st; }
   // ---- what's under the pointer
   const V3 = (x, y) => new THREE.Vector3(x, y, 0);
   function things() { const a = [], add = (p, r, who) => { if (p) a.push({ x: p[0], y: p[1], r, who }); }; if (st.black || st.key === 'alone' || !st.V) return a; const V = st.V, t = st.tall;
