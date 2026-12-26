@@ -36,6 +36,18 @@ button:focus-visible,a:focus-visible{outline:2px solid #f0c060;outline-offset:2p
 #wing{display:none;position:absolute;right:max(20px,env(safe-area-inset-right));bottom:max(104px,calc(env(safe-area-inset-bottom) + 96px));width:84px;height:84px;border-radius:50%;font-size:20px;font-style:italic;color:var(--p4,#fff4d8);background:color-mix(in srgb,var(--p0,#2a140a) 58%,transparent);text-shadow:0 0 6px var(--p0,#2a140a);opacity:.86;touch-action:none;z-index:2;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--p4,#fff4d8) 62%,transparent)}
 #wing.down{transform:scale(.93);background:color-mix(in srgb,var(--p0,#2a140a) 68%,transparent)}
 @media (pointer:coarse){#wing{display:block}}
+/* for the worlds you walk about in. A ring for your thumb on a phone, and a small drawing of the keys everywhere else, till you've got the idea */
+#stick{display:none;position:absolute;left:max(22px,env(safe-area-inset-left));bottom:max(92px,calc(env(safe-area-inset-bottom) + 84px));width:112px;height:112px;border-radius:50%;touch-action:none;z-index:2;background:color-mix(in srgb,var(--p0,#2a140a) 26%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--p4,#fff4d8) 62%,transparent),0 0 14px color-mix(in srgb,var(--p0,#2a140a) 40%,transparent);opacity:.8;transition:opacity .8s}
+#stick i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:color-mix(in srgb,var(--p4,#fff4d8) 70%,transparent);pointer-events:none}
+#stick b{position:absolute;left:0;right:0;top:100%;margin-top:5px;text-align:center;font-weight:400;font-style:italic;font-size:17px;color:var(--p4,#fff4d8);text-shadow:0 0 6px var(--p0,#2a140a),0 0 2px var(--p0,#2a140a);pointer-events:none;transition:opacity .8s}
+#stick.used{opacity:.42}#stick.used b{opacity:0}#stick.down{opacity:.9}
+#keys{display:none;position:absolute;left:max(26px,env(safe-area-inset-left));bottom:max(26px,calc(env(safe-area-inset-bottom) + 20px));gap:22px;margin:0;opacity:0;transition:opacity .9s;pointer-events:none;z-index:1;color:var(--p4,#fff4d8);--g:var(--p0,#160c06)}
+#keys p{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px}#keys p[hidden]{display:none}
+#keys svg{height:44px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 1px var(--g)) drop-shadow(0 0 3px var(--g)) drop-shadow(0 0 5px var(--g))}
+#keys span{font-size:16px;font-style:italic;line-height:1;text-shadow:0 0 7px var(--g),0 0 4px var(--g),0 0 2px var(--g)}
+#keys.up{opacity:.86}
+.legs #keys{display:flex}
+@media (pointer:coarse){.legs #stick{display:block}.legs #keys{display:none}}
 dialog{color:#2a1408;background:#e9cf9c;border:0;padding:26px 30px 22px;width:min(640px,calc(100% - 32px));max-height:calc(100% - 40px);box-sizing:border-box;overflow:auto;box-shadow:0 10px 60px #000a,inset 0 0 70px #a8702f66;-webkit-user-select:text;user-select:text}
 dialog::backdrop{background:#120803b0}
 dialog h1:focus{outline:none}

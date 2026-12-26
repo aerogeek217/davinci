@@ -54,6 +54,7 @@ What a module can export:
 - `info`: `{ lights: 1 to 5, warp, sun, hole }`. Set `lights` to what you really use. `warp` bends space; see `WARP` in `js/ink.js`.
 - `print`: five colours, darkest to lightest: line, shadow, middle, light, paper white.
 - `band`: how the music plays here. See `BAND` in `js/sound.js`. `G.sound` also has `tone`, `hiss`, `spark`, `pop`, `bells` for your own sounds. Guard them: `G.sound.c` is null until the person clicks. If your world shouldn't sound like a lute at court, bring your own tune: `band.tune(S, t, e, bar, s)` is called for every eighth note and plays it with `S.pluck`, `S.tone`, `S.organ`, `S.pipe`, `S.drum` or `S.hiss` at time `t`. `beats` sets how many eighths to a bar.
+  There's a whole orchestra to hire; see "The players" below. **Don't use a plucked metal string anywhere but Leonardo's rooms.** People heard a harpsichord in every world and hated it.
 - `says`: the line on a first visit, and on a second.
 - `surf`: your own materials, by number, in your world's range. Each is a bit of GLSL that sets `alb` (how light), `ink` (drawn detail), `pig` and `pa` (colour and how much), `emis` (glows), `hs`, `sp`, `hp`, `hd` (hatching strength, spacing, position, direction). Read the ones in `js/surfaces.js`. `cut` holds the `discard` lines for the shadow pass.
 - `bend`: a string of GLSL with `vec3 warp(vec3 p)` and `vec3 unwarp(vec3 p)`, if space is bent here and nothing in `WARP` will do. Put your world's name in `info.warp` to use it.
@@ -79,6 +80,40 @@ What `make` returns decides how you get about:
 `info.hand` changes how a world is printed without rewriting the drawing pass. `js/hands.js` has some to start from (comic-book dots, the swelling lines on a banknote, a clean poster margin, no margin at all) and says what each slot can do. Put a few together with `hand('name', dots(), margin())`, or write a new one. If you need to change everything, `info.draw` replaces the whole pass (see `word.js`), and `info.lens` bends the picture before it's drawn (see `missing.js`). For a picture that's worked out by the graphics card (waves, orbits, a crowd) make your target and pass the way `colour.js` and `firstlight.js` do, and put them in the bin when you leave.
 
 Your colours matter just as much. Look at the other `print` lines first and pick five that nobody else has.
+
+## The players
+
+`js/players.js` plays real instruments, recorded a note at a time, and a drum kit. Each world should have a sound nobody else has, and it should come from the place: a brass band on a river bank, a double bass at two in the morning.
+
+```js
+export const band = { bpm: 72, beats: 6, wet: .5,
+  cast: { pluck: 'felt', pipe: 'flute', organ: 'strings', hand: 'vibes' }, // who answers S.pluck, S.pipe and S.organ, and what a finger on the picture sounds like. hand: null for nothing
+  players: ['cello', 'mute', 'kit'],  // anybody else you'll call for, so they've arrived in time
+  scale: [60, 62, 64, 67, 69, 72],    // the notes a finger may play, low to high. They have to fit your tune
+  tune(S, t, e, bar, s) { if (e === 0) S.play('cello', 43, t, s * 5.5, .4, { attack: .2 }); if (e % 3 === 0) S.hit('ride2', t, .12); } };
+```
+
+- `S.play(who, note, when, howLong, howLoud, { pan, bright, attack, release, from, slide, bend, vib, swell, rate, to })`. The options are explained in the file. It gives back something with `.stop()`, or `null` if the player isn't here yet.
+- `S.hit(what, when, howLoud, { rate, pan, len })` for the kit.
+- Keys: `piano` (a Steinway), `felt` (a soft upright), `upright` (a brighter one), `epiano`, `organ` (a small old one), `church`. Plucked: `harp`, `folkharp` (Leonardo's), `strum`, `tranh`, `kalimba`, `bass` (double bass), `pizz`. Bowed: `violin`, `cello`, `strings`, `trem`, `contra`, `psaltery`. Blown: `flute`, `clarinet`, `oboe`, `bassoon`, `recorder`, `ocarina`, `sax`, `mute` (a muted trumpet), `trumpet`, `horn`, `trombone`, `tuba`, `harmonica`. Struck: `marimba`, `xylo`, `vibes`, `bowvibes`, `glock`, `tubular`, `chimes`, `glasses`.
+- Kit: `node -e "import('./js/notes.js').then(m => console.log(Object.keys(m.KIT).join(' ')))"`.
+- Every note's been made about as loud as every other, so .3 is quiet and .8 is a solo. Three to six players is plenty. Leave gaps. Most good tunes have somebody playing nothing.
+- Vary it: how loud, how long, a hair early or late. The same note twice at the same strength is what makes it sound like a machine.
+- A tune has to go somewhere. Give it a shape over sixteen bars or more, a middle that's different, and a few places where it nearly stops. It should answer what people do: thicker when they run, thinner when they stand still, somebody new when they find something.
+- Don't half remember a famous tune. If you aren't sure of every note, write one.
+
+## Getting about
+
+If people walk (or row, or ride) in your world, return `feet: { word: 'Walk', look: 'Drag to look' }` from `make`. That puts a ring for the thumb on phones and a small drawing of the keys everywhere else, which goes away once they've got the idea. `word` is what it says under the keys. Leave `look` out if dragging does something else.
+
+Then `steer` also has `go` (`x` right, `y` forward, `run`), `look` (how far they've dragged since last time), `zoom` (wheel or pinch), `turn` (Q and E) and `jump` (space). `js/feet.js` explains them, and has a `Walker` that does speed, turning, walls, posts, steps and a camera at head height, and follows a path when nobody's there.
+
+- Moving has to feel good in the first second. It starts at once, has a little weight, and stops without skidding.
+- There's always something further on worth going to, and you can see a bit of it from here.
+- People get lost and stuck. No dead ends, no corners that hold on to you. The world turns you round or joins up with itself.
+- A person who only clicks still gets the best of it, and so does one who does nothing at all.
+- Drags look around and presses still click. A press that moves less than 16 pixels is a click, so don't act on `held` straight away.
+- Try it with `manual&gx=0&gy=1` in the address to walk forward (`&run` to run), and on a phone's shape.
 
 ## Touching things
 
