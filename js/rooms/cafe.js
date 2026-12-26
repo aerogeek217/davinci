@@ -471,7 +471,7 @@ void main(){
   // one lamp, with a green shade over it
   vec3 L=uLamp+vec3(0.,.01,0.)-vP;float d=length(L);L/=d;float cone=smoothstep(.13,.34,L.y),sh=1.;
   if(uShK>0.&&L.y>.05){vec3 q=sqz(vP+N*.018,uLamp);q.xy=q.xy*.5+.5;q.z-=.0022;float s=0.,ra=6.283*h21(gl_FragCoord.xy);int n=uFine>.5?14:5;float wd=(uFine>.5?.0042:.0028)*(1.+1.4*d);for(int i=0;i<n;i++){float a=ra+float(i)*2.3999,r=sqrt((float(i)+.5)/float(n))*wd;s+=texture(tSh,vec3(q.xy+vec2(cos(a),sin(a))*r,q.z));}sh=mix(1.,s/float(n),uShK);}
-  float nl=clamp((dot(N,L)+wrap)/(1.+wrap),0.,1.),dusk=1.-smoothstep(8.,125.,uMin),E=uLit*2.9/(d*d+.34)*cone*nl*sh;
+  float nl=clamp((dot(N,L)+wrap)/(1.+wrap),0.,1.),dusk=1.-smoothstep(8.,125.,uMin),E=2.9/(d*d+.34);E*=1.35/(1.+.25*E);E*=uLit*cone*nl*sh;
   vec3 warm=vec3(1.,.70,.36),amb=mix(vec3(.105,.062,.034),vec3(.058,.056,.048),N.y*.5+.5)*(.55+.9/(1.+d*d*.5))*uLit;amb*=1.-.45*smoothstep(.5,0.,vP.y)*step(-.5,-abs(N.y));
   {vec3 tb=vec3(0.,.74,0.)-vP;float td=length(tb);amb+=vec3(.52,.33,.17)*uLit*clamp(dot(N,tb/td)*.7+.45,0.,1.)/(td*td*1.5+.55)*.62*smoothstep(-.05,.25,vP.y-.70);amb+=vec3(.085,.060,.032)*uLit*smoothstep(3.6,.5,length(vP.xz))*(.5+.5*N.y*.4);float uw=smoothstep(.30,.05,L.y);amb+=vec3(.105,.098,.045)*uLit*uw/(.35+d*d*.30);}
   vec3 blue=vec3(.16,.25,.42)*(.25+.75*clamp(N.z*.6+.4,0.,1.))*(dusk*1.15+.05);vec3 dr=vec3(${F_(DX)},1.2,${F_(Z0)})-vP;float dd=length(dr);blue+=vec3(.10,.16,.30)*uDoor_*clamp(dot(N,dr/dd)+.2,0.,1.)/(dd*dd*.6+.4);
@@ -810,7 +810,7 @@ export async function make(G, R, shapes) {
   // two that agree look at each other, and then at everybody else
   function caught(f, g_ = 0) { if (act !== 'broken') return; const q = mid(f), same = F.filter(g => g.dev < .05 && abs(g.m - f.m) < 1.5); let n = 0; for (const g of F.slice().sort((a, b) => hypot(mid(a)[0] - q[0], mid(a)[1] - q[1]) - hypot(mid(b)[0] - q[0], mid(b)[1] - q[1]))) { if (n >= 3 - g_ || g_ > 1 || g.slide || g.dev < .05) continue; n++; g.slide = { a: g.m, b: f.m, d: g.dev, t: -.25 * n, dur: .8 + abs(g.m - f.m) * .008, heal: 1, gen: g_ + 1 }; } if (same.length > F.length * .42) gather(f.m, f); }
   // left alone, one of them now and then has a thought
-  let thought = 0; function life(dt) { thought -= dt; if (thought > 0 || calm) return; thought = 1.1 + 1.5 * G.rng(); const c = F.filter(f => !f.slide && !f.lap && f.dev > .9); if (!c.length) return; const f = c[floor(G.rng() * c.length)], to = clamp(f.m + (G.rng() - .5) * 90 + (f.home - f.m) * .5, 2, 358); f.slide = { a: f.m, b: to, t: 0, dur: 1.6 + abs(to - f.m) * .02 }; }
+  let thought = 0; function life(dt) { thought -= dt; if (thought > 0 || calm) return; thought = 1.1 + 1.5 * G.rng(); const c = F.filter(f => !f.slide && !f.lap && f.dev > .9); if (!c.length) return; const f = c[floor(G.rng() * c.length)], to = /face|hat|bust/.test(f.spot) ? clamp(f.home + (G.rng() - .5) * 44, 86, 344) : clamp(f.m + (G.rng() - .5) * 90 + (f.home - f.m) * .5, 2, 358); f.slide = { a: f.m, b: to, t: 0, dur: 1.6 + abs(to - f.m) * .02 }; }
   // ---- and drawing it. Only what's changed, and only a few at a time
   function draw() {
     let resized = false; const s = I.u.uRes.value; if (cv.width !== s.x || cv.height !== s.y) { cv.setSize(s.x, s.y); full.setSize(s.x, s.y); fullM = -1; still = false; resized = true; } u.uAsp.value = asp; u.uE.value = 1 / s.y; fresh = null; const jump = T - lastT > .3; lastT = T; if (first_) { first_ = false; hang_(); }
