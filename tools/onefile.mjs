@@ -5,7 +5,7 @@ import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), at = f => path.join(root, f), out = path.resolve(process.argv[2] || at('prev/the-great-bird.html'));
 const esbuild = await import(process.env.ESBUILD || 'esbuild').then(m => m.default || m);
 const get = u => execFileSync('curl', ['-sSfL', '-A', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36', u], { maxBuffer: 1e8 });
-const TYPE = { jpg: 'image/jpeg', json: 'application/json' }, data = (b, t) => `data:${t};base64,${b.toString('base64')}`;
+const TYPE = { jpg: 'image/jpeg', png: 'image/png', json: 'application/json' }, data = (b, t) => `data:${t};base64,${b.toString('base64')}`;
 
 // files that used to be fetched are looked up in the page, and helpers start from text that's already in it
 let swaps = 0; const swap = (s, a, b) => { const n = s.split(a).length - 1; swaps += n; return n ? s.split(a).join(b) : s; };
