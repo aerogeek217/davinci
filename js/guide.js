@@ -105,6 +105,10 @@ export const GUIDE = {
     what: ["A town where light only goes eleven miles an hour, and you've got a bicycle. You've one letter to deliver."],
     how: ["Press and hold to pedal. Let go to slow down.", "Look round as you ride.", "Click things you pass."],
     hints: ["There's a number over her door.", "That kennel looks short for that dog.", "Try a street lamp.", "The tulips aren't stuck down.", "See what happens if you take it slowly."] },
+  ball: { name: 'The Back of Your Head',
+    what: ["A ballroom so close to a black hole that light goes all the way round. Look ahead and you'll see the back of your head."],
+    how: ["Move, and her arms move.", "Click things.", "Say yes when she asks you to dance."],
+    hints: ["Her train's awake.", "Try a candle.", "Someone could use that chair.", "Tap the floor.", "She's ticklish about her hat."] },
 };
 // How they're laid out on the sheet. A world that's missing from here still turns up, at the end.
 export const GROUPS = [
