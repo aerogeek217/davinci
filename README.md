@@ -11,15 +11,26 @@ Leonardo's flying machine gets up off the page and leaves. You fly it (or his co
 | ![A long Renaissance hall with a black hole at the far end](pictures/hall.jpg) | ![A flock of birds in the sky, making the Mona Lisa's face](pictures/flock.jpg) |
 | ![A skull going round among the stars, half inside a wooden cage](pictures/skull.jpg) | ![The machine by an endless stair. Its shadow is a gyroplane from 1907, which got two feet off the ground](pictures/stair.jpg) |
 
-Some of the worlds have nothing to do with Leonardo. In those there's no machine; each one works in its own way.
+Some of the worlds have nothing to do with Leonardo. In those there's no machine, and each one works differently.
 
 | ![A wave as tall as a hill curling over a small town, with two people in a rowing boat](pictures/flood.jpg) | ![A tiny figure on a round of bare ground, holding up the only star](pictures/star.jpg) |
 |---|---|
 | ![A blue kitchen with a gap in the middle of it the shape of a person, and another kitchen showing through](pictures/kitchen.jpg) | ![The roots of an oak from underneath, with a hare drawn among them in light](pictures/roots.jpg) |
 
-There are twenty-one worlds. Point to the bottom left corner and click Worlds (or press M) for a sheet with a picture of each. The ones you haven't been to are only sketched in.
+Sixteen of them are about machines, space or quantum mechanics:
 
-![A sheet of old paper with twenty-one small square pictures on it. Some are in colour with a red tick, the rest are in brown ink](pictures/worlds.jpg)
+| ![A pastel city on the sea with a broken glasshouse in front of it](pictures/utopia.jpg) | ![A clerk in a bowler hat turning down the lamp by a desk. The paper on it says "Right. Home, then."](pictures/clerks.jpg) |
+|---|---|
+| ![An old man on a small rock points a long telescope past a spiral galaxy. Through it you can see a green hill with mammoths on it](pictures/telescope.jpg) | ![Somebody riding a bicycle through a Dutch town at nearly the speed of light, with a very long dog](pictures/bicycle.jpg) |
+| ![A sitting room in black, white and yellow. A huge goldfish is in the armchair and a very small man is in the fishbowl](pictures/goldfish.jpg) | ![A cat on a harbour wall watching a fleet of boats come in as if they were waves](pictures/harbour.jpg) |
+
+And one of those puts relativity and quantum mechanics together. It's a black hole, and everything that ever fell in is still there, engraved on the outside.
+
+![A black globe covered in fine white engraving: a skull, a hare, some domes, a small figure holding up a star. A red umbrella is falling into it](pictures/blackhole.jpg)
+
+There are thirty-seven worlds altogether. Point to the bottom left corner and click Worlds (or press M) for a sheet with a picture of each. The ones you haven't been to are only sketched in.
+
+![A sheet of old paper with thirty-seven small square pictures on it. Some are in colour with a red tick, the rest are in brown ink](pictures/worlds.jpg)
 
 You can also add a name to the address to go straight to one. The first nine are Leonardo's:
 
@@ -46,6 +57,22 @@ You can also add a name to the address to go straight to one. The first nine are
 | `#everyone` | Everyone Alive |
 | `#teacup` | Storm in a Teacup |
 | `#slowtime` | Slow Time |
+| `#utopia` | Nothing Goes Wrong Here |
+| `#clerks` | The Department of You |
+| `#percent` | Ninety-Nine Per Cent |
+| `#moth` | The Moth in the Machine |
+| `#wedding` | Between a Teapot and a Horse |
+| `#orbit` | What Goes Up |
+| `#fast` | Eleven Miles an Hour |
+| `#further` | The Further You Go |
+| `#teaspoon` | A Teaspoon |
+| `#ball` | The Back of Your Head |
+| `#harbour` | Two Ways into Harbour |
+| `#cat` | The Cat's Side of It |
+| `#socks` | Odd Socks |
+| `#dimmer` | A Bit More Quantum |
+| `#breakfast` | Tea or Coffee |
+| `#edge` | Everything That Ever Fell In |
 
 It runs in a browser with WebGL 2. There's nothing to install or build.
 

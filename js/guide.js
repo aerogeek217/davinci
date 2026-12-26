@@ -149,6 +149,10 @@ export const GUIDE = {
     what: ["A teaspoon of neutron star weighs billions of tonnes. Here's what it takes to balance one."],
     how: ["Move to aim, click to drop.", "Drag something off the pile and throw it.", "Click people when they arrive."],
     hints: ["Try the spoon.", "Throw something left.", "The mouse has a magnifying glass.", "Press the pyramid and wait.", "Watch the floor after \"Nobody move.\""] },
+  percent: { name: 'Ninety-Nine Per Cent',
+    what: ["The last one per cent of a loading bar, and the people who have to drag it there."],
+    how: ["Hold to help pull.", "Look along the ropes.", "Press anyone."],
+    hints: ["The sign isn't as sure as it looks.", "Somebody's holding a parasol.", "Someone very big is watching.", "One of the stones is lit.", "There's always a dog."] },
 };
 // How they're laid out on the sheet. A world that's missing from here still turns up, at the end.
 export const GROUPS = [

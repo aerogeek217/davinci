@@ -37,6 +37,7 @@ const from = {
   orbit: () => import('./orbit.js'),
   further: () => import('./further.js'),
   teaspoon: () => import('./teaspoon.js'),
+  percent: () => import('./percent.js'),
 };
 export const names = Object.keys(from);
 // the ones that have been fetched so far
