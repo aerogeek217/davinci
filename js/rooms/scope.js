@@ -580,7 +580,7 @@ void main(){vec2 p=(vUv-.5)*uRes/uUn;vec4 b=texture(tBeam,vUv);vec2 g=texture(tG
 
 
 export const print = [0x05080a, 0x17323a, 0x4f8d92, 0xe9b48c, 0xfdf3e4];
-export const says = [["That circle's a sound. Turn it up."], ["Still humming."]];
+export const says = [["This line's a sound. Turn it up."], ["Still humming."]];
 export const info = { lights: 1, draw: tube, hand: { id: 'scope', u: GU } };
 export const surf = {};
 export function geo() { return {}; }
