@@ -1233,7 +1233,7 @@ export function make(C, R, G) {
     step(dt, hero_, t, s) { T += dt; heldNow = !!s.held; const p0 = heldNow && !grab_; if (p0) { gaze.p = onto(s.px, s.py); const k = near(gaze.p); if (k && spot(gaze.p) === 'line' && line[k.k].col < 0 && ph === 'play' && !tieing) grab = { k: k.k, x: gaze.p.x, y: gaze.p.y }; } grab_ = heldNow; eyes(dt, s, t); react(dt, t); motion(dt, t, s); stage(dt, t); },
     view(c, dt) { frame(); c.position.set(0, 0, 10); c.quaternion.identity(); c.fov = 40; }, touch: () => [], hand: () => gaze.on === 'line' || gaze.on === 'clerk' || gaze.on === 'copper' || gaze.on === 'heap' || gaze.p.on === 'R', poke };
 }
-// ---- a slow waltz on a zither, for a wash-house in Vienna
+// ---- a slow waltz for a wash-house in Vienna
 const CH = [[45, 57, 61, 64], [45, 57, 61, 64], [50, 57, 62, 66], [40, 56, 59, 64], [42, 57, 61, 66], [47, 59, 62, 66], [40, 56, 62, 64], [45, 57, 61, 64], [38, 57, 62, 66], [45, 57, 61, 64], [47, 57, 62, 66], [40, 56, 59, 64], [41, 57, 60, 65], [38, 57, 62, 66], [40, 56, 62, 64], [45, 57, 61, 64]];
 const TUNE = [[73, 4], [71, 2], [69, 6], [66, 4], [69, 2], [68, 6], [69, 2], [71, 2], [73, 2], [74, 4], [71, 2], [68, 2], [71, 2], [76, 2], [73, 6], [78, 4], [76, 2], [73, 4], [69, 2], [71, 2], [73, 2], [74, 2], [71, 6], [72, 4], [69, 2], [66, 2], [69, 2], [74, 2], [73, 2], [71, 2], [68, 2], [69, 6]];
 const BARS = (() => { const o = []; let t = 0; for (const [n, l] of TUNE) { o.push([t, n, l]); t += l; } return { o, len: t }; })();
