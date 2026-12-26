@@ -163,7 +163,7 @@ export const GUIDE = {
     hints: ["Stay on one person too long.", "Try the sky.", "Click the same person again.", "See who's up late.", "Check the hats."] },
   cafe: { name: 'Six Till Midnight',
     what: ["A cubist café. Every piece of it is a true look at one evening, and any piece will let you in."],
-    how: ["Walk with the arrows and drag to look.", "Click a piece to climb in through it.", "Once round the table is an hour. Space ducks you under it."],
+    how: ["Walk with the arrows and drag to look.", "Click a piece to climb in through it.", "Once round the table is an hour. To get under it, click under it or press space."],
     hints: ["Somebody's stuck a note where only the dog would see it.", "There's a man outside in the rain.", "Read the posters by the front door.", "Try the big mirror. Keep walking.", "What you carry off at nine is still in your hand at seven.", "See what's in the paper before you go."] },
   garden: { name: 'The Garden Goes by Ear',
     what: ["A garden that rearranges itself for every note. Nobody in it seems to mind."],
