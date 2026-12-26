@@ -31,6 +31,7 @@ const from = {
   harbour: () => import('./harbour.js'),
   socks: () => import('./socks.js'),
   edge: () => import('./edge.js'),
+  dimmer: () => import('./dimmer.js'),
 };
 export const names = Object.keys(from);
 // the ones that have been fetched so far

@@ -125,6 +125,10 @@ export const GUIDE = {
     what: ["A black hole with everything that ever fell in drawn on the outside. Go in and it's all solid."],
     how: ["Throw something in.", "Press and hold to fall.", "Draw in the dark."],
     hints: ["Click the bright ring.", "Try an empty bit of sky.", "Poke the whale.", "Click nothing while you're inside.", "Look closely at the last page."] },
+  dimmer: { name: 'A Bit More Quantum',
+    what: ["A sitting room with a knob by the door. It turns up how quantum everything is."],
+    how: ["Drag to turn the knob.", "Click anything.", "Knock on the wall."],
+    hints: ["Try going below LESS.", "Leave it at the top a while.", "Knock with the knob up.", "Give the man a poke.", "Count the hats."] },
 };
 // How they're laid out on the sheet. A world that's missing from here still turns up, at the end.
 export const GROUPS = [
