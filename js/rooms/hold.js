@@ -415,18 +415,18 @@ export function strings(low) {
 export const UP = [1.95, 1.75]; // how loud it all is, in the room and then at the end
 // what the music's like through each thing. [filter, frequency, Q, gain] one after another, then how loud, what it's made of, and for the dull ones how much of the middle leaks past (a laptop's got no bottom end)
 export const THRU = {
-  floor: [[['lowpass', 150, .9], ['lowpass', 190, .7], ['peaking', 78, 1.2, 7]], 1.7, 'walnut', .75],
+  floor: [[['lowpass', 150, .9], ['lowpass', 190, .7], ['peaking', 78, 1.2, 7]], 1.25, 'walnut', 1.0],
   wall: [[['lowpass', 330, .8], ['lowpass', 420, .7]], 1.5, 'green', .60],
-  table: [[['highpass', 130, .7], ['lowpass', 900, .8], ['peaking', 340, 1.6, 7]], 1.4, 'cherry'],
-  glass: [[['highpass', 2100, .8], ['highpass', 1700, .7], ['peaking', 3300, 5, 9]], 5, 'night'],
+  table: [[['highpass', 130, .7], ['lowpass', 900, .8], ['peaking', 340, 1.6, 7]], 1.05, 'cherry'],
+  glass: [[['highpass', 2100, .8], ['highpass', 1700, .7], ['peaking', 3300, 5, 9]], 2.7, 'night'],
   cat: [[['lowpass', 560, .8], ['lowpass', 900, .7], ['highpass', 90, .7]], 1.0, 'padouk'],
   piano: [[['lowpass', 5200, .6], ['peaking', 190, 1, 4]], 1.1, 'mahogany'],
   lid: [[['highpass', 180, .7], ['lowpass', 1500, .8], ['peaking', 620, 1.4, 6]], 1.3, 'rose'],
-  horn: [[['highpass', 620, .9], ['lowpass', 2300, 1.2], ['peaking', 1150, 3.5, 11]], 1.0, 'brass'],
+  horn: [[['highpass', 620, .9], ['lowpass', 2300, 1.2], ['peaking', 1150, 3.5, 11]], 0.75, 'brass'],
   string: [[['highpass', 800, .8], ['peaking', 1760, 14, 16], ['peaking', 2637, 14, 14]], 1.2, 'satin'],
   pot: [[['bandpass', 640, 3.2], ['peaking', 640, 12, 12], ['peaking', 1490, 14, 9]], 1.7, 'holly'],
   him: [[['lowpass', 700, .8], ['peaking', 240, 1.2, 5]], 1.3, 'bog'],
-  paper: [[['highpass', 1100, .7], ['bandpass', 2100, 1.1]], 2.4, 'maple'],
+  paper: [[['highpass', 1100, .7], ['bandpass', 2100, 1.1]], 2.0, 'maple'],
   legs: [[['lowpass', 260, 1], ['peaking', 160, 2, 7]], 1.5, 'mahogany', .70],
   rod: [[['highshelf', 3000, .7, 2]], 1.15, 'pearl'],
 };
@@ -512,7 +512,7 @@ export function make(C, R, G) {
   let act = 1, u2 = 0, u3 = 0, u4 = 0, total = 0, warm = 0, env = new Float32Array(300), envI = 0, envA = 0, envE = 0, base = 0, view = { x: 0, y: 0, z: 1, k: 0 }, answered = 0, theirs = 0, silent = 0, out_ = 0, tint = 3, autoK = 0, ring = [], knocksIn = 0, his = { y: .9, tap: 0, on: 0 }, disc = null, rG = 0, kx = 0, ky = -.1, keyed = 0, lastPx = 0, lastPy = 0, held0 = false, bump = 0, guard = 0, pan = 0;
   const page_ = gl.domElement, plain = on => { clearInterval(guard); guard = 0; page_.style.cursor = on ? 'none' : ''; if (on) guard = setInterval(() => { if (C.cur && C.cur() !== R) plain(false); }, 400); };
   // what comes back when you knock
-  function knock(x, y, k, hard = 1) { from.knocks++; const f = { floor: 1.3, wall: 1.7, glass: 5.5, pot: 4.5, table: 2.4, desk: 2.2, string: 4.5, piano: 1.2, cat: 2.2 }[k] || 2.2; shake(x, y, f, 900 * hard * Math.pow(f, .5), .55, .02, 4); ear?.knock(k === 'desk' ? 'table' : k, .8 * hard); hnd.k = 1; bump = 1;
+  function knock(x, y, k, hard = 1) { from.knocks++; const f = { floor: 1.3, wall: 1.7, glass: 5.5, pot: 4.5, table: 2.4, desk: 2.2, string: 4.5, piano: 1.2, cat: 2.2 }[k] || 2.2; shake(x, y, f, 900 * hard * Math.pow(f, .5), .55, .02, 4); ear?.knock(k === 'desk' ? 'table' : k, .6 * hard); hnd.k = 1; bump = 1;
     if (act === 2) { knocksIn++; silent = 0; his.feel = 1; return; }
     if (act === 3) { shake(x, y, 2.6, 2600, .5, .022, 3); tint = (tint + 1) % 4; return; } if (act !== 1) return; him.nodV += .5; him.look = 1;
     if (k === 'glass') { glassK = 1; if (lit < 10) { const o = [6, 1, 8, 3, 0, 9, 4, 7, 2, 5][lit++]; C.soon(.5 + .5 * hash(lit), () => { nb[o] = 1; }); } }
@@ -520,7 +520,7 @@ export function make(C, R, G) {
     if (k === 'string') stringK = 1; if (k === 'table' || k === 'spoon' || k === 'beans' || k === 'book') { table_ = 1; cup = 1; }
     if (k === 'beans' && !bean.on && bean.n < 0) { const o = beanN(x, y), [bx, by] = beanAt(o); bean = { on: 1, n: o, x: bx, y: by, vx: .16 + .1 * hash(R.t), vy: .10, a: 0, t: 0 }; if (!once.bean) { once.bean = 1; if (playing) { playing = false; him.stop = 5.4; C.soon(1.6, () => C.say?.("Fifty-nine.")); C.soon(5.5, () => { if (act === 1) playing = true; }); } } }
     if (k === 'book' && !once.book) { once.book = 1; C.say?.("The man downstairs is banging on his ceiling."); }
-    if ((k === 'floor' || k === 'legs' || k === 'him') && (floors = (floors || 0) + 1) % 2 === 0 && !once.wait) { once.wait = 1; const X = clamp(x + .22, -.5, .5), Y = -.30; for (const [d, q] of [[1.1, 1], [1.45, 1], [1.8, 1.4]]) C.soon(d, () => { if (act !== 1) return; shake(X, Y, .95, 2000 * q, .5, .035, 4); ear?.knock('down', q); bump = .6; }); C.soon(4, () => { once.wait = 0; }); }
+    if ((k === 'floor' || k === 'legs' || k === 'him') && (floors = (floors || 0) + 1) % 2 === 0 && !once.wait) { once.wait = 1; const X = clamp(x + .22, -.5, .5), Y = -.30; for (const [d, q] of [[1.1, 1], [1.45, 1], [1.8, 1.4]]) C.soon(d, () => { if (act !== 1) return; shake(X, Y, .95, 2000 * q, .5, .035, 4); ear?.knock('down', q * .75); bump = .6; }); C.soon(4, () => { once.wait = 0; }); }
   } let floors = 0;
   const TX = .455, TY = -.035, TA = 1.609, beanN = (x, y) => { let t = Math.atan2((y - TY) * TA, x - TX) + 1.35; if (t < 0) t += TAU; return Math.floor(t / .1025); }, beanAt = n => { const c = (n + .5) * .1025 - 1.35; return [TX + Math.cos(c) * .1535, TY + Math.sin(c) * .1535 / TA]; }, onBean = (x, y) => Math.abs(Math.hypot(x - TX, (y - TY) * TA) - .1535) < .017 && beanN(x, y) < 60;
   // somebody else's hand, if yours isn't there. It goes round and tries things
