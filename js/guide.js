@@ -153,6 +153,30 @@ export const GUIDE = {
     what: ["The last one per cent of a loading bar, and the people who have to drag it there."],
     how: ["Hold to help pull.", "Look along the ropes.", "Press anyone."],
     hints: ["The sign isn't as sure as it looks.", "Somebody's holding a parasol.", "Someone very big is watching.", "One of the stones is lit.", "There's always a dog."] },
+  dabs: { name: 'Stand Over Here',
+    what: ["Thousands of brushstrokes hanging in the air. Stand in the right spot and they're a river."],
+    how: ["Walk round it.", "Hold to go in among the paint."],
+    hints: ["Click her hat.", "Try the sky over the river.", "Stop between the station and the snow.", "Look up.", "Come back tomorrow."] },
+  sunday: { name: 'Sunday Took Two Years',
+    what: ["A Sunday by the river, all in dots. They've held still for two years, and they'd like you to think that's all they do."],
+    how: ["Move the glass over people.", "Click to change its colour.", "Click somebody steady."],
+    hints: ["Stay on one person too long.", "Try the sky.", "Click the same person again.", "See who's up late.", "Check the hats."] },
+  cafe: { name: 'Six Till Midnight',
+    what: ["A cubist café, where every piece is a true view of one evening. Get enough of them to agree and you'll see the room."],
+    how: ["Drag a piece sideways to wind it.", "Click anything you recognise."],
+    hints: ["Follow the rope.", "Try the clock.", "Look at the portrait when the room's plain.", "Somebody's waiting outside.", "Come back tomorrow night."] },
+  garden: { name: 'The Garden Goes by Ear',
+    what: ["A garden that rearranges itself for every note. Nobody in it seems to mind."],
+    how: ["Move up and down.", "Press and hold.", "Click anything small."],
+    hints: ["Try the coach.", "One sheep never moves.", "Who's that in the middle?", "Find an F."] },
+  twice: { name: 'Do It Twice',
+    what: ["Two in the morning, and the whole city can play. You've got the horn."],
+    how: ["Move about to play, and stop now and then to let them answer.", "Click the sky, then click the same spot again."],
+    hints: ["Watch the sign when it goes wrong.", "Try the lamp posts.", "The cat's musical.", "Ask the moon.", "Hang on to a bad note."] },
+  scope: { name: 'What a Horse Sounds Like',
+    what: ["One line of light, and you can hear it. Your left ear gets the sideways, and your right ear gets the up and down."],
+    how: ["Hold and draw something.", "Click whatever turns up.", "Wear headphones."],
+    hints: ["The horse is ticklish.", "That umbrella looks loose.", "Try the owl.", "Hold the down arrow.", "Come back after you've drawn something."] },
 };
 // How they're laid out on the sheet. A world that's missing from here still turns up, at the end.
 export const GROUPS = [
@@ -164,6 +188,8 @@ export const GROUPS = [
   ['Weather', ['deluge', 'forest', 'teacup']],
   ['Quantum', ['harbour', 'cat', 'socks', 'dimmer', 'breakfast']],
   ['Both at once', ['edge']],
+  ['Paint', ['dabs', 'sunday', 'cafe', 'lift', 'field']],
+  ['Music', ['garden', 'hold', 'twice', 'comb', 'scope']],
 ];
 const COUNT = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'], TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty'];
 export const count = n => COUNT[n] || (TENS[n / 10 | 0] ? TENS[n / 10 | 0] + (n % 10 ? '-' + COUNT[n % 10] : '') : String(n));
