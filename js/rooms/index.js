@@ -47,6 +47,7 @@ const from = {
   hold: () => import('./hold.js'),
   field: () => import('./field.js'),
   comb: () => import('./comb.js'),
+  lift: () => import('./lift.js'),
 };
 export const names = Object.keys(from);
 // the ones that have been fetched so far

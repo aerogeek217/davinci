@@ -189,6 +189,10 @@ export const GUIDE = {
     what: ["She's listening to something, and it's all in her hair. Every strand's a string."],
     how: ["Drag through her hair.", "Tap things.", "Press and hold to go in."],
     hints: ["Some bits are knotted.", "Try combing upwards.", "Her nose is ticklish.", "Somebody lost a comb.", "The needle doesn't mind a nudge."] },
+  lift: { name: 'Lift Up the Sea',
+    what: ["A beach where the sea's a cloth, and so is everything under it."],
+    how: ["Take hold of the edge and lift.", "Pull hard and it all comes away.", "Click anything."],
+    hints: ["The cloud's only buttoned on.", "Fold up the shoes' shadow.", "Turn the moon over.", "Click the dog while he's on his back.", "Come back. A shoe's gone."] },
 };
 // How they're laid out on the sheet. A world that's missing from here still turns up, at the end.
 export const GROUPS = [

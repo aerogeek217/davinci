@@ -33,6 +33,7 @@ Ten more come from painting and music. Five of them walk through about a hundred
 | ![A river at dawn made of thick brushstrokes, with somebody in a red hat rowing under a bridge](pictures/river.jpg) | ![A brown cubist café: a woman with three eyes in a big green hat, a bottle, half a violin and a newspaper](pictures/cafe.jpg) |
 |---|---|
 | ![A big orange and blue painting in a grey gallery. Its purple edge is spreading onto the wall, and the guard beside it is asleep](pictures/painting.jpg) | ![A deaf man at a piano, seen from behind, in a room made of inlaid wood. The grain is rippling](pictures/piano.jpg) |
+| ![A woman with a dark bob, as big as a hill, peeping over the edge of a white sheet. A small brown and white dog's asleep on it](pictures/sheet.jpg) | ![A formal garden seen from the air, shaped like the front of a cello, with a wooden bridge as tall as a cathedral in the middle](pictures/garden.jpg) |
 | ![A woman with her eyes shut and the whole picture full of her hair, in orange, pink, purple and blue](pictures/hair.jpg) | ![A city at night cut out of coloured paper, with a piano keyboard for a rooftop, a cat and a man with a horn](pictures/jazz.jpg) |
 
 There are forty-seven worlds altogether. Point to the bottom left corner and click Worlds (or press M) for a sheet with a picture of each. The ones you haven't been to are only sketched in.
