@@ -21,9 +21,9 @@ const coat = (R, [K, S], x) => R.map((r, i) => { const k = K.getComponent(i), s 
 // ground (two coats), then the big one: what's under it, the coat you see, the glaze. Then the low one: what's hiding at the bottom, the coat, the glaze. The light between them. And the one nobody knows about
 // last number: how far your eyes go over to the dark. In the second one it's nearly morning
 const PICTURES = [
-  [[0xa85a90, 0x3c1c38], [0x784078, 0x24122c], [0xff8a68, 0xa84028], [0xff6a30, 0xb03808], [0xf04a48, 0x681414], [0x3a70e8, 0x0c2070], [0x983060, 0x280a1c], [0x642460, 0x16061a], [0xffb890, 0xe88a68], [0x4a6cff, 0x0c1688], 1],
+  [[0xa85a90, 0x3c1c38], [0x784078, 0x24122c], [0xff8a68, 0xa84028], [0xff6a30, 0xb03808], [0xf23c3c, 0x7c1012], [0x3a70e8, 0x0c2070], [0x983060, 0x280a1c], [0x642460, 0x16061a], [0xffb890, 0xe88a68], [0x4a6cff, 0x0c1688], 1],
   [[0x46708c, 0x142838], [0x35507c, 0x101a34], [0x58d0c0, 0x1c6a68], [0x1f8fb0, 0x083a58], [0x1c4c9a, 0x06122e], [0xff6a4a, 0x701808], [0x7a2a50, 0x1c0614], [0x3c1a48, 0x0c0412], [0xf8e0a8, 0xd8b068], [0xff7a4c, 0xa82c0c], .25],
-  [[0xe0a0a8, 0x6a3a44], [0xc88090, 0x50262e], [0xfff0b0, 0xd0a850], [0xffd048, 0xc88c10], [0xffa030, 0xa05008], [0x28a080, 0x063428], [0xb04a30, 0x34100a], [0x70283c, 0x180810], [0xffffff, 0xf0e0d0], [0x5a78ff, 0x101c90], .9],
+  [[0xb4c0a8, 0x46543c], [0x8ca894, 0x2c4034], [0xfff0b0, 0xd0a850], [0xffd048, 0xc88c10], [0xffa030, 0xa05008], [0x28a080, 0x063428], [0xb04a30, 0x34100a], [0x70283c, 0x180810], [0xffffff, 0xf0e0d0], [0x5a78ff, 0x101c90], .9],
 ];
 const WHITE = [.877, .806, .704];
 
@@ -38,6 +38,63 @@ function brushes() {
   const n1 = fbm(2, 2, 6), n2 = fbm(5, 11, 5), st = strokes(300, 230, 46, .08), sv = strokes(190, 130, 40, .25, 1), eb = fbm(4, 4, 6), ec = fbm(14, 16, 4), n3 = fbm(14, 56, 2), s2 = strokes(1100, 110, 15, .13), gr = Float32Array.from({ length: N }, G);
   const o = new Uint8Array(N * 4), put = (i, x) => { o[i] = max(0, min(255, 127.5 + x * 38)); }; for (let i = 0; i < N; i++) { put(i * 4, (.32 * n1[i] + .26 * n2[i] + .27 * st[i] + .10 * sv[i]) / .55); put(i * 4 + 1, eb[i]); put(i * 4 + 2, (.10 * ec[i] + .05 * n3[i] + .05 * st[i] + .03 * s2[i]) / .13); put(i * 4 + 3, (.75 * s2[i] + .35 * n3[i] + .18 * gr[i]) / .85); } return o;
 }
+
+// ---- and the painting. Somebody has to paint it, so somebody does: two and a half thousand strokes with a wide soft brush, a coat at a time.
+// It isn't colour that's laid down but how thick the paint is. The colour's worked out afterwards, from what the light has to get through
+const TILE = 16.4, SEEDS = [3, 8, 5];
+// hairs of a brush (red: long one way, five units across), the tooth of the cloth (green), and a slow wander (blue)
+function bristles() {
+  let s = 77; const R = () => (s = (s * 16807) % 2147483647) / 2147483647, N = TS * TS, o = new Uint8Array(N * 4), layer = (nx, ny) => { const g = Float32Array.from({ length: nx * ny }, R), f = new Float32Array(N); for (let y = 0; y < TS; y++) { const v = y / TS * ny, j = floor(v), b = v - j, w = b * b * (3 - 2 * b), a = j % ny * nx, c = (j + 1) % ny * nx; for (let x = 0; x < TS; x++) { const u = x / TS * nx, i = floor(u), e = u - i, q = e * e * (3 - 2 * e), i1 = (i + 1) % nx; f[y * TS + x] = mix(mix(g[a + i], g[a + i1], q), mix(g[c + i], g[c + i1], q), w); } } return f; };
+  const put = (c, L) => { for (let i = 0; i < N; i++) { let x = 0; for (const [f, k] of L) x += f[i] * k; o[i * 4 + c] = clamp(x) * 255; } };
+  put(0, [[layer(22, 35), .42], [layer(36, 95), .36], [layer(68, 230), .22]]); put(1, [[layer(55, 55), .6], [layer(230, 230), .4]]); put(2, [[layer(4, 4), .72], [layer(12, 12), .28]]); put(3, [[layer(3, 3), 1]]); return o;
+}
+// one coat after another. Where the arm goes, how loaded the brush is, and what gets done about the edges, which is never the same thing for long
+function painter(seed, boxes) {
+  let s = seed * 7919 + 17; const R = () => (s = (s * 16807) % 2147483647) / 2147483647, N = () => sqrt(-2 * Math.log(R() + 1e-9)) * cos(2 * PI * R()), pick = a => a[floor(R() * a.length)], out = [], up = PI / 2; let L;
+  // a stroke: its middle, which way, how long; half how wide, how bent, how much paint, how fast that runs out; how dry, how solid, how much it lifts of what's there, how far over the edge it's let go; and how suddenly it stops
+  const st = (x, y, a, l, w, c, q, run, dry, op, lift, eo, es) => L.push([x, y, a, l, w, c, q, run, dry, op, lift, eo, es, R() * 97]);
+  // stand somewhere, swing the arm to and fro, shuffle along a bit each time
+  const spell = (x, y, a, n, l, w, q, dry, op, eo, es) => { const bend = (R() < .5 ? -1 : 1) * mix(.06, .26, R()), px = -sin(a), py = cos(a), go = w * mix(.7, 1.25, R()) * (R() < .5 ? -1 : 1); let d = -n / 2 * go; for (let i = 0; i < n; i++) { const f = i & 1, sl = N() * .35; st(x + px * d + cos(a) * sl, y + py * d + sin(a) * sl, a + (f ? PI : 0) + N() * .1 + i * .03 * bend, l * mix(.7, 1.2, R()), w * mix(.8, 1.15, R()), (f ? -bend : bend) * mix(.7, 1.3, R()), q * exp(N() * .16), mix(.35, .9, R()), dry * mix(.6, 1.3, R()), op * mix(.75, 1.15, R()), 1, eo + N() * .05, es); d += go * mix(.75, 1.25, R()); } };
+  const dir = () => { const r = R(); return r < .40 ? N() * .22 : r < .70 ? pick([-1, 1]) * mix(.45, 1.05, R()) : r < .90 ? up + N() * .25 : R() * PI; };
+  const coat_ = ([X, Y, HX, HY], { big = 1, arm = 1, cloud = .4, dry = 1, len = 1, wd = 1, rag = 0, ez = 1, ed = [.28, .60, .84] }) => { L = []; const all = HX > 8, area = all ? TILE * TILE : 4 * HX * HY, at = m => [X + (R() * 2 - 1) * (all ? TILE / 2 : max(HX - m, .1)), Y + (R() * 2 - 1) * (all ? TILE / 2 : max(HY - m, .1))];
+    for (let i = 0, n = Math.ceil(area / 5 * big); i < n; i++) { const [x, y] = at(.6); st(x, y, R() * PI, mix(2.5, 5, R()), mix(1.1, 2.1, R()), N() * .12, exp(N() * cloud), .3, 0, mix(.35, .7, R()), 1, mix(-.2, .15, R()), mix(.25, .8, R())); } // wet and wide first, so it's cloudy
+    for (let i = 0, n = Math.ceil(area / 4.2 * arm); i < n; i++) { const [x, y] = at(.4), e = R(); spell(x, y, dir(), 4 + floor(R() * 7), mix(2.4, 5.2, R()) * len, mix(.28, .62, R()) * wd, exp(N() * cloud * 1.1), mix(.25, .75, R()) * dry, mix(.16, .46, R()), e < .3 ? mix(0, .22, R()) : -mix(0, .3, R()), e < .35 ? .07 : mix(.12, .5, R())); }
+    if (all) { for (const t of L.slice()) { const r = t[3] / 2 + t[4] * 1.3, nx = [0], ny = [0]; if (t[0] - X - r < -TILE / 2) nx.push(TILE); if (t[0] - X + r > TILE / 2) nx.push(-TILE); if (t[1] - Y - r < -TILE / 2) ny.push(TILE); if (t[1] - Y + r > TILE / 2) ny.push(-TILE); for (const a of nx) for (const b of ny) if (a || b) { const c = t.slice(); c[0] += a; c[1] += b; (t.more ||= []).push(c); } } L = L.flatMap(t => t.more ? [t, ...t.more] : [t]); return L; } // the ground goes on for ever: what runs off one side comes in at the other
+    for (let i = 0, n = Math.ceil(area / 9 * rag); i < n; i++) { const [x, y] = at(.5); st(x, y, dir(), mix(1.4, 3.6, R()), mix(.5, 1.3, R()), N() * .2, .12, .4, R() < .5 ? .1 : .8, mix(.25, .6, R()), 1, 0, .5); } // a rag, here and there, so what's underneath comes up
+    // round the edge: nearly crisp, or scrubbed out dry, or left to bloom, or dragged along
+    const P = 4 * (HX + HY); for (let t = R(); t < P;) { const l = mix(1, 3.2, R()), p = (t + l / 2) % P; let x, y, a; if (p < 2 * HX) { x = X - HX + p; y = Y + HY; a = 0; } else if (p < 2 * HX + 2 * HY) { x = X + HX; y = Y + HY - (p - 2 * HX); a = -up; } else if (p < 4 * HX + 2 * HY) { x = X + HX - (p - 2 * HX - 2 * HY); y = Y - HY; a = PI; } else { x = X - HX; y = Y - HY + (p - 4 * HX - 2 * HY); a = up; }
+      const nx = -sin(a), ny = cos(a), r = R(), w = min(.55, HY * .8), d = min(.5, HY);
+      if (r < ed[0]) { const eo = mix(-.12, .10, R()) * ez; for (let i = 0; i < 3; i++) st(x - nx * w * .6, y - ny * w * .6, a + (i & 1 ? PI : 0) + N() * .04, l * 1.5, w * mix(.8, 1.1, R()), N() * .03, mix(.8, 1.15, R()), .5, .45, .55, 1, eo + N() * .03, mix(.03, .10, R())); }
+      else if (r < ed[1]) { const n = 5 + floor(R() * 8), lean = mix(-1.1, 1.1, R()), far = mix(.1, .7, R()) * ez; for (let i = 0; i < n; i++) { const o = (i / n - .5) * l * 1.2; st(x + cos(a) * o - nx * d, y + sin(a) * o - ny * d, a + up + lean + N() * .22, mix(1.2, 2.6, R()) * mix(ez, 1, .3), mix(.16, .42, R()), N() * .3, mix(.4, .9, R()), 1.05, 1.1, mix(.25, .55, R()), 1, far * mix(.4, 1.2, R()), mix(.12, .45, R()) * ez); } }
+      else if (r < ed[2]) { const far = mix(.1, .6, R()) * ez; for (let i = 0; i < 5; i++) st(x - nx * d * .7 + N() * .3, y - ny * d * .7 + N() * .3 * ez, a + N() * .3 * ez, l * 1.4, mix(.7, 1.2, R()) * mix(ez, 1, .3), N() * .1, mix(.5, .9, R()), .3, 0, .26, 1, far * mix(.6, 1.2, R()), mix(.4, 1, R()) * ez); }
+      else for (let i = 0; i < 3; i++) st(x + nx * .02, y + ny * .02, a + N() * .06 + (i & 1 ? PI : 0), l * 1.6, mix(.2, .4, R()), N() * .05, mix(.5, .9, R()), .95, 1.2, .55, 1, mix(.1, .4, R()) * ez, .14);
+      t += l * .8; }
+    return L; };
+  // thin paint runs. Some of it runs up, and some of it sideways, because the canvas gets turned round while it's wet
+  const run = (x, y, l, a, w, q) => L.push([x + cos(a) * l / 2, y + sin(a) * l / 2, a, l, w, N() * .012, q, 0, -1, .9, 0, 9, .05, R() * 97]), runs = (n, x, y, l, a, w, q) => { for (let i = 0; i < n; i++) run(x + (abs(sin(a)) > .5 ? (i ? N() * .45 : 0) : 0), y + (abs(sin(a)) > .5 ? 0 : (i ? N() * .45 : 0)), l * (i ? mix(.25, .8, R()) : 1), a + N() * .012, w * mix(.7, 1.1, R()), q * mix(.6, 1.1, R())); };
+  out.push(coat_(boxes[0], { cloud: .36, dry: .5, wd: 1.25, big: 1.3 })); runs(2, mix(-6, 6, R()), mix(14.8, 16.3, R()), mix(.9, 2, R()), -up, .035, .5); runs(2, mix(-6, 6, R()), 2.2, .9, -up, .035, .5);
+  out.push(coat_(boxes[2], { cloud: .18, dry: .7 }));
+  out.push(coat_(boxes[3], { cloud: .4, rag: .4 })); runs(3, mix(-4.5, 4.5, R()), 15.1, mix(.7, 1.2, R()), up, .045, .55); runs(2, -5.5, mix(9, 14, R()), mix(.6, 1.1, R()), PI, .04, .5); runs(3, mix(-4.8, 2, R()), 7.8, mix(1, 1.9, R()), -up, .045, .6);
+  out.push(coat_(boxes[4], { cloud: .75, dry: 1.2, rag: 1.6, ed: [0, .30, .95] }));
+  out.push(coat_(boxes[5], { cloud: .2 }));
+  out.push(coat_(boxes[6], { cloud: .55, rag: 1 })); runs(4, mix(-4, 3, R()), 2.62, mix(.8, 1.2, R()), -up, .05, .6); runs(2, mix(1, 4.6, R()), 6, mix(1.6, 2.6, R()), up, .04, .6);
+  out.push(coat_(boxes[7], { cloud: .7, dry: 1.2, rag: 1.5, ed: [0, .30, .95] }));
+  out.push(coat_(boxes[8], { cloud: .6, len: .7, wd: .45, dry: 1.4, big: .8, ez: .32, ed: [.12, .6, .75] }));
+  return out.map(L => new Float32Array(L.flat()));
+}
+const STROKE_V = `in vec4 a0,a1,a2;in vec2 a3;out vec2 vL,vP;flat out vec4 v1,v2;flat out vec3 v3;
+void main(){float l=a0.w,w=a1.x,e=w*.6/l+.03,u=(mix(-e,1.+e,position.x)-.5)*l,v=position.y*(a2.x<0.?w*1.7+.13:w*1.3),y=v+a1.y*(u*u-l*l/12.)*.5,c=cos(a0.z),s=sin(a0.z);vL=vec2(u,v);vP=a0.xy+vec2(c*u-s*y,s*u+c*y);v1=a1;v2=a2;v3=vec3(a3,l);gl_Position=vec4((vP-vec2(0.,9.))/${F1(TILE / 2)},0.,1.);}`;
+const STROKE_F = `layout(location=0) out vec4 o;in vec2 vL,vP;flat in vec4 v1,v2;flat in vec3 v3;uniform sampler2D tH;uniform vec4 uB;
+void main(){float w=v1.x,dry=v2.x,sd=v3.y,l=v3.z,U=vL.x/l+.5,V=vL.y/w;
+  if(dry<0.){float d=(1.-U)*l,s=U*l;vec4 n=texture(tH,vec2(s*.16,sd*.13)),m=texture(tH,vec2(s*.55,sd*.31));float e=vL.y-(n.b-.5)*.24-(m.b-.5)*.05,W=w*(.40+.35*m.g+1.2*exp(-s/.15)+.55*exp(-d*d/.010)),k=d<W?length(vec2(e,W-d)):abs(e);
+    o=vec4(smoothstep(W,W*.3,k)*smoothstep(0.,.12,s)*v1.z*(.34+.5*n.b*exp(-s*.5)+.30*exp(-d/.16)),0.,0.,0.);return;}
+  float B=(texture(tH,vec2(vL.x/40.+sd*.137,vL.y/5.+sd*.391)).r-.5)*3.9;vec4 c=texture(tH,vP/5.+vec2(sd*.173,sd*.419));float gr=(c.g-.5)*1.4;
+  float load=1.-v1.w*clamp(U,0.,1.),side=1.-V*V,j=w/l*.25*(1.+.8*B),tip=min(U+j,1.-U+j)*l/w;
+  float soft=smoothstep(0.,1.,side)*smoothstep(0.,.9,tip),need=dry*.75*(1.-load)+.18*dry,hairs=smoothstep(-.28,.34,load*.55-need+.42*B*(.4+.6*dry)+.20*gr*dry+.1)*smoothstep(-.05,.45,side+.22*B*dry)*smoothstep(0.,.5,tip+.3*B*dry),a=mix(soft,hairs,clamp(dry*2.2,0.,1.));
+  if(uB.z<8.){vec2 e=abs(vP-uB.xy)-uB.zw+.35;float d=length(max(e,0.))+min(max(e.x,e.y),0.)-.35;a*=smoothstep(-v3.x,v3.x,v2.w-d+(c.b-.5)*.49+(.16*B*dry+.05*gr)*clamp(v3.x*3.,.3,1.));}
+  a*=v2.y;o=vec4(a*max(v1.z*(.62+.38*load)*(1.+.30*B*clamp(dry*1.5,.12,1.)),0.),0.,0.,a*v2.z);}`;
+const DRY_F = `layout(location=0) out vec4 o;in vec2 vUv;uniform sampler2D tP;uniform vec4 uC;float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+void main(){float x=sqrt(clamp(texelFetch(tP,ivec2(gl_FragCoord.xy),0).r/3.,0.,1.));o=uC*clamp(x+(h(gl_FragCoord.xy)+h(gl_FragCoord.xy+91.7)-1.)*.6/255.,0.,1.)*step(1e-4,x);}`;
 
 // ---- people. Each one's a heap of rounded shapes melted together, in metres, and then given a skin
 const BN = 11, [PEL, CHE, HED, UAL, UAR, FAL, FAR, THL, THR, SHL, SHR] = Array.from({ length: BN }, (_, i) => i);
@@ -142,22 +199,21 @@ export const says = [["Don't touch the painting.", 'the guard'], ["You're still 
 const NC = 14, NK = 10;
 // ---- the paint. Give it a line through the picture and it comes back with the colour
 const PAINT = /* glsl */`
-uniform sampler2D uFdB,uFdW; uniform vec3 uFdK[${NK}],uFdS[${NK}]; uniform vec4 uFdBox[9],uFdHow[9],uFdLay[${NC}],uFdDo,uFdIn,uFdGo,uFdRing[4],uFdBlo[3],uFdWin; uniform vec3 uFdE; uniform float uFdT;
+uniform sampler2D uFdB,uFdW,uFdP0,uFdP1; uniform float uFdLod; uniform vec3 uFdK[${NK}],uFdS[${NK}]; uniform vec4 uFdBox[9],uFdHow[9],uFdLay[${NC}],uFdDo,uFdIn,uFdGo,uFdRing[4],uFdBlo[3],uFdWin; uniform vec3 uFdE; uniform float uFdT;
 const vec3 E0=vec3(0.,${F1(EYE)},${F1(D0)});
 // one coat over whatever's there already
 vec3 km(vec3 R,vec3 K,vec3 S,float x){if(x<1e-4)return R;vec3 a=1.+K/S,b=sqrt(a*a-1.),e=exp(-2.*b*S*x),c=b*(1.+e)/max(1.-e,1e-6);return (1.-R*(a-c))/(a-R+c);}
 vec4 br(vec2 p){return (textureLod(uFdB,p/16.,0.)-.5)*6.71;}
-// how much of an oblong there is here. Its edge wanders, breaks up, and never quite says where it is
-float oblong(vec2 c,vec4 B,float f,vec4 n,vec2 g){vec2 q=abs(c-B.xy+.09*vec2(g.y,g.x))-B.zw+.7;float d=length(max(q,0.))+min(max(q.x,q.y),0.)-.7+n.z*.13*(.25+f)*1.2;float t=clamp(.5-d/(3.*f),0.,1.);return t*t*(3.-2.*t);}
-// the picture, on the wall. c is where you're looking on the canvas. Once it opens, each coat hangs a bit further back
-vec3 picture(vec3 X,vec3 rd,vec2 push){
-  float az=max(-rd.z,.05),br_=uFdIn.y;vec3 R=vec3(.877,.806,.704);X.xy+=push;
-  vec2 cf=X.xy;vec4 f1=br(cf*2.3+1.7),f2=br(cf.yx*1.6+vec2(5.1,8.3)),f3=br(cf*vec2(3.1,4.3)+2.9);float fz=.30*f1.z+.26*f2.z+.20*f3.w,fx=.34*f1.x+.30*f2.x+.22*f3.w+.16*f2.w; // the brush, going both ways
-  {vec4 n=br(cf+3.1);R=km(R,uFdK[0],uFdS[0],uFdHow[0].y*exp(uFdHow[0].z*(n.x*.6+.45*fx)));vec4 m=br(cf*.8+9.7);R=km(R,uFdK[1],uFdS[1],uFdHow[1].y*oblong(cf,uFdBox[1],uFdHow[1].x,m,n.xy)*exp(uFdHow[1].z*(m.x*.6+.45*fx)));}
-  for(int i=0;i<${NC};i++){vec4 L=uFdLay[i];int k=int(L.x);if(k<0)break;float s=L.y;vec3 p=X+rd*s/az;vec2 c=E0.xy+(p.xy-E0.xy)*E0.z/(E0.z+s);
-    vec4 n=br(c+L.z*vec2(3.7,5.3)),g=br(c*.5+L.z*1.9+7.);n.z=n.z*.55+fz*1.7;n.x=n.x*.8+fx*.9;vec4 B=uFdBox[k];float up=k<5?1.:k<8?-1.:0.;B+=br_*vec4(0.,up,1.,abs(up));
-    R=km(R,uFdK[k],uFdS[k],oblong(c,B,uFdHow[k].x,n,g.yx)*uFdHow[k].y*uFdHow[k].w*exp(uFdHow[k].z*n.x*.55));}
-  return R;}
+// how thick the paint is here, four coats at a time
+vec4 thick(sampler2D t,vec2 c){vec4 x=textureLod(t,(c-vec2(0.,9.))/${F1(TILE)}+.5,uFdLod);return 3.*x*x;}
+// the picture, on the wall. X is where you're looking on the canvas. Once it opens, each coat hangs a bit further back
+vec4 picture(vec3 X,vec3 rd,vec2 push){
+  float az=max(-rd.z,.05),br_=uFdIn.y;vec3 R=vec3(.877,.806,.704);X.xy+=push;vec2 cf=X.xy;
+  float x=uFdHow[0].y*thick(uFdP0,cf).r,all=x;R=km(R,uFdK[0],uFdS[0],x);x=uFdHow[1].y*thick(uFdP0,vec2(9.-cf.y,cf.x+9.)).r;all+=x;R=km(R,uFdK[1],uFdS[1],x); // the same brushwork twice, with the canvas on its side the second time
+  if(max(abs(cf.x)-7.6,abs(cf.y-9.)-8.1)<0.)for(int i=0;i<${NC};i++){vec4 L=uFdLay[i];int k=int(L.x);if(k<0)break;float s=L.y;vec3 p=X+rd*s/az;vec2 c=E0.xy+(p.xy-E0.xy)*E0.z/(E0.z+s);
+    vec4 B=uFdBox[k];float up=k<5?1.:k<8?-1.:0.;vec2 g=br_*vec2(1.,abs(up));c=B.xy+(c-B.xy-vec2(0.,up*br_))*B.zw/(B.zw+g);if(max(abs(c.x)-8.,abs(c.y-9.)-8.)>0.)continue;
+    vec4 T=k<5?thick(uFdP0,c):thick(uFdP1,c);x=(k<5?T[k-1]:T[k-5])*uFdHow[k].y*uFdHow[k].w*(1.+.13*sin(uFdT*.55+L.z*.7+c.x*.35-c.y*.5));all+=x;R=km(R,uFdK[k],uFdS[k],x);}
+  return vec4(R,exp(-.8*all));}
 // ---- and inside. The light's at the horizon; everything else is what the coats do to it on the way
 uniform vec4 uFdSh[8];
 vec3 sky(float e,float X,float c0,float fr){float Y=e*16.,dp=uFdWin.z,blue=uFdIn.w*fr;
@@ -190,21 +246,21 @@ vec3 eyes(vec3 c,float a){float v=max(dot(c,vec3(.010,.20,.95)),0.),l=dot(c,vec3
 const RAYS = `uniform mat4 uFdV;uniform vec3 uCam;vec3 look(vec2 u){vec4 h=uFdV*vec4(u*2.-1.,.5,1.);return normalize(h.xyz/h.w-uCam);}`;
 // the slow, soft part, worked out small
 const FIELD_F = `layout(location=0) out vec4 o; in vec2 vUv; ${RAYS} ${PAINT}
-void main(){vec3 rd=look(vUv),ro=uCam;float w=uFdIn.x;vec3 a=vec3(0.),b=vec3(0.);bool out_=ro.z>0.;
+void main(){vec3 rd=look(vUv),ro=uCam;float w=uFdIn.x;vec4 a=vec4(0.);vec3 b=vec3(0.);bool out_=ro.z>0.;
   vec3 X=vec3(0.);if(out_){float t=rd.z<-1e-4?-ro.z/rd.z:1e4;X=ro+rd*min(t,400.);}
   vec2 u=uFdWin.x>.5?vUv:(X.xy-vec2(0.,9.))/22.+.5;vec4 s=vec4(0.);if(u==clamp(u,0.,1.))s=textureLod(uFdW,u,0.);vec2 e=vec2(1./160.,0.);
   vec2 gr=vec2(textureLod(uFdW,u+e.xy,0.).z-textureLod(uFdW,u-e.xy,0.).z,textureLod(uFdW,u+e.yx,0.).z-textureLod(uFdW,u-e.yx,0.).z);
   if(w<1.&&out_&&length(max(abs(X.xy-vec2(0.,9.))-vec2(7.,7.6),0.))>uFdGo.z){o=vec4(0.);return;}
-  if(w<1.)a=picture(X,normalize(X-uFdE),s.xy+gr*2.2)*uFdDo.z;
+  if(w<1.){a=picture(X,normalize(X-uFdE),s.xy+gr*2.2);a.rgb*=uFdDo.z;}
   if(w>0.)b=eyes(inside(rd,(s.xy+gr*2.2)*.05)*1.25*uFdDo.w,uFdIn.z);
-  o=vec4(mix(a,b,w),1.);}`;
+  o=vec4(mix(a.rgb,b,w),a.a);}`;
 // what fingers do to it: it gets dragged about, it ripples, and it heals
 const WET_F = `layout(location=0) out vec4 o; in vec2 vUv; uniform sampler2D tW; uniform vec4 uP,uQ; uniform vec2 uK;
 void main(){vec2 e=vec2(1./160.,0.);vec2 d=vUv-uP.xy;d.x*=uQ.z;float g=exp(-dot(d,d)/(uQ.x*uQ.x));vec4 s=texture(tW,vUv-uP.zw*g*uQ.w);vec4 l=texture(tW,vUv-e.xy),r=texture(tW,vUv+e.xy),t=texture(tW,vUv+e.yx),b=texture(tW,vUv-e.yx);
   s.xy=mix(s.xy,(l.xy+r.xy+t.xy+b.xy)*.25,.12);s.xy=(s.xy-uP.zw*g*uQ.w*uK.x)*uK.y;s.w+=((l.z+r.z+t.z+b.z)*.25-s.z)*1.1;s.w*=.975;s.w-=s.z*.004;s.z+=s.w-uQ.y*g;s.z*=.995;o=clamp(s,-6.,6.);}`;
 
 const DRAW = noise => /* glsl */`layout(location=0) out vec4 o; in vec2 vUv;
-uniform highp sampler2D tA; uniform sampler2D tB,tC,uFdF,uFdW,uFdB,uFdLab; uniform vec2 uRes; uniform float uPx,uAsp,uTime; uniform vec3 uFw,uFdUp,uFdLow; uniform mat3 uFdR; uniform vec4 uFdRoom,uFdRoom2,uFdGuest,uFdGuard,uFdIn,uFdDo,uFdTouch,uFdPool,uFdPoolC,uFdDrip[4],uFdDripC[4],uFdMark[10],uFdMarkC[10],uFdMarkN[10],uFdWin,uFdGo,uFdKnob;
+uniform highp sampler2D tA; uniform sampler2D tB,tC,uFdF,uFdW,uFdB,uFdLab,uFdP0; uniform vec2 uRes; uniform float uPx,uAsp,uTime; uniform vec3 uFw,uFdUp,uFdLow; uniform mat3 uFdR; uniform vec4 uFdRoom,uFdRoom2,uFdGuest,uFdGuard,uFdIn,uFdDo,uFdTouch,uFdPool,uFdPoolC,uFdDrip[4],uFdDripC[4],uFdMark[10],uFdMarkC[10],uFdMarkN[10],uFdWin,uFdGo,uFdKnob;
 ${RAYS}${noise}
 const vec3 WIN=vec3(${F1(W)},${F1(Y0)},${F1(Y1)});
 // smooth enough to blow up: a soft picture kept small, brought back full size without a stair in it
@@ -225,7 +281,10 @@ float hand(vec2 p,float s){p/=s;float d=length(p*vec2(1.,.9)-vec2(0.,-.12))-.30;
 float geo_(vec3 P,int k){ // how far the paint would have to creep to get here
   if(k==2)return length(vec2(max(abs(P.x)-WIN.x,0.),WIN.y+max(P.z,0.)));if(abs(P.x)>${F1(HALL.x - .4)})return ${F1(HALL.x - W)}+P.z;return length(vec2(max(abs(P.x)-WIN.x,0.),max(max(WIN.y-P.y,P.y-WIN.z),0.)));}
 float drip(vec2 P,int i){vec4 d=uFdDrip[i];float o=0.;if(uFdDripC[i].a<=0.||abs(P.x-d.x)>1.)return 0.;for(int j=0;j<2;j++){float f=float(j);float x=P.x-d.x-f*.42-.10*sin(P.y*.9+d.x*9.+f*2.)-.03*sin(P.y*3.1+d.x*3.),y1=mix(d.z,d.y,f*.45);float w=(.30-.12*f)*(.75+.25*sin(P.y*1.3+d.x*5.))+.07*exp(-pow((P.y-y1-.2)/.25,2.));o=max(o,(1.-.35*f)*smoothstep(w,w*.35,abs(x))*smoothstep(y1-.06,y1+.16,P.y)*smoothstep(d.y+.3,d.y-2.6,P.y));}return o*uFdDripC[i].a;}
-float creep(vec3 P,int k){vec4 B=br((k==2?P.xz:P.xy)*.30+17.);float fr=uFdRoom.z;float x=clamp((fr-geo_(P,k)+(.55*B.y+.18*B.x)*(.35+.10*max(fr,0.)))/(2.6+.42*max(fr,0.)),0.,1.);return x*x*(3.-2.*x);}
+// it goes over the wall the way it went on the canvas: a wide wet brush, in arcs, and then it soaks
+float laid(vec2 p){float x=texture(uFdP0,p/${F1(TILE)}).r;return 3.*x*x-.8;}
+float soak(vec2 p){return .95*laid(p*.30+3.)+.62*laid(vec2(-p.y,p.x)*.62+7.)+.30*laid(p*1.55);}
+float creep(vec3 P,int k){float fr=uFdRoom.z,g=geo_(P,k);if(g>fr*1.8+4.)return 0.;float x=clamp((fr-g+soak(k==2?P.xz:P.xy)*(1.05+.16*max(fr,0.)))/(2.4+.40*max(fr,0.)),0.,1.);return x*x*(3.-2.*x);}
 vec3 gallery(vec3 P,vec3 n,int k,vec3 alb,vec3 rd){
   float day=uFdRoom.x,glow=uFdRoom.y,gr=1.;vec4 B=vec4(0.);vec3 wet=vec3(0.);float wetA=0.,gloss=0.;
   if(k==1){B=br(P.xy*vec2(.42,.42)+vec2(3.,8.));alb*=1.+.035*B.x+.018*B.w;}
@@ -264,11 +323,11 @@ void main(){ivec2 q=ivec2(gl_FragCoord.xy);vec2 sw=vec2(0.);if(uFdWin.y>0.){vec2
   float tw=-ro.z/(abs(rd.z)<1e-5?1e-5:rd.z);vec3 X=ro+rd*tw;bool in_=ro.z<=0.;float px=uFdRoom2.w;
   // the edge of the picture, to a fraction of a pixel. It's the only hard edge there is
   float fw=max(abs(tw)*px,1e-4),cov=tw>0.?clamp(.5+min(WIN.x-abs(X.x),min(X.y-WIN.y,WIN.z-X.y))/fw,0.,1.):0.;
-  if(in_&&uFdTouch.z>0.){vec4 B=br(X.xy*.6+3.);cov*=smoothstep(uFdTouch.z-1.2-.10*uFdTouch.z,uFdTouch.z+.25,length(X.xy-uFdTouch.xy)+(.22*B.y+.10*B.z)*(.5+.16*uFdTouch.z));} // and in it all comes
-  vec3 F;if(textureSize(uFdF,0).x==int(uRes.x)){ivec2 e=ivec2(1,0),h=ivec2(uRes)-1;F=texelFetch(uFdF,q,0).rgb;if(!in_&&cov>.99)F=clamp(F*1.7-.175*(texelFetch(uFdF,min(q+e.xy,h),0).rgb+texelFetch(uFdF,max(q-e.xy,ivec2(0)),0).rgb+texelFetch(uFdF,min(q+e.yx,h),0).rgb+texelFetch(uFdF,max(q-e.yx,ivec2(0)),0).rgb),F*.7,F*1.4);}else F=big(uFdF,vUv);vec3 col=F;bool room=k>0&&k!=${CODE.soul};
-  if(!in_){ // bristle marks, and the cloth. A bit more paint soaks up a bit more light
-    vec4 B=br(X.xy*1.7+.37);float fine=1.-uFdIn.x;vec3 G_=pow(max(F,1e-4),vec3(1.+(.055*B.w+.03*B.z)*fine));
-    float pt=.05,near=smoothstep(.40,.06,fw/pt)*smoothstep(.12,1.6,tw);if(near>0.){vec2 g=X.xy/pt+.12*B.yz;vec2 i=floor(g),f=fract(g)-.5;float o_=mod(i.x+i.y,2.);vec2 h=o_>.5?f:f.yx;float th=sqrt(max(0.,1.-4.*h.x*h.x*.92))*(.72+.28*cos(h.y*3.14159));float hole=smoothstep(.36,.5,abs(f.x))*smoothstep(.36,.5,abs(f.y));G_=pow(max(G_,1e-4),vec3(1.+near*(.42*(.62-th)+.5*hole)));G_*=1.+near*.10*(th-.6);}
+  if(in_&&uFdTouch.z>0.){cov*=smoothstep(uFdTouch.z-1.2-.10*uFdTouch.z,uFdTouch.z+.25,length(X.xy-uFdTouch.xy)+soak(X.xy*1.3)*(.35+.12*uFdTouch.z));} // and in it all comes
+  vec3 F;float thin=0.;if(textureSize(uFdF,0).x==int(uRes.x)){ivec2 e=ivec2(1,0),h=ivec2(uRes)-1;{vec4 f=texelFetch(uFdF,q,0);F=f.rgb;thin=f.a;}if(!in_&&cov>.99)F=clamp(F*1.4-.1*(texelFetch(uFdF,min(q+e.xy,h),0).rgb+texelFetch(uFdF,max(q-e.xy,ivec2(0)),0).rgb+texelFetch(uFdF,min(q+e.yx,h),0).rgb+texelFetch(uFdF,max(q-e.yx,ivec2(0)),0).rgb),F*.7,F*1.4);}else F=big(uFdF,vUv);vec3 col=F;bool room=k>0&&k!=${CODE.soul};
+  if(!in_){ // the cloth. It shows most where there's least on it
+    vec4 B=br(X.xy*1.7+.37);vec3 G_=F;
+    float pt=.05,near=smoothstep(.40,.06,fw/pt)*smoothstep(.12,1.6,tw)*(.45+1.3*thin);if(near>0.){vec2 g=X.xy/pt+.12*B.yz;vec2 i=floor(g),f=fract(g)-.5;float o_=mod(i.x+i.y,2.);vec2 h=o_>.5?f:f.yx;float th=sqrt(max(0.,1.-4.*h.x*h.x*.92))*(.72+.28*cos(h.y*3.14159));float hole=smoothstep(.36,.5,abs(f.x))*smoothstep(.36,.5,abs(f.y));G_=pow(max(G_,1e-4),vec3(1.+near*(.42*(.62-th)+.5*hole)));G_*=1.+near*.10*(th-.6);}
     if(uFdIn.x<.9){for(int i=0;i<4;i++){float dr=drip(X.xy,i);G_=mix(G_,uFdDripC[i].rgb*uFdDo.z,dr*(.46+.08*B.w));}}
     col=G_;}
   vec4 s=someone(q);float open=in_?1.:cov;
@@ -319,7 +378,7 @@ export function geo(art, Q) {
   const wear = (b, r) => pack(b, r, (b, r, i) => { b.kind = M.folk; b.part = r.mat[i]; b.w = r.bw[i * 2 + 1]; b.v(V(r.verts[i * 3], r.verts[i * 3 + 1], r.verts[i * 3 + 2]), V(r.nrm[i * 3], r.nrm[i * 3 + 1], r.nrm[i * 3 + 2]), r.rest[i * 2], r.rest[i * 2 + 1], r.bw[i * 2]); });
   for (const [k, o, pose, g] of [['guard', { hat: 'cap', tash: 1, collar: 1, belly: 1, w: 1.06, size: S4 }, 'doze', .023], ['guest', { hair: 'short', collar: 2, w: .97, point: 1, size: S4 }, 'apart', .021]]) { const r = folk(o, POSES[pose] || {}, low ? g * 1.35 : g), b = new Build(); wear(b, r); G[k] = b.done(); G[k + 'J'] = { d: r.joints }; }
   { const b = new Build(); CROWD.forEach((c, i) => { const r = folk({ ...c.o, size: S4 * (c.o.size || 1) }, POSES[c.pose], low ? .055 : .042); pack(b, r, (b, r, j) => { b.kind = M.soul; b.part = 1; b.w = r.mat[j] === C_.skin ? 1 : 0; b.v(V(r.verts[j * 3], r.verts[j * 3 + 1], r.verts[j * 3 + 2]), V(r.nrm[j * 3], r.nrm[j * 3 + 1], r.nrm[j * 3 + 2]), 0, 0, i); }); if (c.pose === 'old') { b.kind = M.soul; b.z = i; b.w = 0; b.tube([V(-.95, 3.0, 1.5), V(-1.05, 0, 1.75)], .06, { seg: 5 }); } }); G.crowd = b.done(); }
-  G.brush = { d: brushes() }; return G;
+  G.brush = { d: brushes() }; G.hairs = { d: bristles() }; return G;
 }
 
 // ---- the tune. One long chord of voices and low strings. It opens when the picture does, and goes quiet when you fidget
@@ -352,23 +411,32 @@ const WAY = road([[0, 42], [3, 41.2], [8, 34], [13, 19], [16.3, 8], [18.8, 2], [
 export function make(C, R, G) {
   const { U, u, I } = C, gl = I.r, low = C.Q.low, num = (x = 0) => ({ value: x }), many = (n, f) => ({ value: Array.from({ length: n }, f) }), calm = C.calm;
   const brush = new THREE.DataTexture(G.brush.d, TS, TS, THREE.RGBAFormat); brush.wrapS = brush.wrapT = THREE.RepeatWrapping; brush.magFilter = THREE.LinearFilter; brush.minFilter = THREE.LinearMipmapLinearFilter; brush.generateMipmaps = true; brush.needsUpdate = true; R.bin.push(brush);
+  const hairs = new THREE.DataTexture(G.hairs.d, TS, TS, THREE.RGBAFormat); hairs.wrapS = hairs.wrapT = THREE.RepeatWrapping; hairs.magFilter = THREE.LinearFilter; hairs.minFilter = THREE.LinearMipmapLinearFilter; hairs.generateMipmaps = true; hairs.needsUpdate = true; R.bin.push(hairs);
   const RT = (n, f = THREE.LinearFilter) => { const t = new THREE.WebGLRenderTarget(n, n, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: f, magFilter: f }); R.bin.push(t); return t; }, field = RT(4), wet = [RT(160), RT(160)];
   // the label. It's typed again whenever somebody leans in
   const card = document.createElement('canvas'); card.width = 680; card.height = 448; const cx = card.getContext('2d'), label = new THREE.CanvasTexture(card); label.colorSpace = THREE.NoColorSpace; label.generateMipmaps = true; label.minFilter = THREE.LinearMipmapLinearFilter; label.anisotropy = 4; R.bin.push(label);
   const type = (a, b) => { cx.fillStyle = '#fbf8f1'; cx.fillRect(0, 0, 680, 448); cx.fillStyle = '#2a2624'; cx.textBaseline = 'alphabetic'; const f = '"Helvetica Neue",Helvetica,Arial,sans-serif'; cx.font = `600 40px ${f}`; cx.fillText('Untitled', 56, 92); cx.font = `400 29px ${f}`; cx.fillText('Oil on cotton, still wet', 56, 138); cx.font = `400 29px ${f}`; a.forEach((l, i) => cx.fillText(l, 56, 236 + i * 41)); cx.fillText(b, 56, 236 + a.length * 41 + 14); label.needsUpdate = true; };
   type(['Half of everybody gives a painting', 'seventeen seconds or less.'], "You've only just come in.");
-  const P = { uFdB: { value: brush }, uFdW: { value: wet[0].texture }, uFdK: num([]), uFdS: num([]), uFdBox: many(9, () => v4()), uFdHow: many(9, () => v4()), uFdLay: many(NC, () => v4(-1)), uFdDo: num(v4(0, 0, 1.3, 1)), uFdIn: num(v4()), uFdGo: num(v4(6, 150, 0, 0)), uFdRing: many(4, () => v4()), uFdBlo: many(3, () => v4()), uFdWin: num(v4()), uFdE: num(v3()), uFdT: num(), uFdSh: many(8, () => v4()), uFdV: num(new THREE.Matrix4()), uCam: num(v3()) };
+  const P = { uFdB: { value: brush }, uFdW: { value: wet[0].texture }, uFdK: num([]), uFdS: num([]), uFdBox: many(9, () => v4()), uFdHow: many(9, () => v4()), uFdLay: many(NC, () => v4(-1)), uFdP0: num(), uFdP1: num(), uFdLod: num(), uFdDo: num(v4(0, 0, 1.3, 1)), uFdIn: num(v4()), uFdGo: num(v4(6, 150, 0, 0)), uFdRing: many(4, () => v4()), uFdBlo: many(3, () => v4()), uFdWin: num(v4()), uFdE: num(v3()), uFdT: num(), uFdSh: many(8, () => v4()), uFdV: num(new THREE.Matrix4()), uCam: num(v3()) };
   let pal = null; const S = { dusk: 1 }, wear = i => { const p = PICTURES[i % PICTURES.length]; S.dusk = p[10]; pal = p.slice(0, 10).map(pigment); P.uFdK.value = pal.map(a => a[0]); P.uFdS.value = pal.map(a => a[1]); }; wear(0);
-  // where everything is in the picture: middle, half across, half up. Then how soft, how thick, how uneven
-  const UPB = [0, 11.38, 5.7, 3.92], LOB = [0, 4.3, 5.7, 1.86], LAY = [[2, [230, 160, 110]], [3, [80, 58, 42]], [4, [30, 20]], [8, [120]], [5, [70]], [6, [46, 28]], [7, [15]]], put = (k, box, f, th, va) => { P.uFdBox.value[k].set(...box); P.uFdHow.value[k].set(f, th, va, 1 / (LAY.find(l => l[0] === k)?.[1].length || 1)); };
-  put(0, [0, 0, 99, 99], 1, 1.6, .28); put(1, [0, 8.8, 13, 13], 4, .85, .35); put(2, [UPB[0], UPB[1], UPB[2] + .32, UPB[3] + .3], .75, 1, .3); put(3, UPB, .6, 1.1, .35); put(4, [0, UPB[1] + .1, UPB[2] - .5, UPB[3] - .5], 1.4, .75, .95);
-  put(5, [0, LOB[1], LOB[2] + .25, LOB[3] + .24], .7, 1.1, .3); put(6, LOB, .6, 1, .35); put(7, [0, LOB[1] - .05, LOB[2] - .6, LOB[3] - .4], 1.1, .6, .5); put(8, [0, 6.84, 5.15, .20], .46, .9, .3);
+  // where everything is in the picture: middle, half across, half up. Then how thick
+  const UPB = [0, 11.38, 5.7, 3.92], LOB = [0, 4.3, 5.7, 1.86], LAY = [[2, [230, 160, 110]], [3, [80, 58, 42]], [4, [30, 20]], [8, [120]], [5, [70]], [6, [46, 28]], [7, [15]]], put = (k, box, th) => { P.uFdBox.value[k].set(...box); P.uFdHow.value[k].set(0, th, 0, 1 / (LAY.find(l => l[0] === k)?.[1].length || 1)); };
+  put(0, [0, 9, 99, 99], 1.5); put(1, [0, 9, 99, 99], .85); put(2, [0, 11.38, 5.95, 4.15], 1.5); put(3, UPB, 1); put(4, [.05, 11.4, 5.45, 3.62], .62); put(5, [0, 4.3, 5.9, 2.05], 1.3); put(6, LOB, .85); put(7, [-.05, 4.25, 5.35, 1.55], .5); put(8, [0, 6.84, 5.25, .20], .75);
   { let i = 0; for (const [k, zs] of LAY) for (const z of zs) P.uFdLay.value[i++].set(k, z, i * 1.37, 1); [[2.06, 240, .16, .5], [2.06, 170, .22, .4], [3.08, 120, .20, .40], [3.08, 90, .28, .34], [3.08, 64, .34, .28], [4.1, 44, .22, .34], [4.1, 28, .32, .3], [4.1, 16, .42, .26]].forEach((a, j) => P.uFdSh.value[j].set(...a)); }
   // what colour the picture is at a spot, and what a good thick puddle of that would look like
   const mean = (Y, X = 0, base = WHITE, th = 1) => { let R = base; const ks = abs(X) > 5.9 || Y > 15.4 || Y < 2.3 ? [0, 1] : Y > 7.3 ? [0, 1, 2, 3, 4] : Y > 6.5 ? [0, 1, 8] : [0, 1, 5, 6, 7]; for (const k of ks) R = coat(R, pal[k], P.uFdHow.value[k].y * th); return R; };
   const juice = (Y, X) => abs(X) > 5.9 || Y > 15.4 || Y < 2.3 ? coat([.9, .84, .78], pal[0], .8) : Y > 7.3 ? coat(coat([.95, .88, .78], pal[2], .5), pal[3], .55) : Y > 6.5 ? coat(WHITE, pal[8], .8) : coat(coat(WHITE, pal[5], .9), pal[7], .12);
   const wetM = I.pass(WET_F, { tW: num(), uP: num(v4()), uQ: num(v4()), uK: num(v2()) }), fieldM = I.pass(FIELD_F, P); R.bin.push(wetM, fieldM);
-  Object.assign(UN, { uFdF: num(field.texture), uFdW: P.uFdW, uFdB: P.uFdB, uFdLab: num(label), uFdV: P.uFdV, uFdR: num(new THREE.Matrix3()), uFdRoom: num(v4(1, 1, -1.5, 0)), uFdRoom2: num(v4(0, 1, 0, .001)), uFdGuest: num(v4()), uFdGuard: num(v4()), uFdUp: num(v3()), uFdLow: num(v3()), uFdIn: P.uFdIn, uFdDo: P.uFdDo, uFdGo: P.uFdGo, uFdWin: P.uFdWin, uFdTouch: num(v4()), uFdPool: num(v4()), uFdPoolC: num(v4()), uFdDrip: many(4, () => v4()), uFdDripC: many(4, () => v4()), uFdMark: many(10, () => v4()), uFdMarkC: many(10, () => v4()), uFdMarkN: many(10, () => v4()), uFdKnob: num(v4()) });
+  Object.assign(UN, { uFdF: num(field.texture), uFdW: P.uFdW, uFdB: P.uFdB, uFdLab: num(label), uFdP0: P.uFdP0, uFdV: P.uFdV, uFdR: num(new THREE.Matrix3()), uFdRoom: num(v4(1, 1, -1.5, 0)), uFdRoom2: num(v4(0, 1, 0, .001)), uFdGuest: num(v4()), uFdGuard: num(v4()), uFdUp: num(v3()), uFdLow: num(v3()), uFdIn: P.uFdIn, uFdDo: P.uFdDo, uFdGo: P.uFdGo, uFdWin: P.uFdWin, uFdTouch: num(v4()), uFdPool: num(v4()), uFdPoolC: num(v4()), uFdDrip: many(4, () => v4()), uFdDripC: many(4, () => v4()), uFdMark: many(10, () => v4()), uFdMarkC: many(10, () => v4()), uFdMarkN: many(10, () => v4()), uFdKnob: num(v4()) });
+  // ---- paint it. A coat a frame, so nobody has to wait
+  const easel = { at: 99, pic: -1, geo: [], n: low ? 1024 : 0 }, slip = (n, o) => { const t = new THREE.WebGLRenderTarget(n, n, { depthBuffer: false, magFilter: THREE.LinearFilter, ...o }); R.bin.push(t); return t; };
+  const strokeM = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: STROKE_V, fragmentShader: STROKE_F, uniforms: { tH: num(hairs), uB: num(v4()) }, depthTest: false, depthWrite: false, side: THREE.DoubleSide, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }), dryM = I.pass(DRY_F, { tP: num(), uC: num(v4()) }); Object.assign(dryM, { transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }); R.bin.push(strokeM, dryM);
+  const ribbon = new THREE.Mesh(new THREE.BufferGeometry(), strokeM), studio = new THREE.Scene(); ribbon.frustumCulled = false; studio.add(ribbon); studio.matrixAutoUpdate = false;
+  const stretch = i => { if (easel.pic === i) return; easel.pic = i; easel.at = 0; for (const g of easel.geo) g.dispose(); const n = 14, pos = [], idx = []; for (let j = 0; j <= n; j++) { pos.push(j / n, -1, 0, j / n, 1, 0); if (j < n) idx.push(j * 2, j * 2 + 2, j * 2 + 1, j * 2 + 1, j * 2 + 2, j * 2 + 3); } easel.geo = painter(SEEDS[i], P.uFdBox.value.map(b => b.toArray())).map(d => { const g = new THREE.InstancedBufferGeometry(), b = new THREE.InstancedInterleavedBuffer(d, 14); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.setAttribute('a0', new THREE.InterleavedBufferAttribute(b, 4, 0)); g.setAttribute('a1', new THREE.InterleavedBufferAttribute(b, 4, 4)); g.setAttribute('a2', new THREE.InterleavedBufferAttribute(b, 4, 8)); g.setAttribute('a3', new THREE.InterleavedBufferAttribute(b, 2, 12)); g.instanceCount = d.length / 14; return g; }); };
+  const paintOn = h => { const e = easel; if (e.at > 7) return; if (!e.wet) { e.n ||= clamp(Math.ceil(h * 1.9 / 256) * 256, 1024, 2048); e.wet = slip(e.n, { type: THREE.HalfFloatType, format: THREE.RedFormat, minFilter: THREE.LinearFilter }); e.dry = [0, 1].map(() => slip(e.n, { minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping })); P.uFdP0.value = e.dry[0].texture; P.uFdP1.value = e.dry[1].texture; }
+    const k = e.at++, to = e.dry[k >> 2], ac = gl.autoClear; gl.autoClear = false; if (!k) for (const d of e.dry) { gl.setRenderTarget(d); gl.clear(); } gl.setRenderTarget(e.wet); gl.clear(); strokeM.uniforms.uB.value.copy(P.uFdBox.value[k ? k + 1 : 0]); ribbon.geometry = e.geo[k]; gl.render(studio, I.cam2);
+    dryM.uniforms.tP.value = e.wet.texture; dryM.uniforms.uC.value.set(...[0, 1, 2, 3].map(i => i === (k & 3) ? 1 : 0)); I.fs(dryM, to); gl.autoClear = ac; if (e.at > 7) { for (const g of e.geo) g.dispose(); e.geo = []; } };
+  R.bin.push(() => { for (const g of easel.geo) g.dispose(); });
   // ---- who's here
   const kit = [num(v2(1, 0)), num(v2(0, 1))], cloth = a => ({ value: a.map(c => v3(...c.map(x => sqrt(x / 1.25)))) }), BONE = u => ({ vhead: `uniform mat4 uBone[${BN}];`, uniforms: u, fhead: 'uniform vec3 uFdWear[7];uniform vec2 uFdKit;', kinds: [M.folk], id: 0, noShadow: 1, vobj: `{int q_=int(k.z+.5);mat4 B=uBone[q_%32]*(1.-k.w)+uBone[q_/32]*k.w;p=(B*vec4(p,1.)).xyz;n=normalize(mat3(B)*n);}` });
   R.add(G.hall, { kinds: [M.wall, M.floor, M.label, M.knob, M.trim], noShadow: 1 }); const bench = R.add(G.bench, { kinds: [M.bench], noShadow: 1 }), knob = R.add(G.knob, { kinds: [M.knob], noShadow: 1 }); bench.position.set(0, 0, BENCH); knob.position.set(KNOB[0], KNOB[1], .06);
@@ -419,6 +487,7 @@ export function make(C, R, G) {
     return a; };
 
   R.scene.onAfterRender = (r, s, cam) => { if (cam !== C.cam) return; const was_ = gl.getRenderTarget(), z = u.uRes.value, k = S.z > 15 && S.turn < 0 ? low ? .75 : 1 : low ? .4 : .5, w = max(8, Math.round(z.x * k)), h = max(8, Math.round(z.y * k)); if (field.width !== w || field.height !== h) field.setSize(w, h);
+    if (S.t > .6) while (easel.at < 8) paintOn(z.y); else paintOn(z.y); P.uFdLod.value = max(0, Math.log2(easel.n / TILE * max(.5, S.z) * 2 * Math.tan(cam.fov * PI / 360) / h) - .5);
     P.uFdV.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).invert(); P.uCam.value.copy(cam.position); UN.uFdR.value.setFromMatrix4(cam.matrixWorld); UN.uFdRoom2.value.w = 2 * Math.tan(cam.fov * PI / 360) / z.y;
     const n = min(3, floor(S.sub)), M_ = wetM.uniforms; S.sub = S.sub > 8 ? 0 : S.sub - n; for (let i = 0; i < n; i++) { M_.tW.value = wet[0].texture; M_.uP.value.set(S.wx, S.wy, S.dx / n, S.dy / n); M_.uQ.value.set(P.uFdWin.value.x > .5 ? .10 : .072, S.hit / n, P.uFdWin.value.x > .5 ? z.x / z.y : 1, S.on); M_.uK.value.set(P.uFdWin.value.x > .5 ? 14 : 20, S.held ? .996 : .985); I.fs(wetM, wet[1]); wet.reverse(); } if (n) { S.dx = S.dy = S.hit = 0; } P.uFdW.value = wet[0].texture;
     I.fs(fieldM, field); gl.setRenderTarget(was_); };
@@ -483,7 +552,7 @@ export function make(C, R, G) {
   const road_ = road([[0, -2.2], [1.2, -1.7], [3.5, .2], [8, 4.5], [13, 20], [17, 58]]);
 
   return { own: true, show: 170, S, P, UN, touch, poke, hand: () => S.z > .4 || S.D > 18,
-    enter() { const v = R.visits_ || 1; Object.assign(S, { t: 0, D: 0, m: 0, z: 42, x: 0, y: 6.5, yaw: 0, pitch: .05, turn: -1, lamp: 1, day: 1, look: 0, wake: 0, lean: 0, le: 0, sit: 0, sitT: -9, held: false, paint: 0, pool: 0, poolTo: 0, feet: 0, touches: 0, gone: false, told: 0, kx: 0, ky: 0, m: 0, open: 0, ad: 0, blue: 0, fl: -2.2, crowdT: 99, close: 0, wipe: 1, early: 0, px: 0, py: 0, pwx: undefined }); S.keys.clear(); wear(v - 1); S.pc0 = null; guest.visible = false; for (const c of UN.uFdDripC.value) c.w = 0; for (const c of UN.uFdMarkC.value) c.w = 0; P.uFdRing.value.forEach(r => r.w = 0); P.uFdBlo.value.forEach(r => r.w = 0); P.uFdWin.value.set(0, 0, 0, 0); UN.uFdGuest.value.set(0, 0, 0, 0); UN.uFdTouch.value.set(0, 0, 0, 0);
+    enter() { const v = R.visits_ || 1; Object.assign(S, { t: 0, D: 0, m: 0, z: 42, x: 0, y: 6.5, yaw: 0, pitch: .05, turn: -1, lamp: 1, day: 1, look: 0, wake: 0, lean: 0, le: 0, sit: 0, sitT: -9, held: false, paint: 0, pool: 0, poolTo: 0, feet: 0, touches: 0, gone: false, told: 0, kx: 0, ky: 0, m: 0, open: 0, ad: 0, blue: 0, fl: -2.2, crowdT: 99, close: 0, wipe: 1, early: 0, px: 0, py: 0, pwx: undefined }); S.keys.clear(); wear(v - 1); stretch((v - 1) % PICTURES.length); S.pc0 = null; guest.visible = false; for (const c of UN.uFdDripC.value) c.w = 0; for (const c of UN.uFdMarkC.value) c.w = 0; P.uFdRing.value.forEach(r => r.w = 0); P.uFdBlo.value.forEach(r => r.w = 0); P.uFdWin.value.set(0, 0, 0, 0); UN.uFdGuest.value.set(0, 0, 0, 0); UN.uFdTouch.value.set(0, 0, 0, 0);
       U.uAmb.value = 40; U.uAmbC.value.set(1, 1, 1); u.uEdgeFade.value = 0; C.hero.p.set(0, -400, 0); },
     step(dt, hero, t, s) { step(dt, s); },
     view(cam, dt, t) { const port = cam.aspect < 1, k = S.le || 0, fo = max(40, 2 * Math.atan(.30 / cam.aspect) * 180 / PI), fi = port ? 64 : 52; cam.fov = mix(mix(fo, fi, ss(26, 2, S.z)), port ? 46 : 34, k); cam.up.set(0, 1, 0); const b = calm ? 0 : .06 * sin(t * .5); cam.position.set(mix(S.x, LABEL[0], k), mix(S.y + b, LABEL[1], k), mix(S.z, port ? 5.4 : 3.3, k)); const p = S.pitch * (1 - k), y = S.yaw * (1 - k); cam.rotation.set(0, 0, 0); cam.quaternion.setFromEuler(new THREE.Euler(p, y, 0, 'YXZ')); },
