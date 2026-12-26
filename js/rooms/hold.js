@@ -159,11 +159,11 @@ function room(P, rnd) {
 // a hand, palm down, wrist at nothing, fingertips about 1 up. o.wood, o.cuff
 function hand(P, o = {}) {
   const w = o.wood || 'pear', t = o.tone ?? 1.05, sp = o.sp, s = o.s || 1, fan = o.fan ?? 1, M = p => move(p, 0, 0, 0, s), b = (a, k = .5) => o.flat ? [0, 0, 1] : [k, a, .035 * s], sd = o.seed || 300;
-  const F = [[-.165, .47, .13, .37, .112], [-.050, .53, .025, .43, .116], [.068, .51, -.075, .385, .108], [.172, .43, -.20, .29, .092]];
-  P.put(w, 1.9, [M(limb([[-.10, .10], [-.235, .23], [-.325, .40], [-.355, .54]], [.17, .15, .115, .095]))], { tone: t * .94, burn: b(-.4), sp, seed: sd, scale: .5 / s });
+  const F = [[-.158, .43, .12, .42, .112], [-.050, .475, .025, .485, .118], [.062, .455, -.075, .44, .110], [.166, .385, -.20, .335, .094]];
+  P.put(w, 1.9, [M(limb([[-.09, .08], [-.215, .19], [-.305, .33], [-.345, .475]], [.17, .155, .122, .100]))], { tone: t * .94, burn: b(-.4), sp, seed: sd, scale: .5 / s });
   F.forEach(([x, y, a, l, wd], i) => { const A = PI / 2 + a * fan, c = Math.cos(A), n = Math.sin(A), q = u => [x + c * l * u - n * .012 * Math.sin(u * 5), y + n * l * u]; P.put(w, A, [M(limb([q(-.35), q(0), q(.35), q(.68), q(1)], [wd * 1.05, wd, wd * .90, wd * .92, wd * .72]))], { tone: t, burn: b(-.5), sp, seed: sd + 1 + i, scale: .5 / s }); if (!o.flat) { const e = q(.945); P.put('holly', A, [M(oval(e[0], e[1], .034 * wd / .11, .046, a * fan))], { tone: .95, burn: [.3, A + PI, .02 * s], sp }); } });
-  P.put(w, 1.62, [M(blob([[-.125, -.06], [-.150, .08], [-.215, .24], [-.232, .40], [-.205, .515], [-.12, .545], [-.045, .585], [.03, .575], [.085, .56], [.155, .515], [.225, .455], [.232, .33], [.185, .16], [.140, .04], [.125, -.06]]))], { tone: t * .98, burn: b(-.7, .55), sp, seed: sd + 6, scale: .5 / s });
-  if (!o.flat) for (let i = 0; i < 3; i++) P.put(w, 1.4 + .1 * i, [M(limb([[-.115 + i * .105, .17], [-.135 + i * .11, .30], [-.150 + i * .115, .43]], [.006, .016, .006]))], { tone: t * .93, burn: [0, 0, 1], sp, seed: sd + 9 });
+  P.put(w, 1.62, [M(blob([[-.138, -.06], [-.150, .05], [-.200, .20], [-.222, .35], [-.212, .455], [-.162, .478], [-.105, .480], [-.050, .506], [.005, .496], [.062, .494], [.112, .466], [.168, .432], [.220, .385], [.222, .27], [.185, .13], [.150, .03], [.138, -.06]]))], { tone: t * .98, burn: b(-.7, .55), sp, seed: sd + 6, scale: .5 / s });
+  if (!o.flat) for (let i = 0; i < 3; i++) P.put(w, 1.4 + .1 * i, [M(limb([[-.095 + i * .105, .30], [-.102 + i * .108, .37], [-.106 + i * .110, .44]], [.004, .013, .004]))], { tone: t * .93, burn: [0, 0, 1], sp, seed: sd + 9 });
 }
 function sprites(on) { // on(name, box, how fine, what draws it)
   const night = (P, a, p, t, o = {}) => P.put('night', a, p, { tone: t, scale: 1.4, burn: [.55, -.9, .02], ...o });
@@ -277,16 +277,17 @@ void main(){vec2 p=(vUv*2.-1.)*uHoSize.zw;float D=9.,T=0.,F=0.;for(int i=0;i<${N
 const UN = {}, v4 = () => new THREE.Vector4(0, 0, 0, 0), many = n => ({ value: Array.from({ length: n }, v4) });
 for (const k of ['Map', 'Map2', 'Bits', 'List', 'U', 'C', 'Way', 'Bars', 'Rad', 'Ink']) UN['uHo' + k] = { value: null };
 for (const k of ['Size', 'View', 'L', 'Eye', 'Tw', 'Mood', 'Hand', 'Disc', 'Ring', 'Mix', 'Fx', 'Fx2', 'Book']) UN['uHo' + k] = { value: v4() };
-UN.uHoW = many(NW * 4); UN.uHoG = many(NW); UN.uHoN = { value: new THREE.Vector2() }; UN.uHoAmp = { value: .012 }; UN.uHoSp = many(NS * 3); UN.uHoKey = many(19); UN.uHoEnv = many(16); UN.uHoNb = many(3);
+UN.uHoW = many(NW * 4); UN.uHoG = many(NW); UN.uHoN = { value: new THREE.Vector2() }; UN.uHoAmp = { value: .012 }; UN.uHoSp = many(NS * 3); UN.uHoR = { value: new Array(NS).fill(0) }; UN.uHoKey = many(19); UN.uHoEnv = many(16); UN.uHoNb = many(3);
 NAMES.forEach((k, i) => { const a = WOODS[k], w = UN.uHoW.value; w[i * 4].set(...a[0], a[3]); w[i * 4 + 1].set(...a[1], a[4]); w[i * 4 + 2].set(...a[2], a[5]); w[i * 4 + 3].set(a[6], a[7], a[8], a[9]); UN.uHoG.value[i].set(a[10], a[11], a[12], a[13]); });
 UN.uHoBook.value.set(BK.x, BK.y, BK.a, BK.w);
 
 const polish = lib => /* glsl */`layout(location=0) out vec4 o; in vec2 vUv;
-uniform highp sampler2D uHoMap,uHoMap2,uHoBits,uHoList,uHoU,uHoWay,uHoBars,uHoRad,uHoInk; uniform vec4 uHoSize,uHoView,uHoL,uHoEye,uHoTw,uHoMood,uHoHand,uHoDisc,uHoRing,uHoMix,uHoFx,uHoFx2,uHoBook,uHoW[${NW * 4}],uHoG[${NW}],uHoSp[${NS * 3}],uHoKey[19],uHoEnv[16],uHoNb[3]; uniform vec2 uHoN; uniform float uHoAmp,uAsp,uTime; uniform vec2 uRes;
+uniform highp sampler2D uHoMap,uHoMap2,uHoBits,uHoList,uHoU,uHoWay,uHoBars,uHoRad,uHoInk; uniform vec4 uHoSize,uHoView,uHoL,uHoEye,uHoTw,uHoMood,uHoHand,uHoDisc,uHoRing,uHoMix,uHoFx,uHoFx2,uHoBook,uHoW[${NW * 4}],uHoG[${NW}],uHoSp[${NS * 3}],uHoKey[19],uHoEnv[16],uHoNb[3]; uniform vec2 uHoN; uniform float uHoAmp,uAsp,uTime,uHoR[${NS}]; uniform vec2 uRes;
 ${lib}
 // smooth all the way through, or the rings would have corners
-vec2 wave(vec2 p){vec2 q=(p+uHoSize.zw)*uHoN.y/(uHoSize.w*2.)-.5,i=floor(q),f=q-i,f2=f*f,f3=f2*f;vec2 w0=(1.-3.*f+3.*f2-f3)/6.,w1=(4.-6.*f2+3.*f3)/6.,w2=(1.+3.*f+3.*f2-3.*f3)/6.,w3=f3/6.,g0=w0+w1,g1=w2+w3,h0=(i-.5+w1/g0)/uHoN,h1=(i+1.5+w3/g1)/uHoN;
-  return (texture(uHoU,vec2(h0.x,h0.y)).rg*g0.x+texture(uHoU,vec2(h1.x,h0.y)).rg*g1.x)*g0.y+(texture(uHoU,vec2(h0.x,h1.y)).rg*g0.x+texture(uHoU,vec2(h1.x,h1.y)).rg*g1.x)*g1.y;}
+vec3 wave(vec2 p){vec2 q=(p+uHoSize.zw)*uHoN.y/(uHoSize.w*2.)-.5,i=floor(q),f=q-i,f2=f*f,f3=f2*f,m=1.-f;vec4 X=vec4(m.x*m.x*m.x,4.-6.*f2.x+3.*f3.x,1.+3.*f.x+3.*f2.x-3.*f3.x,f3.x)/6.,Y=vec4(m.y*m.y*m.y,4.-6.*f2.y+3.*f3.y,1.+3.*f.y+3.*f2.y-3.*f3.y,f3.y)/6.,DX=vec4(-m.x*m.x,3.*f2.x-4.*f.x,1.+2.*f.x-3.*f2.x,f2.x)*.5,DY=vec4(-m.y*m.y,3.*f2.y-4.*f.y,1.+2.*f.y-3.*f2.y,f2.y)*.5;
+  ivec2 c=ivec2(i),n=ivec2(uHoN)-1;vec3 s=vec3(0.);for(int j=0;j<4;j++){vec4 r;for(int k=0;k<4;k++){float t=texelFetch(uHoU,clamp(c+ivec2(k-1,j-1),ivec2(0),n),0).r;if(k==0)r.x=t;else if(k==1)r.y=t;else if(k==2)r.z=t;else r.w=t;}float y=j==0?Y.x:j==1?Y.y:j==2?Y.z:Y.w,dy=j==0?DY.x:j==1?DY.y:j==2?DY.z:DY.w,v=dot(r,X);s+=vec3(v*y,dot(r,DX)*y,v*dy);}
+  s.yz*=uHoN.y/(uHoSize.w*2.);return s;}
 #define L4(i,r) texelFetch(uHoList,ivec2((i)&255,((i)>>8)*4+(r)),0)
 float keyAt(int k){vec4 v=uHoKey[k/4];int j=k-4*(k/4);return j==0?v.x:j==1?v.y:j==2?v.z:v.w;}
 float envAt(float t){float x=clamp(t*16.,0.,62.);int i=int(x);float f=x-float(i);vec4 a=uHoEnv[i/4];int j=i-4*(i/4);float u=j==0?a.x:j==1?a.y:j==2?a.z:a.w;i+=1;vec4 b=uHoEnv[i/4];j=i-4*(i/4);float w=j==0?b.x:j==1?b.y:j==2?b.z:b.w;return mix(u,w,f);}
@@ -325,7 +326,7 @@ vec3 look(vec2 p,float foot,vec2 W,vec2 g,out float edge,out vec2 over){
   if(uHoMix.x>0.){float s=h11(float(id)*.731)*.45+.55*clamp(length((p-uHoMix.yz)*vec2(.8,1.))/1.1,0.,1.);if(s<uHoMix.x*1.02){m=texelFetch(uHoMap2,tx,0);float d2=texture(uHoMap2,T).b*63.75/kt;d=uHoMix.x<1.?min(d,d2):d2;id=int(m.r*255.+.5)+256*int(m.g*255.+.5);B2=true;}}
   float an=m.a*6.28318,near=9.,nan=0.,dark=0.,turn=0.,mir=1.;vec2 lp=p;bool spr=false;vec4 pc=vec4(0.);
   for(int i=0;i<${NS};i++){vec4 a=uHoSp[i*3],b=uHoSp[i*3+1],c=uHoSp[i*3+2];float vis=c.w;if(vis==0.||(i>0&&((vis>1.5)!=B2)))continue;
-    vec2 e=p-a.xy,q=vec2(dot(e,a.zw),dot(e,vec2(-a.w,a.z)))/dot(a.zw,a.zw);float mi=c.z<0.?-1.:1.;q.x*=mi;float ks=abs(c.z),sc=length(a.zw);vec2 u=(q-c.xy)*ks,wh=b.zw;
+    vec2 e=p-a.xy;if(dot(e,e)>uHoR[i])continue;vec2 q=vec2(dot(e,a.zw),dot(e,vec2(-a.w,a.z)))/dot(a.zw,a.zw);float mi=c.z<0.?-1.:1.;q.x*=mi;float ks=abs(c.z),sc=length(a.zw);vec2 u=(q-c.xy)*ks,wh=b.zw;
     // its shadow, a bit off to one side
     float up=fract(vis)*.2;if(up>0.){vec2 e2=e+vec2(-.45,.75)*up,q2=vec2(dot(e2,a.zw),dot(e2,vec2(-a.w,a.z)))/dot(a.zw,a.zw);q2.x*=mi;vec2 u2=(q2-c.xy)*ks;if(u2.x>1.&&u2.y>1.&&u2.x<wh.x-1.&&u2.y<wh.y-1.){vec4 n=texelFetch(uHoBits,ivec2(b.xy+u2),0);float dd=n.b*63.75/ks*sc;dark=max(dark,(n.r+n.g>0.)?.62*smoothstep(-up*.5,up*.5,dd*0.+up*.3):.45*smoothstep(up*.45,0.,dd));}}
     if(u.x<1.||u.y<1.||u.x>wh.x-1.||u.y>wh.y-1.)continue;vec4 n=texelFetch(uHoBits,ivec2(b.xy+u),0);float dd=texture(uHoBits,(b.xy+u)/vec2(textureSize(uHoBits,0))).b*63.75/ks*sc;int k=int(n.r*255.+.5)+256*int(n.g*255.+.5);
@@ -379,7 +380,7 @@ vec3 look(vec2 p,float foot,vec2 W,vec2 g,out float edge,out vec2 over){
 void main(){
   vec2 p=uHoView.xy+(vUv-.5)*vec2(uAsp,1.)*uHoView.z;float foot=uHoView.z/uRes.y;
   // the wave, and which way it's leaning
-  vec2 W=wave(p);float h=.004;vec2 g=vec2(wave(p+vec2(h,0.)).x-wave(p-vec2(h,0.)).x,wave(p+vec2(0.,h)).x-wave(p-vec2(0.,h)).x)/(2.*h);
+  vec3 w=wave(p);vec2 W=w.xx,g=w.yz;
   float e,e2;vec2 n,n2;vec3 col=look(p,foot,W,g,e,n);
   // right on a cut, a pixel's a bit of both
   if(e<foot*.62){vec3 b=look(p+n*(e+foot*.62),foot,W,g,e2,n2);col=mix(col,b,.5-.5*e/(foot*.62));}
@@ -488,7 +489,7 @@ export function make(C, R, G) {
   const hnd = { x: .1, y: -.1, tx: .1, ty: -.1, on: 0, thing: '', id: 0, press: 0, a: .15, lift: 1, seen: 0, still: 0, k: 0 }, from = { name: '', knocks: 0 };
   const SUB = { beans: 'table', spoon: 'table', book: 'table', desk: 'table' };
   const sp = SPR.map(() => ({ x: 0, y: 0, a: 0, s: 1, m: 1, v: 0 })), S_ = Object.fromEntries(SPR.map((n, i) => [n, sp[i]])), pose = (n, x, y, a = 0, s = 1, v = 1, m = 1) => Object.assign(S_[n], { x, y, a, s, v, m });
-  const boxes = G.boxes.px, idAt = (x, y) => { // what's under this spot
+  const boxes = G.boxes.px, reach = SPR.map((_, i) => { const b = i * 8, k = boxes[b + 6], x0 = boxes[b + 4], y0 = boxes[b + 5], x1 = x0 + boxes[b + 2] / k, y1 = y0 + boxes[b + 3] / k; return Math.hypot(Math.max(-x0, x1), Math.max(-y0, y1)); }), idAt = (x, y) => { // what's under this spot
     for (let i = 1; i < NS; i++) { const p = sp[i]; if (!p.v || (p.v >= 2) !== (act === 2)) continue; const dx = x - p.x, dy = y - p.y, c = Math.cos(p.a), n = Math.sin(p.a), u = (dx * c + dy * n) / p.s * p.m, v = (-dx * n + dy * c) / p.s, b = i * 8, X = Math.floor((u - boxes[b + 4]) * boxes[b + 6]), Y = Math.floor((v - boxes[b + 5]) * boxes[b + 6]); if (X < 0 || Y < 0 || X >= boxes[b + 2] || Y >= boxes[b + 3]) continue; const o = ((boxes[b + 1] + Y) * AW + boxes[b] + X) * 4, id = G.bits.px[o] + 256 * G.bits.px[o + 1]; if (id) return id; }
     const X = clamp(Math.floor((x + PW / 2) * K), 0, w - 1), Y = clamp(Math.floor((y + PH / 2) * K), 0, h - 1), o = (Y * w + X) * 4, m = act === 2 ? G.map2.px : G.map.px; return m[o] + 256 * m[o + 1]; }, who = id => THINGS[G.who.px[id]] || '';
   // the quickest way back to the piano from here
@@ -581,6 +582,6 @@ export function make(C, R, G) {
     U.uHoView.value.set(view.x, view.y + .0025 * bump * Math.sin(bump * 20) * (calm ? 0 : 1), z, 0); const l = U.uHoL.value, tgx = act >= 3 ? .55 * Math.sin(total * .23) : hnd.x * .85 - .05, tgy = act >= 3 ? .35 * Math.cos(total * .19) : hnd.y * .6 + .16, q = 1 - Math.exp(-dt * 5); if (!l.z) l.set(tgx, tgy, .8, 1); l.x += (tgx - l.x) * q; l.y += (tgy - l.y) * q; l.z = .62; l.w = act >= 3 ? 1.35 : .16 + 1.0 * warm + .25 * envE * warm;
     U.uHoEye.value.set(view.x, view.y - .15, 1.9, 0); const swing = act >= 3 ? .1 : 0; U.uHoTw.value.set(.34 + hnd.x * .10 + swing * Math.sin(total * .2), .30 + hnd.y * .06, .28 + .75 * warm, 0); U.uHoMood.value.set(act >= 3 ? .35 : mix(.62, .50, warm), warm, 0, second ? 1 : 0); U.uHoHand.value.set(hnd.x, hnd.y, act === 2 ? .30 : .15, act === 1 ? hnd.on * (.55 + .45 * hnd.press) : act === 2 ? hnd.on * .7 : 0);
     const lt = act === 1 && hnd.on > .3 ? envE : 0; U.uHoFx.value.set(Math.max(cup * .8, table_, (SUB[hnd.thing] || hnd.thing) === 'table' ? lt : 0, act === 3 && bar >= 148 ? envE : 0), bean.on || bean.n >= 0 ? bean.n : -1, Math.max(glassK, hnd.thing === 'glass' ? lt * hnd.on : 0), Math.max(stringK, hnd.thing === 'string' ? lt : 0)); U.uHoFx2.value.set(TX - .150, TY - .058, 0, 0); U.uHoAmp.value = calm ? .010 : .019;
-    for (let i = 0; i < NS; i++) { const p = sp[i], o = U.uHoSp.value, b = i * 8; o[i * 3].set(p.x, p.y, Math.cos(p.a) * p.s, Math.sin(p.a) * p.s); o[i * 3 + 1].set(boxes[b], boxes[b + 1], boxes[b + 2], boxes[b + 3]); o[i * 3 + 2].set(boxes[b + 4], boxes[b + 5], boxes[b + 6] * p.m, p.v); } }
+    for (let i = 0; i < NS; i++) { const p = sp[i], o = U.uHoSp.value, b = i * 8; o[i * 3].set(p.x, p.y, Math.cos(p.a) * p.s, Math.sin(p.a) * p.s); o[i * 3 + 1].set(boxes[b], boxes[b + 1], boxes[b + 2], boxes[b + 3]); o[i * 3 + 2].set(boxes[b + 4], boxes[b + 5], boxes[b + 6] * p.m, p.v); U.uHoR.value[i] = p.v ? (reach[i] * p.s + .10) ** 2 : 0; } }
 }
 let rodP = [0, 0, 0, 1];
