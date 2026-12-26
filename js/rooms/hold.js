@@ -461,7 +461,7 @@ const LONG = [[1, 10], [11, 18], [27, 34], [35, 42], [51, 58], [59, 66], [67, 74
 const RINGS = ['walnut', 'tulip', 'night', 'cherry', 'satin', 'rose', 'green', 'pear', 'mahogany', 'maple', 'bog', 'padouk'];
 
 export function make(C, R, G) {
-  const { I } = C, gl = I.r, low = C.Q.low, calm = !!C.calm, second = (R.visits_ || 1) > 1, [w, h, K, sw, sh, SK, NPC, AW, AH, tw, th, bsr, bL] = G.size.px, gone = new THREE.Vector2();
+  const { I } = C, gl = I.r, low = C.Q.low, calm = !!C.calm, [w, h, K, sw, sh, SK, NPC, AW, AH, tw, th, bsr, bL] = G.size.px, gone = {}; let second = (R.visits_ || 1) > 1;
   const tex = (d, w, h, type, f = THREE.LinearFilter) => { const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, type); t.minFilter = t.magFilter = f; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; R.bin.push(t); return t; }, FL = THREE.FloatType, UB = THREE.UnsignedByteType, NN = THREE.NearestFilter;
   const lin = gl.extensions.has('OES_texture_float_linear'), rt = (w, h) => { const t = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, type: lin ? FL : THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); R.bin.push(t); return t; };
   UN.uHoMap.value = tex(G.map.px, w, h, UB); UN.uHoMap2.value = tex(G.map2.px, w, h, UB); UN.uHoBits.value = tex(G.bits.px, AW, AH, UB);
@@ -491,7 +491,7 @@ export function make(C, R, G) {
       if (tick === 0 || (bar === 101 && tick === 12)) queue.push({ at: t + i * tk, bar, v }); i++; tick++; if (tick >= BAR) { tick = 0; const n = after(); if (n) [bar, plan] = n; else { playing = false; queue.push({ at: t + i * tk, end: 1 }); } } } }
   function one(q, t, v, tk) { const vel = v * PART[q.r], len = q.d * tk; if (ear && live) { const j = (hash(q.m * 3.3 + bar * 7.1 + q.t) - .5) * .010, heard = act === 3 || heldMax() > .02; if (heard) { if (q.r !== 'H') ear.note(q.m, t + j, len * .98, clamp(.05 + .95 * Math.pow(vel, .75)) * (q.r === 'T' || q.r === 'C' ? 1.08 : .9)); const rod = act === 3 ? 1 : lev.rod; if (rod > .02 && q.r !== 'g') ear.bow(q.m, t + j * .5, len, Math.pow(vel, 1.25), q.r); if (lev.him > .02 && act !== 3 && (q.r === 'T' || q.r === 'C') && q.d > 5) ear.hum(q.m, t + .05, len, vel * .5); if (lev.table > .05 && v > .3 && q.t % 6 === 0 && q.r === 'B') ear.S.hiss(t + .012, .05, .05 * v * lev.table, 5200, 'bandpass', 9, .001, 0, ear.S.band); if (lev.beans > .05 && q.r === 'B') for (let i = 0; i < 3; i++) ear.S.hiss(t + .01 + i * .031, .018, .035 * v * lev.beans, 2600 + 900 * hash(i + q.t), 'bandpass', 5, .001, 0, ear.S.band); } } queue.push({ at: t, m: q.m, v: vel, r: q.r, d: len, big: v }); }
   now_ = (S, t, s) => { if (C.cur && C.cur() !== R && R.t > 1) return; if (!ear || ear.c !== S.c) { ear?.hush(); ear = new Ears(S, { d: G.bank.px, sr: bsr, L: bL }); } if (!live) { live = true; const d = S.c.currentTime - clock; for (const q of queue) q.at += d; clock = S.c.currentTime; for (const k in lev) ear.lev[k] = -1; } if (!still) { still = 1; try { S.wg?.disconnect(); } catch { } } lastTune = R.t; if (playing) stretch(t, 6, s); };
-  let still = 0; R.bin.push({ dispose() { ear?.hush(); if (still) try { C.sound.wg.connect(C.sound.master); } catch { } now_ = null; clearInterval(guard); gl.domElement.style.cursor = ''; } });
+  let still = 0; const quiet = () => { ear?.hush(); ear = null; live = false; if (still) try { C.sound.wg.connect(C.sound.master); } catch { } still = 0; }, mine = now_; R.bin.push({ dispose() { quiet(); if (now_ === mine) now_ = null; clearInterval(guard); gl.domElement.style.cursor = ''; } });
   // ---- what you've got hold of
   const lev = {}, keep = {}; for (const k in THRU) lev[k] = keep[k] = 0; lev.beans = 0; const heldMax = () => { let m = 0; for (const k in lev) m = Math.max(m, lev[k]); return m; };
   const hnd = { x: .1, y: -.1, tx: .1, ty: -.1, on: 0, thing: '', id: 0, press: 0, a: .15, lift: 1, seen: 0, still: 0, k: 0 }, from = { name: '', knocks: 0 };
@@ -506,11 +506,11 @@ export function make(C, R, G) {
     const P = wayU.uHoP.value; for (let i = 0; i < NP; i++) { const u = (1 - i / (NP - 1)) * (L.length - 1), j = Math.min(L.length - 1, Math.floor(u)), k = Math.min(L.length - 1, j + 1), f = u - j; P[i].set(mix(L[j][0], L[k][0], f), mix(L[j][1], L[k][1], f), mix(L[j][2], L[k][2], f), 0); } const was = gl.getRenderTarget(); wayM.uniformsNeedUpdate = true; I.fs(wayM, way); gl.setRenderTarget(was); }
   // ---- him
   const him = { lean: 0, nod: 0, nodV: 0, up: 0, L: { x: -.09, y: -.2, h: 0, tx: -.09 }, R: { x: .13, y: -.2, h: 0, tx: .13 }, stop: 0, look: 0, shrug: 0 }, keys = new Float32Array(76), keyOn = new Float32Array(76), keyX = m => { const o = Math.floor((m - 29) / 12), j = (m - 29) - o * 12, wh = [0, .6, 1, 1.6, 2, 2.6, 3, 4, 4.6, 5, 5.6, 6][j]; return PX + .06 + (o * 7 + wh + .5) / 43; };
-  const cat = second ? { x: .035, y: .058, a: -.10, s: .66, eye: 0, head: 0, tail: 0, purr: 1 } : { x: -.415, y: -.155, a: .04, s: 1.12, eye: 0, head: 0, tail: 0, purr: 1 }, nb = new Float32Array(12); nb[1] = nb[5] = .0; let lit = 0, bean = { on: 0, x: 0, y: 0, vx: 0, vy: 0, n: -1, a: 0 }, cup = 0, spoonJ = 0, table_ = 0, glassK = 0, stringK = 0, once = {};
+  const cat = { x: 0, y: 0, a: 0, s: 1, eye: 0, head: 0, tail: 0 }, nb = new Float32Array(12); let lit = 0, bean = { on: 0, x: 0, y: 0, vx: 0, vy: 0, n: -1, a: 0 }, cup = 0, spoonJ = 0, table_ = 0, glassK = 0, stringK = 0, once = {};
   const arm = (side, tx, ty) => { const c = Math.cos(him.lean), n = Math.sin(him.lean), sx = side * .080, sy = .196 + him.up, X = .02 + sx * c - sy * n, Y = -.43 + sx * n + sy * c, A = .098, B = .104, s = 1; let dx = tx - X, dy = ty - Y, d = Math.hypot(dx, dy), m = Math.min(d, (A + B) * .995), base = Math.atan2(dy, dx), q = Math.acos(clamp((A * A + m * m - B * B) / (2 * A * m), -1, 1)), a1 = base - side * q, ex = X + Math.cos(a1) * A, ey = Y + Math.sin(a1) * A, a2 = Math.atan2(ty - ey, tx - ex), k = side < 0 ? 'L' : 'R'; pose('arm' + k, X, Y, a1, s, 1.06); pose('fore' + k, ex, ey, a2, s, 1.10); return [ex + Math.cos(a2) * B, ey + Math.sin(a2) * B, a2]; };
   // ---- the shape of it. 1 the room, 2 the table, 3 the tree, 4 the cup
   let act = 1, u2 = 0, u3 = 0, u4 = 0, total = 0, warm = 0, env = new Float32Array(300), envI = 0, envA = 0, envE = 0, base = 0, view = { x: 0, y: 0, z: 1, k: 0 }, answered = 0, theirs = 0, silent = 0, out_ = 0, tint = 3, autoK = 0, ring = [], knocksIn = 0, his = { y: .9, tap: 0, on: 0 }, disc = null, rG = 0, kx = 0, ky = -.1, keyed = 0, lastPx = 0, lastPy = 0, held0 = false, bump = 0, guard = 0, pan = 0;
-  const page_ = gl.domElement, plain = on => { clearInterval(guard); guard = 0; page_.style.cursor = on ? 'none' : ''; if (on) guard = setInterval(() => { if (C.cur && C.cur() !== R) plain(false); }, 400); };
+  const page_ = gl.domElement, plain = on => { clearInterval(guard); guard = 0; page_.style.cursor = on ? 'none' : ''; if (on) guard = setInterval(() => { if (C.cur && C.cur() !== R) { plain(false); quiet(); } }, 400); };
   // what comes back when you knock
   function knock(x, y, k, hard = 1) { from.knocks++; const f = { floor: 1.3, wall: 1.7, glass: 5.5, pot: 4.5, table: 2.4, desk: 2.2, string: 4.5, piano: 1.2, cat: 2.2 }[k] || 2.2; shake(x, y, f, 900 * hard * Math.pow(f, .5), .55, .02, 4); ear?.knock(k === 'desk' ? 'table' : k, .6 * hard); hnd.k = 1; bump = 1;
     if (act === 2) { knocksIn++; silent = 0; his.feel = 1; return; }
@@ -524,8 +524,8 @@ export function make(C, R, G) {
   } let floors = 0;
   const TX = .455, TY = -.035, TA = 1.609, beanN = (x, y) => { let t = Math.atan2((y - TY) * TA, x - TX) + 1.35; if (t < 0) t += TAU; return Math.floor(t / .1025); }, beanAt = n => { const c = (n + .5) * .1025 - 1.35; return [TX + Math.cos(c) * .1535, TY + Math.sin(c) * .1535 / TA]; }, onBean = (x, y) => Math.abs(Math.hypot(x - TX, (y - TY) * TA) - .1535) < .017 && beanN(x, y) < 60;
   // somebody else's hand, if yours isn't there. It goes round and tries things
-  const TOUR = second ? [['cat', .06, .055], ['glass', -.235, .33], ['table', .38, .02], ['string', -.165, .150], ['floor', -.42, -.20], ['piano', -.13, -.02], ['rod', .055, -.02]] : [['floor', -.36, -.30], ['table', .40, .015], ['glass', -.235, .33], ['cat', -.42, -.15], ['horn', .362, .306], ['piano', .125, .0], ['rod', .055, -.02]];
-  const tour = t => { const L = [5.5, 14, 25, 37, 49, 60, 69], D = [6.2, 7.5, 7.5, 7.5, 7, 7, 14]; for (let i = 0; i < L.length; i++) if (t >= L[i] - 1.6 && t < L[i] + D[i]) return { q: TOUR[i][0] === 'rod' ? ['rod', rodP[0] + rodP[2] * .17, rodP[1] + rodP[3] * .17] : TOUR[i], on: t >= L[i], u: t - L[i], i }; return null; };
+  const TOURS = [[['floor', -.36, -.30], ['table', .40, .015], ['glass', -.235, .33], ['cat', -.42, -.15], ['horn', .362, .306], ['piano', .125, .0], ['rod', .055, -.02]], [['cat', .06, .055], ['glass', -.235, .33], ['table', .38, .02], ['string', -.165, .150], ['floor', -.42, -.20], ['piano', -.13, -.02], ['rod', .055, -.02]]];
+  const tour = t => { const L = [5.5, 14, 25, 37, 49, 60, 69], D = [6.2, 7.5, 7.5, 7.5, 7, 7, 14]; for (let i = 0; i < L.length; i++) if (t >= L[i] - 1.6 && t < L[i] + D[i]) return { q: TOURS[+second][i][0] === 'rod' ? ['rod', rodP[0] + rodP[2] * .17, rodP[1] + rodP[3] * .17] : TOURS[+second][i], on: t >= L[i], u: t - L[i], i }; return null; };
 
   function hear(dt) { // turn each thing up or down. You let go and it still rings a while
     if (ear && live && ear.up !== act >= 3) { ear.up = act >= 3; ear.out.gain.setTargetAtTime(UP[+ear.up], ear.c.currentTime, 1.2); }
@@ -542,8 +542,13 @@ export function make(C, R, G) {
   function ended() { if (act === 1) { act = 1.5; u2 = 0; } else if (act === 3) out_ = out_ || .001; }
   function start(b, p) { bar = b; tick = b === 101 ? 12 : 0; plan = p; playing = true; }
 
+  // as if nobody had ever been in
+  function fresh() { second = (R.visits_ || 1) > 1; queue.length = done.length = ring.length = 0; bar = 1; tick = lag = plays = 0; playing = you = false; plan = [1, 10]; for (const k in lev) lev[k] = 0; if (ear) for (const k in THRU) ear.set(k, 0, .1);
+    Object.assign(hnd, { x: .1, y: -.1, on: 0, thing: '', got: '', press: 0, seen: 0, vis: 0, big: 1, k: 0 }); Object.assign(him, { lean: 0, nod: 0, nodV: 0, stop: 0, look: 0 }); Object.assign(cat, second ? { x: .035, y: .058, a: -.10, s: .66 } : { x: -.415, y: -.155, a: .04, s: 1.12 }, { eye: 0, head: 0, tail: 0 }); nb.fill(0); lit = floors = cup = spoonJ = table_ = glassK = stringK = 0; bean.on = 0; bean.n = -1; once = {};
+    act = 1; u2 = u3 = u4 = total = warm = envI = envA = envE = answered = theirs = silent = out_ = autoK = knocksIn = rG = keyed = bump = pan = wayN = 0; env.fill(0); view = { x: 0, y: 0, z: 1, k: 0 }; tint = 3; Object.assign(his, { tap: 0, on: 0, feel: 0 }); disc = null; held0 = false; gone.done = 0; path.x = path.y = undefined; us.uHoC.value = c1; keyOn.fill(0); keys.fill(0); UN.uHoL.value.z = 0; ringD.fill(0); ringT.needsUpdate = true; }
+
   return { own: true, show: 200,
-    enter() { T = 0; for (const p of push) p.on = 0; wipe(); for (const l of R.L) l.g = 0; path(.3, -.1); plain(true); him.R.x = .13; UN.uHoMix.value.set(0, .1, 0, 0); UN.uHoDisc.value.set(0, 0, 0, 0); },
+    enter() { fresh(); T = 0; for (const p of push) p.on = 0; wipe(); for (const l of R.L) l.g = 0; path(.3, -.1); plain(true); him.R.x = .13; UN.uHoMix.value.set(0, .1, 0, 0); UN.uHoDisc.value.set(0, 0, 0, 0); },
     press: null,
     step(dt, hero, t, s) { dt = Math.min(dt, .05); const S = C.sound; total += dt;
       // the clock
