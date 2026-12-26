@@ -39,6 +39,7 @@ const from = {
   teaspoon: () => import('./teaspoon.js'),
   percent: () => import('./percent.js'),
   scope: () => import('./scope.js'),
+  garden: () => import('./garden.js'),
 };
 export const names = Object.keys(from);
 // the ones that have been fetched so far
