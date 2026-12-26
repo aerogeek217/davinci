@@ -265,7 +265,7 @@ void main(){ivec2 q=ivec2(gl_FragCoord.xy);vec2 sw=vec2(0.);if(uFdWin.y>0.){vec2
   // the edge of the picture, to a fraction of a pixel. It's the only hard edge there is
   float fw=max(abs(tw)*px,1e-4),cov=tw>0.?clamp(.5+min(WIN.x-abs(X.x),min(X.y-WIN.y,WIN.z-X.y))/fw,0.,1.):0.;
   if(in_&&uFdTouch.z>0.){vec4 B=br(X.xy*.6+3.);cov*=smoothstep(uFdTouch.z-1.2-.10*uFdTouch.z,uFdTouch.z+.25,length(X.xy-uFdTouch.xy)+(.22*B.y+.10*B.z)*(.5+.16*uFdTouch.z));} // and in it all comes
-  vec3 F=textureSize(uFdF,0).x==int(uRes.x)?texelFetch(uFdF,q,0).rgb:big(uFdF,vUv),col=F;bool room=k>0&&k!=${CODE.soul};
+  vec3 F;if(textureSize(uFdF,0).x==int(uRes.x)){ivec2 e=ivec2(1,0),h=ivec2(uRes)-1;F=texelFetch(uFdF,q,0).rgb;if(!in_&&cov>.99)F=clamp(F*1.7-.175*(texelFetch(uFdF,min(q+e.xy,h),0).rgb+texelFetch(uFdF,max(q-e.xy,ivec2(0)),0).rgb+texelFetch(uFdF,min(q+e.yx,h),0).rgb+texelFetch(uFdF,max(q-e.yx,ivec2(0)),0).rgb),F*.7,F*1.4);}else F=big(uFdF,vUv);vec3 col=F;bool room=k>0&&k!=${CODE.soul};
   if(!in_){ // bristle marks, and the cloth. A bit more paint soaks up a bit more light
     vec4 B=br(X.xy*1.7+.37);float fine=1.-uFdIn.x;vec3 G_=pow(max(F,1e-4),vec3(1.+(.055*B.w+.03*B.z)*fine));
     float pt=.05,near=smoothstep(.40,.06,fw/pt)*smoothstep(.12,1.6,tw);if(near>0.){vec2 g=X.xy/pt+.12*B.yz;vec2 i=floor(g),f=fract(g)-.5;float o_=mod(i.x+i.y,2.);vec2 h=o_>.5?f:f.yx;float th=sqrt(max(0.,1.-4.*h.x*h.x*.92))*(.72+.28*cos(h.y*3.14159));float hole=smoothstep(.36,.5,abs(f.x))*smoothstep(.36,.5,abs(f.y));G_=pow(max(G_,1e-4),vec3(1.+near*(.42*(.62-th)+.5*hole)));G_*=1.+near*.10*(th-.6);}
