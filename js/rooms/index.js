@@ -40,6 +40,7 @@ const from = {
   percent: () => import('./percent.js'),
   scope: () => import('./scope.js'),
   garden: () => import('./garden.js'),
+  dabs: () => import('./dabs.js'),
 };
 export const names = Object.keys(from);
 // the ones that have been fetched so far
