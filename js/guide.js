@@ -141,6 +141,14 @@ export const GUIDE = {
     what: ["A planet about as big as a house. Throw an apple hard enough and it comes back round."],
     how: ["Drag something back and let go.", "Tap things too."],
     hints: ["Somebody's at home in the cottage.", "Tap the pond and wait.", "Try the sun.", "Watch the sun during the first throw.", "Look closely at the pale planets once you're on the ground."] },
+  further: { name: 'The Further You Go',
+    what: ["The further away you stand, the older the news. He's got a long telescope and somebody to look for."],
+    how: ["Hold to walk away. Let go and watch.", "Hold the right-hand side to come back.", "Tap things too."],
+    hints: ["Don't stop when you see red.", "Try the telescope.", "Touch the glow.", "The dinosaur's nosy.", "Come back another day."] },
+  teaspoon: { name: 'A Teaspoon',
+    what: ["A teaspoon of neutron star weighs billions of tonnes. Here's what it takes to balance one."],
+    how: ["Move to aim, click to drop.", "Drag something off the pile and throw it.", "Click people when they arrive."],
+    hints: ["Try the spoon.", "Throw something left.", "The mouse has a magnifying glass.", "Press the pyramid and wait.", "Watch the floor after \"Nobody move.\""] },
 };
 // How they're laid out on the sheet. A world that's missing from here still turns up, at the end.
 export const GROUPS = [
