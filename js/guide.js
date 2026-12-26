@@ -129,6 +129,10 @@ export const GUIDE = {
     what: ["A sitting room with a knob by the door. It turns up how quantum everything is."],
     how: ["Drag to turn the knob.", "Click anything.", "Knock on the wall."],
     hints: ["Try going below LESS.", "Leave it at the top a while.", "Knock with the knob up.", "Give the man a poke.", "Count the hats."] },
+  clerks: { name: 'The Department of You',
+    what: ["An office that goes up and down for ever, where everybody's writing down what you're doing. They'd like to go home."],
+    how: ["Move about and read what he puts.", "Click things on the desk.", "Try doing nothing."],
+    hints: ["The bell's only for fires.", "The ink's nearly full.", "Somebody stacked that paper very carefully.", "Look who's in the portrait.", "They can't leave till you stop."] },
 };
 // How they're laid out on the sheet. A world that's missing from here still turns up, at the end.
 export const GROUPS = [

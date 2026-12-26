@@ -32,6 +32,7 @@ const from = {
   socks: () => import('./socks.js'),
   edge: () => import('./edge.js'),
   dimmer: () => import('./dimmer.js'),
+  clerks: () => import('./clerks.js'),
 };
 export const names = Object.keys(from);
 // the ones that have been fetched so far
