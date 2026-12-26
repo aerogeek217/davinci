@@ -113,6 +113,10 @@ export const GUIDE = {
     what: ["A teapot is marrying a horse. Everything between them is a bit of both."],
     how: ["Walk about and see what you turn into.", "Pick something up and put it down somewhere else.", "Click anyone."],
     hints: ["Look at the shadows under the arch.", "Try walking past the horse.", "The bride's never been near the water.", "The sun's within reach.", "Come back another day."] },
+  harbour: { name: 'Two Ways into Harbour',
+    what: ["Boats come home through two gaps at once. The cat would like one."],
+    how: ["Move to swing the lamp.", "Click the sea, the wall, or anything on the quay."],
+    hints: ["Try the lamp on a gap.", "A gap can be shut.", "The man with the net isn't only mending.", "Ask to see the notebook.", "Boats follow light."] },
 };
 // How they're laid out on the sheet. A world that's missing from here still turns up, at the end.
 export const GROUPS = [

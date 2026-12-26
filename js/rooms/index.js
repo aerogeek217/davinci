@@ -28,6 +28,7 @@ const from = {
   fast: () => import('./fast.js'),
   ball: () => import('./ball.js'),
   wedding: () => import('./wedding.js'),
+  harbour: () => import('./harbour.js'),
 };
 export const names = Object.keys(from);
 // the ones that have been fetched so far
