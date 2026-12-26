@@ -109,6 +109,10 @@ export const GUIDE = {
     what: ["A ballroom so close to a black hole that light goes all the way round. Look ahead and you'll see the back of your head."],
     how: ["Move, and her arms move.", "Click things.", "Say yes when she asks you to dance."],
     hints: ["Her train's awake.", "Try a candle.", "Someone could use that chair.", "Tap the floor.", "She's ticklish about her hat."] },
+  wedding: { name: 'Between a Teapot and a Horse',
+    what: ["A teapot is marrying a horse. Everything between them is a bit of both."],
+    how: ["Walk about and see what you turn into.", "Pick something up and put it down somewhere else.", "Click anyone."],
+    hints: ["Look at the shadows under the arch.", "Try walking past the horse.", "The bride's never been near the water.", "The sun's within reach.", "Come back another day."] },
 };
 // How they're laid out on the sheet. A world that's missing from here still turns up, at the end.
 export const GROUPS = [
