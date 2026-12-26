@@ -28,9 +28,16 @@ And one of those puts relativity and quantum mechanics together. It's a black ho
 
 ![A black globe covered in fine white engraving: a skull, a hare, some domes, a small figure holding up a star. A red umbrella is falling into it](pictures/blackhole.jpg)
 
-There are thirty-seven worlds altogether. Point to the bottom left corner and click Worlds (or press M) for a sheet with a picture of each. The ones you haven't been to are only sketched in.
+Ten more come from painting and music. Five of them walk through about a hundred years of art, from the Impressionists to Rothko. The other five are built out of sound, from a garden that plays the cello to a horse you can hear by drawing it.
 
-![A sheet of old paper with thirty-seven small square pictures on it. Some are in colour with a red tick, the rest are in brown ink](pictures/worlds.jpg)
+| ![A river at dawn made of thick brushstrokes, with somebody in a red hat rowing under a bridge](pictures/river.jpg) | ![A brown cubist café: a woman with three eyes in a big green hat, a bottle, half a violin and a newspaper](pictures/cafe.jpg) |
+|---|---|
+| ![A big orange and blue painting in a grey gallery. Its purple edge is spreading onto the wall, and the guard beside it is asleep](pictures/painting.jpg) | ![A deaf man at a piano, seen from behind, in a room made of inlaid wood. The grain is rippling](pictures/piano.jpg) |
+| ![A woman with her eyes shut and the whole picture full of her hair, in orange, pink, purple and blue](pictures/hair.jpg) | ![A city at night cut out of coloured paper, with a piano keyboard for a rooftop, a cat and a man with a horn](pictures/jazz.jpg) |
+
+There are forty-seven worlds altogether. Point to the bottom left corner and click Worlds (or press M) for a sheet with a picture of each. The ones you haven't been to are only sketched in.
+
+![A sheet of old paper with forty-seven small square pictures on it. Some are in colour with a red tick, the rest are in brown ink](pictures/worlds.jpg)
 
 You can also add a name to the address to go straight to one. The first nine are Leonardo's:
 
@@ -73,6 +80,16 @@ You can also add a name to the address to go straight to one. The first nine are
 | `#dimmer` | A Bit More Quantum |
 | `#breakfast` | Tea or Coffee |
 | `#edge` | Everything That Ever Fell In |
+| `#dabs` | Stand Over Here |
+| `#sunday` | Sunday Took Two Years |
+| `#cafe` | Six Till Midnight |
+| `#lift` | Lift Up the Sea |
+| `#field` | Don't Touch the Painting |
+| `#garden` | The Garden Goes by Ear |
+| `#hold` | Hold On to the Piano |
+| `#twice` | Do It Twice |
+| `#comb` | Comb It |
+| `#scope` | What a Horse Sounds Like |
 
 It runs in a browser with WebGL 2. There's nothing to install or build.
 
@@ -106,7 +123,7 @@ Then open http://localhost:8000.
 - `js/contraptions.js` has the old flying machines that throw the shadows.
 - `js/visits.js` and `js/mate.js` are the surprises.
 - `js/guide.js` has the name of every world and what "What is this?" says there. `js/atlas.js` is that page and the sheet of pictures.
-- `js/words.js` is what people say, `js/sound.js` is the music, all made up on the spot.
+- `js/words.js` is what people say, `js/sound.js` is the music, made up on the spot (apart from the Beethoven).
 - `tools/` takes test shots and flies the machines about to look for crashes. The scripts in `tools/art/` made the files in `art/`; they're kept for reference and expect the original scans and pictures beside them.
 - `sketches/` has the first concept drawings.
 
@@ -115,6 +132,7 @@ Then open http://localhost:8000.
 - Pictures by Leonardo, Raphael, Botticelli, Michelangelo and Dürer. The dead man holding up his heart is Ligier Richier's.
 - Statues and rhinoceros scanned by Oliver Laric for [Three D Scans](https://threedscans.com).
 - The night earth in "everyone": coastlines, towns, lakes and rivers from [Natural Earth](https://www.naturalearthdata.com), night lights from NASA, population from the United Nations (World Population Prospects 2024) by way of [Our World in Data](https://ourworldindata.org).
+- The tune in "Hold On to the Piano" is the second movement of Beethoven's Seventh Symphony.
 - Letters: Igino Marini's Fell Types and Vernon Adams's Meddon, from Google Fonts.
 - Drawn with [three.js](https://threejs.org) (MIT licence), which is included in `js/lib/`.
 
