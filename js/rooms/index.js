@@ -38,6 +38,7 @@ const from = {
   further: () => import('./further.js'),
   teaspoon: () => import('./teaspoon.js'),
   percent: () => import('./percent.js'),
+  twice: () => import('./twice.js'),
 };
 export const names = Object.keys(from);
 // the ones that have been fetched so far
