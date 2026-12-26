@@ -93,6 +93,10 @@ export const GUIDE = {
     what: ["She can't choose between tea and coffee, so she has both. Then it gets out of hand."],
     how: ["Click to cut the page in two.", "Press and hold to pull back. Scrolling or pinching does it too.", "Click any kitchen to go in."],
     hints: ["Look for the thin ones.", "Try the phone.", "Cut very near the edge.", "Keep pulling back.", "Watch her eyes."] },
+  utopia: { name: 'Nothing Goes Wrong Here',
+    what: ["A perfect city where nothing stays broken. One person wishes something would."],
+    how: ["Click anything to break it.", "Move to look round.", "Press and hold to lean in."],
+    hints: ["The moon's only hung up.", "Try a cloud, then look down.", "Somebody on the beach is fed up.", "Keep bothering the same bit of sea.", "The clock looks loose."] },
 };
 // How they're laid out on the sheet. A world that's missing from here still turns up, at the end.
 export const GROUPS = [
