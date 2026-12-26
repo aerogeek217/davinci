@@ -176,7 +176,7 @@ export const GUIDE = {
   scope: { name: 'What a Horse Sounds Like',
     what: ["One line of light, and you can hear it. Your left ear gets the sideways, and your right ear gets the up and down.", "There's a horse in it. She'll go wherever you like."],
     how: ["Arrow keys to ride. Keep going and she gallops.", "Space to jump. Q and E to look round her.", "Drag to draw something. Click anything.", "Wear headphones."],
-    hints: ["Draw a tree and keep riding.", "The gate's got one shape right and one wrong.", "That umbrella looks loose.", "Click the owl twice.", "Somebody's in at the house with the light on.", "The moon does get nearer.", "Don't trip over the plug."] },
+    hints: ["Draw a tree and keep riding.", "The gate's got one shape right and one wrong.", "That umbrella looks loose.", "Somebody's in at the house with the light on.", "The moon does get nearer.", "Don't trip over the plug."] },
   field: { name: "Don't Touch the Painting",
     what: ["A gallery, late in the day, with one very big painting and a guard who's nodded off. The less you do, the more there is."],
     how: ["Keep still.", "Touch what you've been told not to.", "Look behind you."],
