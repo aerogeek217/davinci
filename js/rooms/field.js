@@ -310,7 +310,7 @@ export function geo(art, Q) {
     // the wall has a hole in it exactly as big as the picture
     const wall = (x0, x1, y0, y1) => quad('wall', (u, v) => V(mix(x0, x1, u), mix(y0, y1, v), 0)); wall(-HX, -W, 0, HY); wall(W, HX, 0, HY); wall(-W, W, 0, Y0); wall(-W, W, Y1, HY);
     quad('floor', (u, v) => V(mix(-HX, HX, u), 0, mix(HZ, 0, v))); for (const s of [-1, 1]) quad('wall', (u, v) => V(s * HX, v * HY, mix(0, HZ, u))); quad('trim', (u, v) => V(mix(-HX, HX, u), HY, mix(0, HZ, v))); quad('wall', (u, v) => V(mix(-HX, HX, u), v * HY, HZ));
-    b.as(M.trim).sweep([V(-HX, 0, 0), V(HX, 0, 0)], [[.16, 0], [.16, .62], [.10, .72], [0, .76]], () => V(0, 0, 1));
+    b.box(V(0, .34, .08), V(HX * 2, .68, .16), M.trim); b.box(V(0, .72, .05), V(HX * 2, .10, .10), M.trim);
     b.box(V(LABEL[0], LABEL[1], .02), V(1.7, 1.12, .05), M.label); b.box(V(KNOB[0], KNOB[1], .03), V(.42, .62, .06), M.knob); G.hall = b.done(); }
   { const b = new Build(); b.box(V(0, 1.72, 0), V(9, .3, 2.3), M.bench); for (const s of [-1, 1]) { b.box(V(s * 3.5, .79, 0), V(.34, 1.58, 1.9), M.bench); } b.box(V(0, 1.2, 0), V(6.8, .34, .24), M.bench); G.bench = b.done(); const k = new Build(); k.as(M.knob).lathe([[0, 0], [.07, 0], [.06, .10], [.045, .15], [0, .16]], 12, new THREE.Matrix4().makeRotationX(PI / 2), M.knob); G.knob = k.done(); }
   { // a gallery chair, the sort nobody sits on for pleasure
@@ -440,7 +440,7 @@ export function make(C, R, G) {
     const D = S.D, T = S.turn, open = ss(.5, 3.2, D) * (1 - .75 * S.m) * (S.look > 0 ? 0 : 1); S.open = (S.open ?? 0) + (open - (S.open ?? 0)) * (1 - exp(-dt * (open > (S.open ?? 0) ? 1.6 : 7)));
 
     // ---- where you are
-    let z = WAY(D); if (T >= 0) z = T < 7 ? S.z0 : mix(mix(S.z0, port ? -26 : -16, ss(7, 24, T)), port ? -17 : -10, ss(20, 28, T)); S.z += (z - S.z) * (1 - exp(-dt * (T >= 0 ? 3 : 2.4)));
+    let z = WAY(D); if (S.sit) { z = min(z, BENCH + 2); if (S.D > 10) S.sit = 0; } if (T >= 0) z = T < 7 ? S.z0 : mix(mix(S.z0, port ? -26 : -16, ss(7, 24, T)), port ? -17 : -10, ss(20, 28, T)); S.z += (z - S.z) * (1 - exp(-dt * (T >= 0 ? 3 : 2.4)));
     const deep = ss(6, -6, S.z), e = 1 - exp(-dt * 2.2), look = (1 - auto) * (T >= 0 ? 1 - ss(0, 6, T) : 1), px = clamp(s.px, -1, 1), big = Math.sign(px) * Math.pow(max(0, abs(px) - .62) / .38, 1.6);
     let yaw = mix(-px * .05 - S.kx * .05, (-px * .24 - big * 1.5) * look - S.kx * PI, deep), pitch = mix(.052 + s.py * .025 * look, .135 + s.py * .13 * look + S.ky * .2, ss(14, 0, S.z)); if (T >= 0) { const f = ss(0, calm ? 10 : 7.5, T); let a = S.y0 % (2 * PI); if (a > PI) a -= 2 * PI; if (a < -PI) a += 2 * PI; const to = a < 0 ? -PI : PI; yaw = mix(a, to, f); pitch = mix(.135, .03, f); S.yaw = yaw; } S.yaw += (yaw - S.yaw) * e; S.pitch += (pitch - S.pitch) * e;
     const sway = calm ? .3 : 1; S.x += ((mix(px * 2.2 * (1 - auto) + S.kx * 6, S.kx * 0, deep)) - S.x) * e; S.y += ((mix(6.5 - S.sit * 1.5, EYE, ss(24, 3, S.z)) + (mix(s.py * .5, 0, deep))) - S.y) * e;
