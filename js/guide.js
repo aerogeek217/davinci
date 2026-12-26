@@ -97,6 +97,10 @@ export const GUIDE = {
     what: ["A perfect city where nothing stays broken. One person wishes something would."],
     how: ["Click anything to break it.", "Move to look round.", "Press and hold to lean in."],
     hints: ["The moon's only hung up.", "Try a cloud, then look down.", "Somebody on the beach is fed up.", "Keep bothering the same bit of sea.", "The clock looks loose."] },
+  cat: { name: "The Cat's Side of It",
+    what: ["A room printed twice, with a cat who's in both. Things only make up their minds when you look."],
+    how: ["Rest on something until it settles.", "Click it again.", "Look away for a while."],
+    hints: ["Try the vase first.", "Somebody lives in the skirting board.", "The piano's in tune.", "Wear headphones.", "Come back tomorrow."] },
 };
 // How they're laid out on the sheet. A world that's missing from here still turns up, at the end.
 export const GROUPS = [
