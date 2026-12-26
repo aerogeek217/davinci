@@ -8,6 +8,7 @@ AX, AY = 1.5, 1.0
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
 X = (xx + .5) / W * 2 * AX - AX       # -1.5 to 1.5, right is right
 Y = 1 - (yy + .5) / H * 2             # -1 to 1, up is up
+X_0, Y_0 = X, Y
 rng = np.random.default_rng(5)
 def hexc(h): return np.array([(h >> 16) & 255, (h >> 8) & 255, h & 255], np.float32) / 255
 def C(c): return hexc(c) if isinstance(c, int) else np.asarray(c, np.float32)
@@ -35,6 +36,10 @@ def spline(pts, n=24, close=False):
     return np.array(o)
 class Pic:
     def __init__(s, name, flip=False): s.name = name; s.c = np.zeros((H, W, 3), np.float32); s.a = np.zeros((H, W), np.float32); s.z = np.full((H, W), .5, np.float32); s.t = np.zeros((H, W), np.uint8)
+    lens = None
+    def closer(s, k=0, a=(0, 0), b=(0, 0)):  # everything from here on is k times bigger, and what was at a is at b. Nothing in the brackets puts it back
+        global X, Y; X, Y = X_0, Y_0; s.lens = None
+        if k: s.lens = (k, np.array(a, np.float32), np.array(b, np.float32)); X = (X_0 - b[0]) / k + a[0]; Y = (Y_0 - b[1]) / k + a[1]
     # lay something down. m: where (0 to 1). ang: which way the brush goes, in degrees, or a field. size: 0 tiny to 1 broad. tag: what it is
     def put(s, m, col=None, ang=None, size=None, tag=None):
         if col is not None: col = C(col); s.c = mix(s.c, col, m)
@@ -46,7 +51,7 @@ class Pic:
     def shade(s, m, col, k=1.): s.c = mix(s.c, s.c * C(col), m * k); return s
     def glow(s, m, col, k=1.): s.c = 1 - (1 - np.clip(s.c, 0, 1)) * (1 - C(col) * (np.asarray(m) * k)[..., None]); return s
     def poly(s, pts, soft=0, close=True):
-        q = np.array(pts, np.float32); q = np.stack([(q[:, 0] + AX) / (2 * AX) * W, (1 - q[:, 1]) / 2 * H], 1); m = np.zeros((H, W), np.uint8); cv2.fillPoly(m, [np.round(q * 16).astype(np.int32)], 255, cv2.LINE_AA, 4); m = m.astype(np.float32) / 255
+        q = np.array(pts, np.float32); q = (q - s.lens[1]) * s.lens[0] + s.lens[2] if s.lens else q; q = np.stack([(q[:, 0] + AX) / (2 * AX) * W, (1 - q[:, 1]) / 2 * H], 1); m = np.zeros((H, W), np.uint8); cv2.fillPoly(m, [np.round(q * 16).astype(np.int32)], 255, cv2.LINE_AA, 4); m = m.astype(np.float32) / 255
         return cv2.GaussianBlur(m, (0, 0), soft * H / 2) if soft else m
     def blob(s, pts, soft=0, n=14): return s.poly(spline(pts, n, True), soft)
     def line(s, pts, w, w2=None, n=16, soft=0):  # a stroke with a changing width
@@ -95,9 +100,9 @@ def river():
     # the road of light
     wd = .055 + .20 * dep; g = np.exp(-((X - sx - .03 * np.sin(Y * 23)) / wd) ** 2); f = noise(3.2, 24, 11, 2); on = ss(.42 + .10 * dep, .50 + .10 * dep, f * (.55 + .6 * g)) * ss(.05, .35, g); p.put(on * w, mix(C(0xffe9a4), C(0xffb468), ss(0, .8, dep)), 0, .42, 7)
     # a willow leaning in from the left
-    for i in range(34):
-        x0 = -1.62 + i * .030 + .02 * np.sin(i * 7.7); y0 = 1.08 - .004 * i; ln = (.95 - .020 * i) * (.7 + .5 * abs(np.sin(i * 3.1))); sw = .10 + .10 * np.sin(i * 1.7)
-        P = [(x0, y0), (x0 + sw * .5, y0 - ln * .4), (x0 + sw, y0 - ln * .75), (x0 + sw * 1.15, y0 - ln)]; m = p.line(P, .022, .009); m = m * ss(.25, .5, noise(14, 14, 50 + i)); p.put(m, [0x3b4f7c, 0x4a5f8c, 0x35427a, 0x587a86][i % 4], 98 + 8 * np.sin(i), .16, 8)
+    for i in [(k * 13) % 33 for k in range(33)]:
+        x0 = -1.66 + i * .031; y0 = 1.10; ln = (1.16 - .026 * i) * (.70 + .42 * abs(np.sin(i * 3.1))); sw = .045 + .05 * np.sin(i * 1.7); P = [(x0, y0), (x0 + sw * .3, y0 - ln * .4), (x0 + sw * .8, y0 - ln * .75), (x0 + sw * 1.3, y0 - ln)]
+        m = p.line(P, .085, .026) * ss(.16, .40, noise(9, 3, 50 + i)); c = mix(C([0x35467c, 0x48608f, 0x2c3a70, 0x54788a][i % 4]), C(0xb48ea6), .45 * ss(14, 33, i)); p.put(m, c, 93 + 6 * np.sin(i), .30, 8); p.put(p.line([(x + .022, y) for x, y in P], .016, .010) * ss(.45, .6, noise(9, 5, 90 + i)), mix(c, C(0xffc8a0), .55), 93, .10, 8)
     # the boat, side on, and her in it
     ox, oy, s = -.20, -.40, 1.0
     hull = [(-.62, .115), (-.50, .045), (-.25, .012), (.05, .005), (.34, .025), (.56, .085), (.68, .150), (.60, -.01), (.44, -.095), (.10, -.125), (-.28, -.118), (-.50, -.06)]
@@ -123,19 +128,19 @@ def river():
     p.save(); return p
 
 def poppies():
-    p = Pic('poppies'); crest = lambda x: -.13 - .16 * (x - .45) ** 2 + .015 * np.sin(x * 5)
+    p = Pic('poppies'); crest = lambda x: -.40 - .15 * (x - .30) ** 2 + .015 * np.sin(x * 5)
     # noon. Blue as it goes, and the clouds all going one way
     sky = ramp(Y + .10 * (noise(.9, 1.4, 71) - .5), (-.35, 0xbfe0e6), (.05, 0x8cc6ea), (.45, 0x4f9ae2), (1.0, 0x2f6ed0)); p.put(ONE, sky, 24 + 14 * (noise(1, 1, 72) - .5), .95, 1)
-    u, v = X * .92 + Y * .39, -X * .39 + Y * .92; cl = noise(.95, 2.3, 73, 5, u + .16 * noise(2, 2, 74), v) + .10 * np.exp(-((v - .25) / .28) ** 2) + .07 * ss(.2, -1.2, X) - .13 * np.exp(-(((X - .15) / .5) ** 2 + ((Y - .45) / .5) ** 2)); lit = noise(.95, 2.3, 73, 5, u + .16 * noise(2, 2, 74) - .05, v + .07)
+    u, v = X * .92 + Y * .39, -X * .39 + Y * .92; cl = noise(.95, 2.3, 73, 5, u + .16 * noise(2, 2, 74), v) + .10 * np.exp(-((v - .25) / .28) ** 2) + .07 * ss(.2, -1.2, X) - .30 * np.exp(-(((X - .16) / .55) ** 4 + ((Y - .20) / .62) ** 4)); lit = noise(.95, 2.3, 73, 5, u + .16 * noise(2, 2, 74) - .05, v + .07)
     c = ss(.52, .66, cl); p.put(c, mix(C(0xfffaf0), C(0xa9b7e6), ss(-.02, .10, lit - cl + .02)), 24, .8, 2); p.put(c * ss(.60, .74, cl) * ss(.5, .7, noise(3, 5, 75)), 0xffe6cf, 30, .6, 2)
     # a long way off
-    fh = ss(.010, -.010, Y - (-.30 + .05 * noise(2, 1, 76, 3) + .10 * np.exp(-((X + 1.2) / .5) ** 2))); p.put(fh, mix(C(0x7ea6d8), C(0x9cc0c8), ss(-.2, -.45, Y)), 4, .4, 3)
-    for i in range(9): cx = -1.45 + i * .075; p.put(p.blob(at([(-.5, 0), (-.5, .7), (0, 1.05), (.5, .7), (.5, 0)], cx, -.34, .09 + .05 * abs(np.sin(i * 2.4)), .06), .004), [0x4a78a8, 0x5b8fa0, 0x5278b4][i % 3], 80, .2, 3)
+    fh = ss(.010, -.010, Y - (-.42 + .05 * noise(2, 1, 76, 3) + .10 * np.exp(-((X + 1.2) / .5) ** 2))); p.put(fh, mix(C(0x7ea6d8), C(0x9cc0c8), ss(-.2, -.45, Y)), 4, .4, 3)
+    for i in range(9): cx = -1.45 + i * .075; p.put(p.blob(at([(-.5, 0), (-.5, .7), (0, 1.05), (.5, .7), (.5, 0)], cx, -.46, .09 + .05 * abs(np.sin(i * 2.4)), .06), .004), [0x4a78a8, 0x5b8fa0, 0x5278b4][i % 3], 80, .2, 3)
     # the hill
     g = ss(.008, -.008, Y - crest(X) - .02 * (noise(30, 3, 77, 2) - .5)); dp = np.clip((crest(X) - Y) / .9, 0, 1); pat = noise(1.6, 4.5, 78, 4) + .12 * (noise(9, 12, 79, 2) - .5)
     gr = ramp(pat, (.28, 0x2f7f7c), (.42, 0x4c9d5a), (.55, 0x8fbf4a), (.70, 0xd8d766)); gr = mix(gr, C(0x3a7aa0), ss(.5, 1, dp) * .35); lean = 62 + 16 * (noise(2, 2, 80) - .5); p.put(g, gr, lean, .22 + .30 * dp, 4)
     # her shadow comes down the hill towards you
-    p.put(p.blob([(.10, -.13), (.36, -.13), (.42, -.40), (.70, -.80), (.40, -1.0), (.06, -.74), (.05, -.40)], .05) * g * .62, 0x3a62a0, lean, .35, 4)
+    p.put(p.blob([(.02, -.40), (.34, -.40), (.44, -.60), (.80, -.94), (.60, -1.1), (.14, -1.0), (.02, -.66)], .05) * g * .62, 0x3a62a0, lean, .35, 4)
     # poppies: a haze of them up there, and down here you could pick one
     for k, (lo, hi, sc, th, seed) in enumerate([(0, .16, 26, .52, 81), (.08, .38, 15, .50, 82), (.28, .75, 9, .50, 83), (.60, 1.2, 6.2, .50, 84)]):
         band = ss(lo - .06, lo + .04, dp) * ss(hi + .10, hi - .04, dp); f = noise(sc, sc * 1.5, seed, 2) + .16 * (noise(1.5, 3.4, 85 + k, 2) - .5) + .05; m = ss(th, th + .05, f) * band * g; hue = noise(sc * .8, sc, seed + 9, 1)
@@ -145,13 +150,13 @@ def poppies():
         p.put(p.line([(cx, cy), (cx - .02, cy - .10), (cx - .05, cy - .25)], .012, .008), 0x2f7a5c, 72, .1, 4)
         p.put(p.blob(at([(-1, .05), (-.7, .65), (0, .75), (.75, .6), (1, 0), (.5, -.5), (-.5, -.5)], cx, cy, r, r * 1.15, 14)), [0xe6281e, 0xfb4a26, 0xcc1c34][i % 3], 15, .22, 5); p.put(p.blob(at([(-.7, .2), (0, .6), (.75, .4), (.1, .15)], cx, cy, r, None, 14)), 0xff8a5c, 25, .1, 5); p.put(p.oval(cx + .1 * r, cy - .05 * r, .26 * r), 0x3c1f58, 0, .02, 5)
     # her. The wind has the dress, and she has the parasol, just
-    fx, fy = .20, -.17
+    fx, fy = .20, -.17; p.closer(1.17, (fx, fy), (.14, -.455))
     SK = [(-.075, .40), (-.115, .24), (-.175, .06), (-.215, -.035), (-.05, -.02), (.08, -.045), (.22, -.01), (.37, .03), (.52, .075), (.42, .15), (.27, .235), (.13, .34), (.085, .415)]
     sk = p.blob(at(SK, fx, fy)); fold = .5 + .5 * np.sin(((X - fx) * 1.0 + (Y - fy) * .62) * 38 + 3 * noise(4, 4, 88)); sh = ss(-.18, .34, (X - fx) - .25 * (Y - fy)); p.put(sk, mix(ramp(sh, (0, 0xfff4e2), (.35, 0xe6def2), (.7, 0x9fa6de), (1, 0x7f92d6)), C(0xfffaf0), fold * .35), 58 - 55 * sh, .34, 13)
     for i, (x0, x1, y1) in enumerate([(-.02, -.10, .02), (.02, .06, .0), (.05, .20, .05), (.07, .36, .10)]): p.put(p.line(at([(x0, .38), ((x0 + x1) / 2 - .01, .2), (x1, y1)], fx, fy), .012, .034) * .75, 0x8e97d8, 60 if i > 1 else 100, .2, 13)
     p.put(p.blob(at([(-.08, .40), (-.105, .53), (-.085, .63), (-.03, .665), (.045, .66), (.092, .61), (.095, .50), (.08, .40)], fx, fy)), ramp((X - fx) / .1, (-1, 0xfff2dc), (0, 0xd4d0ee), (1, 0x8f98da)), 85, .2, 13); p.put(p.line(at([(-.082, .405), (0, .392), (.086, .41)], fx, fy), .030, .030), 0xe8402a, 5, .08, 13); p.put(p.line(at([(.07, .40), (.20, .38), (.33, .42), (.47, .37)], fx, fy), .030, .012), 0xf2552e, 0, .1, 13)
     # parasol
-    px, py, pr, rot = fx - .16, fy + 1.00, .43, 17
+    px, py, pr, rot = fx - .15, fy + .955, .46, 15
     can = [(np.cos(a), np.sin(a) * .62) for a in np.linspace(0, np.pi, 26)] + [(1 - 2 * (i / 24) , -.085 * abs(np.sin(i / 24 * np.pi * 6)) + .02) for i in range(25)][:0]; low = [(-1 + 2 * i / 36, -.075 * abs(np.sin(i / 36 * np.pi * 6))) for i in range(37)]
     p.put(p.line(at([(.02, .02), (.03, -.6), (.035, -1.08)], px, py, pr, None, rot * .8), .016), 0x8a5a6a, 100, .06, 7)
     p.put(p.poly(at(can + low, px, py, pr, None, rot)), ramp(((X - px) * -.5 + (Y - py)) / pr + .1 * (noise(5, 5, 90) - .5), (-.5, 0xb6c48c), (-.05, 0xe4dfa2), (.3, 0xfff2c4), (.6, 0xfffbe8)), rot + 90 - np.degrees(np.arctan2(X - px, Y - py + .05)) * .9 - 17, .30, 7)
@@ -165,6 +170,7 @@ def poppies():
     p.put(p.oval(fx + .018, fy + .734, .011, .005), 0xc23e4c, 0, 0, 13); p.put(p.blob(at([(-.030, .79), (-.028, .825), (.03, .84), (.085, .82), (.095, .76), (.078, .72), (.070, .78), (.03, .80)], fx, fy)), 0x5c3048, 100, .05, 13)
     p.put(p.blob(at([(-.105, .806), (-.04, .835), (.03, .845), (.10, .835), (.165, .80), (.09, .80), (.03, .808), (-.04, .80)], fx, fy)), 0xe23420, 4, .08, 14); p.put(p.blob(at([(-.035, .825), (-.028, .885), (.03, .905), (.085, .88), (.095, .825)], fx, fy)), ramp((X - fx) / .08, (-1, 0xff8848), (0, 0xf04424), (1, 0xc02a34)), 30, .1, 14)
     p.put(p.line(at([(.085, .825), (.20, .80), (.30, .84), (.42, .80)], fx, fy), .024, .010), 0xf0482a, 2, .08, 14)
+    p.closer(); fx, fy = .14, -.455
     # and the grass comes up in front of her feet
     m = ss(.50, .62, noise(34, 5, 95, 2)) * ss(crest(X) - .17, crest(X) - .11, Y) * ss(crest(X) + .06, crest(X) - .02, Y) * np.exp(-((X - fx - .1) / .5) ** 2); p.put(m, 0x5aa050, 72, .1, 4)
     p.save(); return p
@@ -172,10 +178,10 @@ def poppies():
 # her, standing. Feet at fx, fy, and s tall. lit: which side the light's on (-1 left, 1 right). coat: dark, middle, light
 def lady(p, fx, fy, s, coat, lit=-1, tag=13, hat=(0xb8263a, 0xe83a22, 0xff8a4a), skin=(0xb07a9c, 0xe0a090, 0xffd2a6), look=.010, bag=None, skirt=None):
     A = lambda pts: at(pts, fx, fy, s); u = (X - fx) / s * lit; sk = skirt or coat
-    p.put(p.blob(A([(-.058, .53), (-.12, .36), (-.165, .16), (-.185, .0), (0, -.018), (.20, -.004), (.255, .12), (.235, .32), (.155, .45), (.07, .54)])), ramp(u + .07 * np.sin((X - fx) / s * 60 + 9 * (Y - fy) / s), (-.22, sk[0]), (.0, sk[1]), (.20, sk[2])), 90 - (X - fx) / s * 90, .24, tag)
+    p.put(p.blob(A([(-.058, .53), (-.12, .36), (-.165, .16), (-.185, .0), (0, -.018), (.20, -.004), (.255, .12), (.235, .32), (.155, .45), (.07, .54)])), ramp(u + .07 * np.sin((X - fx) / s * 60 + 9 * (Y - fy) / s), (-.22, sk[0]), (.02, sk[1]), (.12, mix(C(sk[1]), C(sk[2]), .30)), (.20, sk[2])), 90 - (X - fx) / s * 90, .24, tag)
     for x0, x1 in ((-.03, -.09), (.0, .0), (.03, .10), (.05, .19)): p.put(p.line(A([(x0, .5), (x0 * .6 + x1 * .4, .27), (x1, .02)]), .010 * s, .022 * s) * .6, coat[0], 88 - x1 * 100, .14, tag)
-    p.put(p.blob(A([(-.062, .50), (-.092, .62), (-.108, .72), (-.075, .785), (0, .81), (.075, .785), (.108, .72), (.092, .61), (.066, .50)])), ramp(u, (-.09, coat[0]), (.0, coat[1]), (.10, coat[2])), 86, .16, tag)
-    for sg in (-1, 1): p.put(p.line(A([(sg * .085, .765), (sg * .128, .65), (sg * .098, .545), (sg * .02, .515)]), .056 * s, .040 * s), coat[2] if sg == lit else coat[0], 90 - sg * 14, .12, tag)
+    p.put(p.blob(A([(-.062, .50), (-.092, .62), (-.108, .72), (-.075, .785), (0, .81), (.075, .785), (.108, .72), (.092, .61), (.066, .50)])), ramp(u, (-.09, coat[0]), (.01, coat[1]), (.07, mix(C(coat[1]), C(coat[2]), .40)), (.10, coat[2])), 86, .16, tag)
+    for sg in (-1, 1): p.put(p.line(A([(sg * .085, .765), (sg * .128, .65), (sg * .098, .545), (sg * .02, .515)]), .056 * s, .040 * s), mix(C(coat[1]), C(coat[2]), .7) if sg == lit else coat[0], 90 - sg * 14, .12, tag)
     p.put(p.oval(fx, fy + .515 * s, .052 * s, .034 * s), hexc(0x5a4a86), 10, .1, tag)
     if bag: p.put(p.blob(A([(.10, .36), (.10, .46), (.24, .46), (.25, .36)])), bag, 5, .1, tag); p.put(p.line(A([(.13, .46), (.17, .52), (.21, .46)]), .012 * s), bag, 40, .05, tag)
     p.put(p.line(A([(-.045, .792), (0, .815), (.05, .79)]), .036 * s), coat[2], 0, .08, tag)
@@ -273,7 +279,7 @@ def snow():
     p.save(); return p
 def street():
     p = Pic('street'); vx, vy = -.22, .02; P = lambda x, y, t: (vx + (x - vx) * t, vy + (y - vy) * t)
-    d = np.hypot((X - vx) * .8, Y - vy - .10); p.put(ONE, ramp(d + .12 * (noise(1.5, 2, 171) - .5), (0, 0xffd9a0), (.14, 0xf0b69c), (.32, 0xb898c0), (.6, 0x7480c0), (1.1, 0x46589e)), 15 * (noise(1, 1, 172) - .5) + 8, .75, 1)
+    d = np.hypot((X - vx) * .8, Y - vy - .10); p.put(ONE, ramp(d + .12 * (noise(1.5, 2, 171) - .5), (0, 0xfff2c4), (.10, 0xffd29a), (.24, 0xf2a896), (.42, 0xb58cbc), (.68, 0x6474bc), (1.1, 0x3a4a94)), 15 * (noise(1, 1, 172) - .5) + 8, .75, 1)
     # houses, both sides, all the way down
     for sg in (-1, 1):
         wx = 1.55 * sg - (.2 if sg > 0 else -.05); T = [1.5, 1.1, .82, .62, .47, .36, .27, .20, .14]; tops = [1.30, 1.18, 1.30, 1.14, 1.26, 1.2, 1.3, 1.2]
@@ -281,18 +287,18 @@ def street():
             t0, t1, top = T[i], T[i + 1], tops[i] * .98; far_ = 1 - t0 / 1.5; c = mix(C(0x35336f), C(0x9a86b8), far_ ** 1.6); q = p.poly([P(wx, -.62, t0), P(wx, top, t0), P(wx, top, t1), P(wx, -.62, t1)]); p.put(q, mix(c, c * [1.22, 1.1, 1.0][i % 3], noise(6, 2, 173 + i)), 90, .42, 3)
             sl = np.degrees(np.arctan2(top - vy, wx - vx)); p.put(p.line([P(wx * .99, top, t0), P(wx * .99, top, t1)], .03 * t0, .03 * t1), mix(c, C(0xc0a8d0), .5), sl, .12, 3)
             for r in range(5):  # windows. Some of them are at home
-                for j in range(3): a = (j + .22) / 3, (j + .72) / 3; ta, tb = [1 / (1 / t0 + (1 / t1 - 1 / t0) * a_) for a_ in a]; y0 = -.02 + r * .245; on = (i * 7 + r * 5 + j * 3 + (2 if sg > 0 else 0)) % 6 == 0; p.put(p.poly([P(wx, y0, ta), P(wx, y0 + .14, ta), P(wx, y0 + .14, tb), P(wx, y0, tb)]) * .85, 0xffc460 if on else mix(c * .72, C(0x5a70b8), .35), 90, .10, 4 if on else 3)
+                for j in range(3): a = (j + .22) / 3, (j + .72) / 3; ta, tb = [1 / (1 / t0 + (1 / t1 - 1 / t0) * a_) for a_ in a]; y0 = -.02 + r * .245; on = (i * 7 + r * 5 + j * 3 + (2 if sg > 0 else 0)) % 4 == 0; p.put(p.poly([P(wx, y0, ta), P(wx, y0 + .14, ta), P(wx, y0 + .14, tb), P(wx, y0, tb)]) * .85, 0xffc460 if on else mix(c * .72, C(0x5a70b8), .35), 90, .10, 4 if on else 3)
             q = p.poly([P(wx, -.60, t0 * .985), P(wx, -.20, t0 * .985), P(wx, -.20, t1 * 1.03), P(wx, -.60, t1 * 1.03)]); p.put(q * .95, [0xffb648, 0xff9a4c, 0xffd070][i % 3], 90, .24, 4); p.put(p.poly([P(wx * .985, -.20, t0), P(wx * .985, -.13, t0), P(wx * .985, -.13, t1), P(wx * .985, -.20, t1)]), [0xa83a4a, 0x3a5a92, 0x4a7a78][i % 3], sl * .4, .14, 3)
     # the road's so wet it's got the whole street in it, upside down
     gy = vy - .055; w = ss(gy + .004, gy - .004, Y); dp = np.clip((gy - Y) / (1 + gy), 0, 1); base = p.c.copy(); rip = (noise(6, 22, 175, 3) - .5)
     ysrc = np.clip(2 * gy - Y * 1.0 + .0, -1, 1); sx_ = np.clip(((X + rip * (.03 + .10 * dp) + AX) / (2 * AX) * W), 0, W - 1).astype(np.float32); sy_ = np.clip((1 - np.clip(gy + (gy - Y) * .92 + rip * .05, -1, 1)) / 2 * H, 0, H - 1).astype(np.float32)
-    ref = cv2.GaussianBlur(cv2.remap(base, sx_, sy_, cv2.INTER_LINEAR), (0, 0), sigmaX=5, sigmaY=26); p.put(w, mix(ref * C(0xdcd4f4), ramp(noise(2, 10, 176), (.3, 0x3a4a92), (.6, 0x7a8cc8), (.8, 0xa9b4dc)), .30 + .16 * dp), 90, .55, 2)
+    ref = cv2.GaussianBlur(cv2.remap(base, sx_, sy_, cv2.INTER_LINEAR), (0, 0), sigmaX=5, sigmaY=26); p.put(w, mix(ref * C(0xf0e8fa), ramp(noise(2, 10, 176), (.3, 0x2f3f88), (.6, 0x6a80c4), (.8, 0xb9c4ea)), .20 + .16 * dp), 90, .55, 2); p.glow(np.exp(-((X - vx + rip * .2) / (.10 + .34 * dp)) ** 2) * w * ss(.40, .62, noise(4, 20, 190)) * (1 - .45 * dp), 0xffa868, .85)
     kb = p.poly([P(.62, -.62, .10), P(.62, -.62, 1.7), P(3.5, -.62, 1.7), P(3.5, -.62, .10)]); p.put(kb * w * .5, ramp(noise(3, 8, 177), (.3, 0x565aa0), (.7, 0xb49cc0)), 4, .4, 2)
     # lamps
     L = [(sg, t) for t in (.17, .25, .38, .58, .95) for sg in (-1, 1)]
     for sg, t in L:
         x, y = P(.86 * sg + (.10 if sg > 0 else 0), .62, t); x0, y0 = P(.86 * sg + (.10 if sg > 0 else 0), -.62, t); p.put(p.line([(x0, y0), (x, y)], .030 * t, .020 * t), 0x2a2a62, 90, .08, 5); r = .075 * t + .010
-        p.glow(np.exp(-(np.hypot(X - x, Y - y) / (r * 3.6)) ** 2), 0xffa840, .85); p.put(p.oval(x, y, r), 0xfff2b0, 0, .14, 6); sh = np.exp(-((X - x + rip * .10) / (.030 * t + .026 + .04 * dp)) ** 2) * ss(y0 + .02, y0 - .05, Y) * ss(-1.25 * t - .10, y0 - .1, Y) * ss(.30, .52, noise(5, 30, 180)); p.put(sh * w * .95, 0xffd27a, 0, .32, 7)
+        p.glow(np.exp(-(np.hypot(X - x, Y - y) / (r * 4.6)) ** 2), 0xffa444, .95); p.put(p.oval(x, y, r), 0xfff2b0, 0, .14, 6); sh = np.exp(-((X - x + rip * .10) / (.030 * t + .026 + .04 * dp)) ** 2) * ss(y0 + .02, y0 - .05, Y) * ss(-1.25 * t - .10, y0 - .1, Y) * ss(.30, .52, noise(5, 30, 180)); p.put(sh * w * .95, 0xffd27a, 0, .32, 7)
     # a cab, some way off
     cx, cy = -.30, -.30; p.put(p.poly([(cx - .10, cy + .02), (cx - .11, cy + .22), (cx - .07, cy + .27), (cx + .07, cy + .27), (cx + .11, cy + .22), (cx + .10, cy + .02)]), 0x2a2a64, 90, .16, 8); p.put(p.blob([(cx - .05, cy - .05), (cx - .055, cy + .10), (cx, cy + .19), (cx + .055, cy + .10), (cx + .05, cy - .05)]), 0x4a3468, 90, .12, 8)
     for sg in (-1, 1): p.put(p.oval(cx + sg * .105, cy + .01, .020, .075), 0x26265c, 90, .08, 8); p.glow(np.exp(-(np.hypot(X - cx - sg * .125, Y - cy - .14) / .05) ** 2), 0xff9a40, .9); p.put(p.oval(cx + sg * .125, cy + .14, .018), 0xffe690, 0, .04, 6)
@@ -338,13 +344,14 @@ def face():
     br = .37 + .06 * x - .10 * x * x + .03 * np.sin(x * 9); sh = ss(br - .07, br + .05, y); sk = mix(sk, mix(sk * C(0x9a8cc8) * 1.05, C(0x9a7fc0), .35), sh * .85)
     dp = np.zeros((H, W), np.float32); rg = np.random.RandomState(4)  # sun coming through the straw, and it always comes through round
     for i in range(90):
-        qx, qy, qr = rg.uniform(-.92, .85), rg.uniform(-.30, .56), rg.uniform(.016, .050); dp = np.maximum(dp, ss(qr * 1.25, qr * .55, np.hypot(x - qx, y - qy)) * (.45 + .55 * rg.rand()) * ss(-.12, .12, y + .25 * max(0, qx)))
-    sk = mix(sk, C(0xffe2b0), np.clip(dp * inside, 0, 1) * .78)
+        qx, qy, qr = rg.uniform(-.92, .62), rg.uniform(-.22, .56), rg.uniform(.014, .042); dp = np.maximum(dp, ss(qr * 1.25, qr * .55, np.hypot(x - qx, y - qy)) * (.45 + .55 * rg.rand()) * ss(-.12, .12, y + .25 * max(0, qx)))
+    sk = mix(sk, C(0xffd2a0), np.clip(dp * inside, 0, 1) * .55)
     sa = np.degrees(np.arctan2(-nx, ny + 1e-3)) ; sa = np.where(np.hypot(nx, ny) < .12, 78, sa).astype(np.float32); p.put(inside, sk, sa, .34, 5)
     ear = None
     def X_(hx, hy): # from the head back on to the page
         z0 = .86; uu = (hx - z0 * np.sin(yaw) * .82) / np.cos(yaw); w = 1 - .16 * ss(.0, -.75, hy) - .15 * ss(-.55, -1.05, hy); q = uu * w * a, hy * b; return cx + q[0] * np.cos(tilt) - q[1] * np.sin(tilt), cy + q[0] * np.sin(tilt) + q[1] * np.cos(tilt)
     PT = lambda pts: [X_(*q) for q in pts]
+    print('eyes', [tuple(round(float(v), 3) for v in X_(.350 * sg + .006, .088)) for sg in (-1, 1)], 'mouth', tuple(round(float(v), 3) for v in X_(0, -.53)))
     # nose and mouth, said quickly
     p.put(p.blob(PT([(.02, -.300), (.075, -.325), (.115, -.30), (.09, -.335), (.03, -.34)]), .004) * .9, 0x8a4070, 10, .06, 6); p.put(p.blob(PT([(-.115, -.30), (-.07, -.325), (-.03, -.315), (-.05, -.335), (-.10, -.325)]), .004) * .8, 0xa85070, 170, .06, 6)
     p.put(p.line(PT([(.055, .16), (.085, .0), (.10, -.13), (.135, -.25)]), .030, .05, soft=.016) * .55, 0xa27ab4, 95, .12, 6); p.put(p.line(PT([(-.02, .14), (-.03, -.05), (-.035, -.22)]), .03, .05, soft=.010) * .65, 0xfff2d2, 88, .1, 6)
