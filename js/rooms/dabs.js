@@ -202,7 +202,7 @@ void main(){
   if(lo>.001){float a=h*6.2832,t=uT*(.5+.4*fract(h*17.));X+=lo*vec3(2.2*sin(t+a)+1.2*sin(uT*.31+X.y*.06),2.*cos(t*.83+a*3.),2.2*sin(t*.71+a*5.)+1.2*cos(uT*.27+X.y*.05));q=mulq(wind(normalize(vec3(sin(a*9.),cos(a*7.),sin(a*5.)+.3)),lo*.42*sin(t*1.3+a*2.)),q);}
   for(int i=0;i<3;i++){vec4 g=uGust[i];if(g.w>6.)continue;vec3 r=X-g.xyz;float l=length(r)+.01,t=g.w-l/62.;if(t<0.)continue;float am=exp(-1.15*t)*exp(-l*.017)*(1.-smoothstep(4.,6.,g.w));vec3 dir=normalize(r/l+.55*vec3(sin(h*40.),.35+cos(h*31.),sin(h*23.)));X+=dir*sin(t*4.3)*am*13.*(.4+.9*fract(h*11.));q=mulq(wind(normalize(cross(dir,vec3(.2,1.,.1))),sin(t*5.1)*am*2.1),q);}
   // the ones you've got hold of
-  for(int i=0;i<2;i++){vec4 g=uTake[i];if(g.w<=.0)continue;vec3 r=iP.xyz-uAt[i];if(uSlide.x>0.)r=X-uAt[i];float al=dot(r,g.xyz);if(al<4.)continue;float off=length(r/al-g.xyz);if(off>uTook[i].w*(.8+.4*h))continue;float a=h*39.+uT*(.5+fract(h*5.)),b=fract(h*57.),w=smoothstep(0.,1.,clamp(g.w*1.35-.35*b,0.,1.));vec3 home=uTook[i].xyz+2.1*pow(b,.4)*vec3(sin(a)*cos(h*77.),sin(h*61.+uT*.6),cos(a));X=mix(X,home,w)+vec3(sin(a),1.,cos(a))*9.*sin(3.14159*w)*.6;s*=mix(1.,min(1.,.40/max(s.y,.2)),w);q=mulq(wind(vec3(0.,1.,0.),w*(uT*.7+h*9.)),q);}
+  for(int i=0;i<2;i++){vec4 g=uTake[i];if(g.w<=.0)continue;vec3 r=iP.xyz-uAt[i];if(uSlide.x>0.)r=X-uAt[i];float al=dot(r,g.xyz);if(al<4.)continue;float off=length(r/al-g.xyz);if(off>uTook[i].w+.85*s.x/al*(.8+.4*h))continue;float a=h*39.+uT*(.5+fract(h*5.)),b=fract(h*57.),w=smoothstep(0.,1.,clamp(g.w*1.35-.35*b,0.,1.));vec3 home=uTook[i].xyz+1.7*pow(b,.4)*vec3(sin(a)*cos(h*77.),sin(h*61.+uT*.6),cos(a));X=mix(X,home,w)+vec3(sin(a),1.,cos(a))*9.*sin(3.14159*w)*.6;s*=mix(1.,min(1.,.34/max(s.y,.2)),w);q=mulq(wind(vec3(0.,1.,0.),w*(uT*.7+h*9.)),q);}
   // right up against your nose is too near to see
   float zz=dot(X-uEye,normalize(uEye)*-1.);s*=smoothstep(1.5,7.,length(X-uEye));
   float u=position.x,v=position.y,cv=fract(layer*.377)-.40;vec3 l=vec3(u*s.x,v*s.y,s.y*(.30-.42*v*v)-s.x*.16*(u*u-.33)*cv),n=normalize(vec3(.32*u*cv,.62*v,1.));
@@ -304,7 +304,7 @@ export async function make(G, room, shapes) {
   const snd = f => { const s = G.sound; if (!s.on || !s.c) return; try { f(s, s.c.currentTime + .01, F_); } catch (e) { console.warn(e); } };
   const gust = (p, k = 1) => { const g = u.uGust.value[S.gust = (S.gust + 1) % 3]; g.set(p.x, p.y, p.z, 0); snd(N.gust); };
   function drop() { if (S.took < 0) return; S.took = -1; snd(N.drop); }
-  function take(h) { const i = S.hand_ = 1 - (S.hand_ || 0), c = G.cam.position; u.uAt.value[i].copy(c); u.uTake.value[i].set(h.d.x, h.d.y, h.d.z, .001); u.uTook.value[i].set(0, 0, 0, .046); S.took = i; S.at = pics(); snd(N.take); }
+  function take(h) { const i = S.hand_ = 1 - (S.hand_ || 0), c = G.cam.position; u.uAt.value[i].copy(c); u.uTake.value[i].set(h.d.x, h.d.y, h.d.z, .001); u.uTook.value[i].set(0, 0, 0, .032); S.took = i; S.at = pics(); snd(N.take); }
   const set = (p, i, x = 0, y = 0, w = 1) => ev[p][i].set(0, x, y, w), busy = (p, i, t) => ev[p][i].x < t;
   // touch something in a picture
   function touch(p, x, y, h) { const g = feel(p, x, y, G.touch.input.mouse ? .035 : .075), c = cen[p]; S.act = S.t;
