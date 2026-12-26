@@ -255,10 +255,10 @@ export class Band {
 export class Kit_ {
   constructor(S) {
     this.S = S; const C = this.C = S.c, G = (v, to) => { const g = C.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }; this.G = G; this.d = 0; this.buf = {}; this.live = []; this.nodes = [];
-    this.out = G(.95, S.master); const room = C.createConvolver(), n = C.sampleRate * .95 | 0, b = C.createBuffer(2, n, C.sampleRate); // a low ceiling and a lot of coats
+    this.out = G(.88, S.master); const room = C.createConvolver(), n = C.sampleRate * .95 | 0, b = C.createBuffer(2, n, C.sampleRate); // a low ceiling and a lot of coats
     for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let l = 0, sum = 0; for (let i = 0; i < n; i++) { const u = i / n; l += ((Math.random() * 2 - 1) - l) * (.42 - .3 * u); d[i] = l * Math.pow(1 - u, 4) * Math.min(1, i / 240); } for (const [ms, a] of [[7, .5], [13, -.42], [19, .36], [29, .3], [41, -.22]]) d[(ms + k * 2.3) * C.sampleRate / 1000 | 0] += a * .5; for (let i = 0; i < n; i++) sum += d[i] * d[i]; const g = 1 / Math.sqrt(sum); for (let i = 0; i < n; i++) d[i] *= g; }
     room.normalize = false; room.buffer = b; const wet = G(.5, this.out); room.connect(wet); const send = v => G(v, room);
-    const strip = (v, w) => { const g = G(v, this.out); g.connect(send(w)); return g; }; this.gate = strip(1, .16); this.drums = G(1, this.gate); this.low = G(1, this.gate); this.pno = G(1, this.gate); this.front = strip(1, .5); this.hb = strip(1, .34); this.far = G(0); this.hb.connect(this.far); this.far.connect(send(1.5));
+    const strip = (v, w) => { const g = G(v, this.out); g.connect(send(w)); return g; }; this.gate = strip(1, .16); this.drums = G(1.3, this.gate); this.low = G(1, this.gate); this.pno = G(1, this.gate); this.front = strip(1.35, .5); this.hb = strip(1, .34); this.far = G(0); this.hb.connect(this.far); this.far.connect(send(1.5));
     this.mouth(); this.todo = []; for (let m = 30; m <= 50; m++) this.todo.push(['b', m]); for (let m = 50; m <= 74; m++) this.todo.push(['k', m]); this.todo.unshift(['r', 0], ['r', 1], ['b', 38], ['b', 36]);
   }
   at(t) { return Math.max(this.C.currentTime + .001, t + this.d); }
@@ -330,7 +330,7 @@ export class Kit_ {
 const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, hyp = Math.hypot, mix = (a, b, k) => a + (b - a) * k;
 const h1 = i => { const s = sin(i * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
 // [first plate, second plate, swap, covers what's under it]
-const INK = { W: [0, 0, 0, 1], A: [1, 0, 0, 1], B: [0, 1, 0, 1], K: [1, 1, 0, 1], a: [1, 0, 0, 0], b: [0, 1, 0, 0], x: [0, 0, 1, 0] };
+const INK = { W: [0, 0, 0, 1], A: [1, 0, 0, 1], B: [0, 1, 0, 1], K: [1, 1, 0, 1], a: [1, 0, 0, 0], b: [0, 1, 0, 0], x: [0, 0, .25, 0] };
 const shape = p => { const c = p.map(q => new THREE.Vector2(q[0], q[1])); let ar = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; ar += a[0] * b[1] - b[0] * a[1]; } if (ar < 0) { p = p.slice().reverse(); c.reverse(); } return { p: p.flat(), t: THREE.ShapeUtils.triangulateShape(c, []).flat() }; };
 // a circle the way scissors do it: a lot of short straight snips, none of them the same
 const snip = (n, seed = 1, w = .02) => { const o = []; let a = h1(seed) * .4; for (let i = 0; i < n; i++) { const r = 1 + (h1(seed + i * 3.1) - .5) * w * 2; o.push([cos(a) * r, sin(a) * r]); a += TAU / n * (1 + (h1(seed + i * 1.7) - .5) * .5); if (a > TAU + h1(seed) * .4 - TAU / n * .4) break; } return o; };
@@ -410,20 +410,20 @@ const OFF = [0, -2.6, .3, .6, 0, 1, 'K', 0], fill = (a, n = 8) => { while (a.len
 const SLEEVES = {
   // a hot night, one tall building, and him halfway up it
   stairs(W, tall) { const e = tall ? W - .17 : W - .56; return { sky: 'B', moon: tall ? [-.13, .55, .27, 'W'] : [-.62, .36, .43, 'W'], slabs: fill([
-      [e, -1, tall ? .52 : 1.02, 2.3, -.012, .97, 'K', 1], [e - (tall ? .42 : .74), -1, tall ? .3 : .42, tall ? .62 : .80, .008, .96, 'A', 1], [-W * .28, -1, W * .34, .52, -.01, 1, 'K', 1], [-W * .52, -1, W * .26, .36, .012, .98, 'A', 0], [-W * .82, -1, W * .34, .62, .01, .97, 'K', 1], [-W * 1.02, -1, W * .3, .44, 0, 1, 'A', 0]]),
-    man: { slab: 0, side: -1, v: tall ? .455 : .47, s: tall ? .15 : .205 }, sign: { slab: 0, u: tall ? .1 : .16, v: tall ? .80 : .74, h: tall ? .115 : .165, lit: 'B', bg: 'K' }, tank: { slab: 4, u: .05, s: tall ? .12 : .19, ink: 'K', hoop: 'B' }, girl: { slab: 1, u: -.12, v: .66 }, lamps: tall ? [-.72, .25] : [-.86, -.12, .30], steam: -.36 }; },
+      [e, -1, tall ? .52 : 1.02, 2.3, -.012, .97, 'K', 1], [e - (tall ? .52 : .84), -1, tall ? .27 : .40, tall ? .62 : .80, .008, .96, 'A', 1], [-W * .28, -1, W * .34, .52, -.01, 1, 'K', 1], [-W * .52, -1, W * .26, .36, .012, .98, 'A', 0], [-W * .82, -1, W * .34, .62, .01, .97, 'K', 1], [-W * 1.02, -1, W * .3, .44, 0, 1, 'A', 0]]),
+    man: { slab: 0, side: -1, v: tall ? .455 : .47, s: tall ? .15 : .205 }, sign: { slab: 0, u: tall ? .1 : .16, v: tall ? .80 : .74, h: tall ? .115 : .165, lit: 'B', bg: 'K' }, tank: { slab: 4, u: .05, s: tall ? .12 : .19, ink: 'K', hoop: 'B' }, girl: { slab: 1, u: -.02, v: .66 }, lamps: tall ? [-.72, .25] : [-.86, -.12, .30], steam: -.36 }; },
   // the piano, which is where everybody lives
   piano(W, tall) { return { sky: 'W', moon: tall ? [.10, .48, .31, 'B'] : [.52, .34, .56, 'B'], slabs: fill([
       [tall ? 0 : -.18, -.86, tall ? .94 : 2.36, tall ? .88 : 1.0, .004, 1, 'K', 2], [W - .12, -1, tall ? .3 : .52, tall ? 1.55 : 1.5, .012, .96, 'A', 1], [-W * .3, -1, .1, .3, 0, 1, 'K', 0], [W * .7, -1, .2, .3, 0, 1, 'K', 0], [-W * .97, -1, tall ? .16 : .34, tall ? .5 : .62, -.01, 1, 'A', 1], [-W, -1, .2, .4, 0, 1, 'A', 0]]),
-    man: { slab: 0, roof: 1, u: tall ? -.26 : -.36, s: tall ? .16 : .22, f: 1 }, sign: { slab: 1, u: tall ? -.10 : -.06, v: .86, h: tall ? .09 : .15, lit: 'W', bg: 'A' }, tank: { slab: 0, u: tall ? .30 : .34, s: tall ? .14 : .22, ink: 'K', hoop: 'B' }, lamps: tall ? [-.6, .4] : [-.88, -.05, .62], steam: .3, cat: 1 }; },
+    man: { slab: 0, roof: 1, u: tall ? -.26 : -.36, s: tall ? .16 : .22, f: 1 }, sign: { slab: 1, u: tall ? -.10 : -.06, v: .86, h: tall ? .09 : .15, lit: 'W', bg: 'A' }, tank: tall ? null : { slab: 0, u: .34, s: .22, ink: 'K', hoop: 'B' }, lamps: tall ? [-.6, .4] : [-.88, -.05, .62], steam: .3, cat: 1 }; },
   // flat on your back in the middle of the road
   up(W, tall) { const vx = tall ? 0 : -.12, vy = tall ? .22 : .10, R = tall ? 2.3 : 2.7, S = [[-.10, .92, 'K', 1], [.62, .74, 'B', 0], [1.36, .80, 'K', 1], [2.12, .74, 'B', 0], [2.86, .92, 'K', 1], [3.62, .80, 'B', 0], [4.40, 1.10, 'K', 1], [5.28, .90, 'B', 0]], hole = [.62, .52, .44, .55, .66, .50, .47, .60];
     return { sky: 'A', moon: [vx + (tall ? .02 : .08), vy + .05, tall ? .15 : .20, 'W'], street: 0, slabs: S.map(([a, w, ink, k], i) => [vx + cos(a) * R, vy + sin(a) * R, w * (tall ? 2.0 : 2.45), R - hole[i] * (tall ? .62 : 1), a + Math.PI / 2, .22, ink, k ? 3 : 0]),
-      man: { x: tall ? -.20 : -.98, y: tall ? -.46 : -.36, s: tall ? .17 : .22, plank: tall ? .32 : .66, f: 1 }, sign: { x: tall ? W - .10 : W - .30, y: tall ? .0 : .28, h: tall ? .095 : .15, lit: 'W', bg: 'K' }, lamps: [], steam: 9 }; },
+      man: { x: tall ? .22 : -.98, y: tall ? -.50 : -.36, s: tall ? .17 : .22, plank: tall ? .34 : .66, side: tall ? 1 : -1, f: 1 }, sign: { x: tall ? W - .10 : W - .30, y: tall ? .0 : .28, h: tall ? .095 : .15, lit: 'W', bg: 'K' }, lamps: [], steam: 9 }; },
   // her, across the way
   window(W, tall) { return { sky: 'K', moon: tall ? [.27, .74, .10, 'B'] : [.40, .60, .145, 'B'], slabs: fill([
-      [W - (tall ? .06 : .24), -1, tall ? .28 : .58, 2.3, .012, .97, 'A', 1], [-W * .3, -2.4, .4, .5, 0, 1, 'A', 0], [-W * .5, -2.4, .3, .4, 0, 1, 'B', 0], [-W * .5, -2.4, .3, .4, 0, 1, 'B', 0], [-W * .8, -2.4, .3, .4, 0, 1, 'B', 0], [-W, -2.4, .3, .4, 0, 1, 'B', 0]]),
-    man: { slab: 0, side: -1, v: tall ? .30 : .44, s: tall ? .13 : .19 }, sign: { slab: 0, u: .02, v: tall ? .80 : .74, h: tall ? .09 : .15, lit: 'W', bg: 'A' }, her: tall ? { x: -.14, y: .06, w: .60, h: 1.06, s: .86 } : { x: -.62, y: .02, w: 1.10, h: 1.44, s: 1.16 }, lamps: [], steam: 9 }; },
+      [W - (tall ? -.05 : .24), -1, tall ? .28 : .58, 2.3, .012, .97, 'A', 1], [-W * .3, -2.4, .4, .5, 0, 1, 'A', 0], [-W * .5, -2.4, .3, .4, 0, 1, 'B', 0], [-W * .5, -2.4, .3, .4, 0, 1, 'B', 0], [-W * .8, -2.4, .3, .4, 0, 1, 'B', 0], [-W, -2.4, .3, .4, 0, 1, 'B', 0]]),
+    man: { slab: 0, side: -1, v: tall ? .30 : .44, s: tall ? .13 : .19 }, sign: { slab: 0, u: .02, v: tall ? .80 : .74, h: tall ? .09 : .15, lit: 'W', bg: 'A' }, her: tall ? { x: -.17, y: .06, w: .58, h: 1.06, s: .80 } : { x: -.62, y: .02, w: 1.10, h: 1.44, s: 1.16 }, lamps: [], steam: 9 }; },
   // nothing up here but him
   roof(W, tall) { return { sky: 'W', moon: tall ? [-.22, -.42, .36, 'B'] : [-.80, -.42, .64, 'B'], slabs: fill([
       [tall ? .2 : .66, -1, tall ? .44 : .80, tall ? .50 : .56, -.01, .98, 'K', 1], [tall ? .46 : 1.30, -1, tall ? .3 : .52, tall ? .70 : .80, .01, .97, 'A', 1], [-W * .22, -1, W * .42, .30, 0, 1, 'A', 1], [-W * .55, -1, W * .28, .42, .01, .97, 'K', 1], [-W * .82, -1, W * .30, .26, -.01, 1, 'A', 0], [-W * 1.02, -1, W * .26, .50, 0, 1, 'K', 1]]),
@@ -447,7 +447,7 @@ export { SLEEVES as sleeves_, INKS as inks_ };
 const SHAPES = { leaf: shape([[-1, 0], [-.55, .30], [.02, .40], [.52, .27], [1, .02], [.5, -.26], [-.04, -.36], [-.58, -.26]]), slip: shape([[-1, -.20], [.94, -.28], [1, .20], [-.95, .27]]), half: HALF, disc: shape(DISC), dot: DOT, kite: shape([[-1, .04], [-.12, .52], [1, -.02], [-.05, -.48]]), fin: shape([[-.9, -.42], [.95, -.30], [.5, .10], [-.1, .52]]), torn: shape(tear([[-1, -.34], [-.4, -.62], [.15, -.30], [.9, -.66], [.72, .05], [1, .52], [.22, .42], [-.3, .74], [-.62, .22]], .10, .08, 3)), rag: shape(tear([[-1.12, -.42], [-.42, -.74], [.15, -.40], [1.02, -.80], [.84, .05], [1.14, .62], [.24, .54], [-.32, .88], [-.74, .28]], .12, .07, 8)) };
 const STEAM = [0, 1, 2].map(k => shape(tear([[-.05, 0], [.05, 0], [.10 + .02 * k, .22], [.02 + .07 * (k % 2), .42], [.19, .62], [.10 - .06 * k, .86], [.16, 1.06], [-.02, 1.20 + .06 * k], [-.12, .92], [-.02 - .06 * (k % 2), .70], [-.17, .50], [-.07, .26]], .035, .05, 4 + k * 9)));
 const STRIP = [0, 1, 2, 3].map(k => { const o = [[1.3, -3], [-1.3, -3]], n = 88; for (let i = 0; i <= n; i++) o.push([-1.3 + 2.6 * (i + (i % n ? (h1(i * 3.3 + k * 50) - .5) * .7 : 0)) / n, (h1(i * 1.9 + k * 31) - .5) * .014 + (h1(Math.floor(i / 5) + k * 17) - .5) * .022 + sin(i * .11 + k * 2) * .010]); return shape(o); });
-const BIGS = [shape(snip(23, 31, .008)), shape([[-1, -.62], [1.05, -.80], [.30, 1.02]]), HALF, shape([[-1.2, -.34], [1.15, -.52], [1.25, .30], [-1.1, .46]]), SHAPES.leaf, shape([[-.75, -.9], [.7, -.8], [.82, .78], [-.66, .92]])];
+const BIGS = [shape([[-1.1, -.72], [1.15, -.90], [.34, 1.16]]), shape(snip(23, 31, .008)), HALF, shape([[-1.2, -.34], [1.15, -.52], [1.25, .30], [-1.1, .46]]), SHAPES.leaf, shape([[-.75, -.9], [.7, -.8], [.82, .78], [-.66, .92]])];
 const lune = (k, n = 15) => { const o = []; for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + Math.PI * i / n; o.push([cos(a) * (1 + (h1(i + 40) - .5) * .012), sin(a)]); } for (let i = n - 1; i > 0; i--) { const a = -Math.PI / 2 + Math.PI * i / n; o.push([cos(a) * k, sin(a)]); } return shape(o); };
 const LUNES = [-.97, -.7, -.42, -.15, .15, .42, .68, .86].map(k => lune(k));
 const BLACK = [1, 3, 6, 8, 10], WHITE = m => { let n = 0; for (let k = 48; k < m; k++) if (!BLACK.includes(mod(k))) n++; return n; };
@@ -460,7 +460,7 @@ export class Stage {
   size(W) { if (Math.abs(W - this.W) > .01) { this.W = W; this.tall = W < .8; this.L = null; } }
   lay(k) { const W = this.W, s = SLEEVES[k](W, this.tall); s.street ??= 1; return s; }
   // how far the buildings are leaning by now, and which way: every one of them bends its head towards wherever you insisted
-  lean(x) { let a = 0; for (const b of this.bends) { const age = this.T - b.t; if (age < 0) continue; const k = age < .10 ? 1.7 : age < .2 ? .75 : 1, d = (b.x - x) / .55; a -= .135 * k * d / Math.sqrt(1 + d * d) * b.w; } return clamp(a, -.34, .34); }
+  lean(x) { let a = 0; for (const b of this.bends) { const age = this.T - b.t; if (age < 0) continue; const k = age < .10 ? 1.7 : age < .2 ? .75 : 1, d = (b.x - x) / .55; a -= .135 * k * d / Math.sqrt(1 + d * d) * b.w; } return clamp(a, -.34, .34) * (this.tall ? .72 : 1); }
   // ================================ what the band says
   hear(e, B) {
     const t = this.T, W = this.W, beat = B.beat; this.beat = beat;
@@ -477,12 +477,13 @@ export class Stage {
     else if (e.k === 'bar' && e.form === 'alone' && e.bar) { this.dawn = e.bar; this.dawnT = t; }
     else if (e.k === 'cab' || e.k === 'meow') this[e.k + 'T'] = t;
     else if (e.k === 'horn') this.note(e, B); else if (e.k === 'hornoff') { if (this.now) { this.now.off = t; this.now = null; } }
-    else if (e.k === 'wrong') { this.look = { x: e.x * W, y: e.y, t, wait: e.wait }; const L = this.view().lamps; let b = 9; L.forEach((x, i) => { const d = Math.abs(x - e.x * W); if (d < b) { b = d; this.lampI = i; } }); this.lampT = t; }
+    else if (e.k === 'wrong') { for (const n of this.notes) if (n.wrong && n !== this.now) n.fall ||= t; this.look = { x: e.x * W, y: e.y, t, wait: e.wait }; const L = this.view().lamps; let b = 9; L.forEach((x, i) => { const d = Math.abs(x - e.x * W); if (d < b) { b = d; this.lampI = i; } }); this.lampT = t; }
     else if (e.k === 'forgot') { this.look = null; this.blush = t; this.notes.forEach(n => { if (n.wrong) n.fall = t; }); }
     else if (e.k === 'bend') { this.look = null; this.bends.push({ x: e.x * W, y: e.y, t, w: Math.max(.55, 1 - .12 * this.bends.length) }); this.ink = 1 + mod(e.m); this.bigs.push({ x: e.x * W, y: e.y, k: e.n % BIGS.length, r: this.rnd() * 6.28, s: this.tall ? .40 : .62, t }); if (this.bigs.length > 3) this.bigs.shift(); this.tutti = t; this.tilt = clamp(this.tilt + (e.x > 0 ? -.02 : .02) * (1 + this.rnd()), -.055, .055); this.lampA = this.lampA.map(() => 0); this.notes = this.notes.filter(n => !n.wrong); this.lampI = -1; } }
   note(e, B) {
     const W = this.W, V = this.view(), t = this.T, beat = B.beat, len = e.len / beat; let x, y;
     if (e.x !== undefined && !(e.auto && !e.wrong && !e.again)) { x = e.x * W; y = e.y; } else { const b = B.bar % 4 + B.slot / 8, u = (b % 4) / 4; x = mix(-W * .90, W * (this.tall ? .5 : .42), u) + (h1(e.id) - .5) * .06; y = clamp(-.30 + (e.m - 62) / 21 * 1.12, -.42, .88); if (V.sky === 'A' && this.key === 'up') { x *= .55; y = .12 + y * .5; } if (this.key === 'window') x = mix(W * .02, W * .64, u); if (this.key === 'piano') y = mix(.30, .92, clamp((e.m - 62) / 19, 0, 1)); }
+    if (e.auto && this.manP) { const d = hyp(x - this.manP[0], y - this.manP[1]), k = this.tall ? .2 : .3; if (d < k) { x -= (k - d) * (this.f > 0 ? -1 : 1); y += (k - d) * .6; } }
     const last = this.notes[this.notes.length - 1], iv = mod(e.m - e.c.r), long = len > 1.1, col = [2, 1, 6, 8, 9, 11].includes(iv) ? 2 : [3, 4, 10].includes(iv) ? 1 : 0; const n = { x, y, t, m: e.m, id: e.id, col, wrong: e.wrong, hard: e.hard, r: last && t - last.t < 1.2 ? Math.atan2(y - last.y, (x - last.x) || .01) : (h1(e.id * 3) - .5) * .8, k: e.wrong ? 'torn' : e.ghost ? 'dot' : KINDS[this.key][long || e.hard ? 1 : 0], s: e.wrong ? .19 : e.ghost ? .030 : e.hard ? .19 : long ? .15 : .098, long: long || e.hard, auto: e.auto };
     if (this.tall) n.s *= .82; if (n.k === 'half') n.r = (h1(e.id * 7) - .5) * 2.4;
     // it takes the spot of whatever was hanging there
@@ -500,7 +501,7 @@ export class Stage {
     // somebody's turned the lights out. They come back on for one bang a bar
     const black = this.dark && !(T - this.bangT < .17 && !this.calm); const sky = this.sky_ = black ? 'K' : V.sky; this.black = black; c.box(-X, -1.3, 2 * X, 2.6, sky);
     c.push(0, -.9, this.tilt, 1.02).push(0, .9);
-    if (!black) for (const b of this.bigs) { const a = T - b.t, k = this.calm ? 1 : a < .09 ? 1.35 : a < .18 ? .94 : 1; c.push(b.x, b.y, b.r, b.s * k).put(BIGS[b.k], this.key === 'alone' ? 'a' : 'x').pop(); }
+    if (!black && !V.big) for (const b of this.bigs) { const a = T - b.t, k = this.calm ? 1 : a < .09 ? 1.35 : a < .18 ? .94 : 1; c.push(b.x, b.y, b.r, b.s * k).put(BIGS[b.k], this.key === 'alone' ? 'a' : 'x').pop(); }
     this.moon(black && moon[3] === 'W' ? moon : black ? [moon[0], moon[1], moon[2], 'W'] : moon, V);
     if (!black) {
       if (V.her) this.her(V);
@@ -550,7 +551,7 @@ export class Stage {
     for (const q of this.cars) { const s = tall ? .26 : .34, up = T - this.flash < .06 ? .012 : T - this.cabT < .1 ? .02 : 0; q.y = -.985; car(c, q.x, -.985 + up, s, q.f, q.n, q.ink ? 'B' : 'A', q.ink ? 'K' : 'W', V.sky === 'W' ? 'W' : 'x'); } }
   // everything that's been played, still hanging there
   sky(V, top) {
-    const c = this.c, T = this.T, beat = this.beat || .43, set = { B: ['K', 'W', 'A'], W: ['K', 'B', 'A'], K: ['W', 'B', 'A'], A: ['K', 'W', 'B'] }[this.sky_]; this.notes = this.notes.filter(n => T - n.t < beat * 128 && !(n.fall && T - n.fall > .5));
+    const c = this.c, T = this.T, beat = this.beat || .43, set = { B: ['K', 'x', 'A'], W: ['K', 'x', 'A'], K: ['W', 'B', 'x'], A: ['x', 'W', 'B'] }[this.sky_]; this.notes = this.notes.filter(n => T - n.t < beat * 128 && !(n.fall && T - n.fall > .5));
     for (const n of this.notes) { if (!!n.top !== !!top) continue; const a = T - n.t, on = this.now === n; let k = a < .07 ? 1.32 : a < .14 ? .92 : 1; if (n.long && on) k *= 1 + Math.min(1.1, Math.floor(a / (beat * .5)) * .17); if (!n.wrong) { const old = Math.floor((T - (n.off || T)) / beat); if (n.off && old >= 1) k *= old > 3 ? .52 : .74; } let y = n.y, r = n.r; if (n.fall) { y -= Math.floor((T - n.fall) * 12) * .09; r += 1; }
       c.push(n.x, y, r, n.s * k); if (n.wrong) { if (!n.fall && Math.floor(a / beat) & 1) c.push(0, 0, .22, 1.08); else c.push(); c.put(SHAPES.rag, this.sky_ === 'W' ? 'K' : 'W'); c.put(SHAPES.torn, this.sky_ === 'A' ? 'B' : 'A').pop(); } else c.put(SHAPES[n.k], set[n.col]); c.pop(); } }
   // him, and what's coming out of the horn
@@ -559,8 +560,8 @@ export class Stage {
     if (M.slab !== undefined) { const q = S[M.slab]; fr = q[4] + this.lean(q[0]); c.push(q[0], q[1], fr); if (roof) { x = M.u * q[2]; y = q[3] - q[2] * .006; }
       else { const e = -q[2] / 2, L = s * 1.62, G = s * 2.05; x = e - L * .5; y = M.v * q[3];
         // the fire escape
-        for (let j = -2; j < 4; j++) { const v = y + j * G; if (v < .2 || v > q[3]) continue; c.box(e - L, v - thin * 1.2, L + .01, thin * 1.8, 'K'); c.bar(e - L, v + s * .46, e, v + s * .46, thin, 'K'); for (let k = 0; k <= 6; k++) c.bar(e - L + k * L / 6, v, e - L + k * L / 6, v + s * .46, k % 6 ? thin * .55 : thin, 'K'); c.bar(e - L * .9, v, e, v - s * .5, thin, 'K'); if (j < 3 && v + G < q[3]) { const a = j & 1 ? e - L * .08 : e - L * .92, b = j & 1 ? e - L * .80 : e - L * .20; if (j !== 0) for (const d of [0, s * .15]) c.bar(a + d * (j & 1 ? -1 : 1), v, b + d * (j & 1 ? -1 : 1), v + G, thin, 'K'); if (j !== 0) for (let k = 1; k < 9; k++) c.bar(mix(a, b, k / 9), v + G * k / 9, mix(a, b, k / 9) + s * .15 * (j & 1 ? -1 : 1), v + G * k / 9, thin * .8, 'K'); } } } }
-    if (this.black && M.slab !== undefined) c.box(x - s * .9, y - thin * 1.4, s * 1.8, thin * 2, 'W'); if (M.slab === undefined) { x = M.x; y = M.y; fr = this.lean(x) * .5; c.push(0, 0, 0); if (M.plank && !lone) { c.box(x - M.plank / 2, y - thin * 1.4, M.plank, thin * 2, dark); if (V.sky === 'A') { c.bar(x - M.plank * .5, y, x - M.plank * .5, y + s * .5, thin, dark); c.bar(x - M.plank, y + s * .5, x + M.plank / 2, y + s * .5, thin, dark); c.bar(x - M.plank, y, x + M.plank * .5, y, thin * 2, dark); for (let k = 0; k < 9; k++) c.bar(x - M.plank * (1 - k / 6), y, x - M.plank * (1 - k / 6), y + s * .5, thin * .6, dark); } } }
+        const fe = V.sky === 'K' ? 'A' : 'K'; for (let j = -2; j < 4; j++) { const v = y + j * G; if (v < .2 || v > q[3]) continue; c.box(e - L, v - thin * 1.2, L + .01, thin * 1.8, fe); c.bar(e - L, v + s * .46, e, v + s * .46, thin, fe); for (let k = 0; k <= 6; k++) c.bar(e - L + k * L / 6, v, e - L + k * L / 6, v + s * .46, k % 6 ? thin * .55 : thin, fe); c.bar(e - L * .9, v, e, v - s * .5, thin, fe); if (j < 3 && v + G < q[3]) { const a = j & 1 ? e - L * .08 : e - L * .92, b = j & 1 ? e - L * .80 : e - L * .20; if (j !== 0) for (const d of [0, s * .15]) c.bar(a + d * (j & 1 ? -1 : 1), v, b + d * (j & 1 ? -1 : 1), v + G, thin, fe); if (j !== 0) for (let k = 1; k < 9; k++) c.bar(mix(a, b, k / 9), v + G * k / 9, mix(a, b, k / 9) + s * .15 * (j & 1 ? -1 : 1), v + G * k / 9, thin * .8, fe); } } } }
+    if (this.black && M.slab !== undefined) c.box(x - s * .9, y - thin * 1.4, s * 1.8, thin * 2, 'W'); if (M.slab === undefined) { x = M.x; y = M.y; fr = this.lean(x) * .5; c.push(0, 0, 0); if (M.plank && !lone) { if (sky !== 'A') c.box(x - M.plank / 2, y - thin * 1.4, M.plank, thin * 2, dark); if (sky === 'A') { const D = M.side * M.plank, a = x + D, b = x - D * .5; c.bar(a, y + s * .5, b, y + s * .5, thin, dark); c.bar(a, y, b, y, thin * 2.4, dark); for (let k = 0; k < 10; k++) c.bar(mix(a, b, k / 9), y, mix(a, b, k / 9), y + s * .5, k < 9 ? thin * .6 : thin, dark); } } }
     // which way's he facing
     const at = c.at(x, y + s * .85), tx = this.aim[0] - at[0], ty = this.aim[1] - at[1]; if (Math.abs(tx) > .05) f = this.f = tx > 0 ? 1 : -1; let th = clamp(Math.atan2(ty, Math.abs(tx) + .02) - fr * f * -1 * -1, -.85, 1.25); const wrong = now?.wrong, pose = wrong || !look ? (now || this.ready ? 'play' : 'down') : 'oops';
     const tell = man(c, x, y, s, f, th, pose, dark, sky === 'B' || sky === 'A' || lone ? 'W' : 'B', { tap: T - this.tap < .12, dig: now?.hard ? 1 : 0, shirt: dark === 'W' ? 'K' : 'W' }); this.mouth = at; this.manP = [at[0], at[1] - s * .4]; c.pop().pop().pop();
@@ -586,17 +587,17 @@ const beatOf = s => s.beat || .43;
 // Each ink goes on by itself, a hair out of true with the other, onto a sleeve that's been on somebody's shelf since 1959.
 const PRESS = K => `layout(location=0) out vec4 o; in vec2 vUv; uniform sampler2D uTwP,tPaper; uniform vec3 uTwC[4]; uniform vec2 uRes; uniform float uAsp,uSeed;
 ${K}
-void main(){vec2 p=(vUv-.5)*vec2(uAsp,1.);float h=uRes.y;vec4 g=texture(tPaper,p*1.35+.5),g2=texture(tPaper,p.yx*3.1+.27);
+void main(){vec2 p=(vUv-.5)*vec2(uAsp,1.);float h=uRes.y,n=clamp(h,680.,1100.);vec4 g=texture(tPaper,p*1.35+.5),g2=texture(tPaper,p.yx*3.1+.27);
   float w=(vn(p*46.+3.)-.5)*.7/h;vec2 off=vec2(1.15,-.8)/max(h,1.)*clamp(h/620.,.8,2.2),q=vec2(w/uAsp,w);
-  vec3 A=texture(uTwP,vUv+q).rgb,B=texture(uTwP,vUv+q+off*vec2(1./uAsp,1.)).rgb;float a=clamp(A.r,0.,1.),b=mix(B.g,1.-B.g,clamp(B.b,0.,1.));
+  vec3 A=texture(uTwP,vUv+q).rgb,B=texture(uTwP,vUv+q+off*vec2(1./uAsp,1.)).rgb;float a=clamp(A.r,0.,1.),f=1.-abs(mod(B.b*4.,2.)-1.),b=mix(B.g,1.-B.g,f);
   // where the roller ran a bit dry
-  float dry=smoothstep(.60,.93,vn(p*vec2(2.1,5.2)+uSeed)*.55+vn(p*vec2(150.,190.))*.30+g.r*.22),pin=smoothstep(.86,.97,vn(p*h*.42)*.62+vn(p*31.+9.)*.42),pin2=smoothstep(.86,.97,vn(p*h*.42+77.)*.62+vn(p*27.+31.)*.42);
-  float m1=.90+.10*vn(p*9.+2.)+.05*(g.r-.5),m2=.90+.10*vn(p*7.+22.)+.05*(g2.r-.5);a*=clamp(m1,0.,1.)*(1.-.30*dry)*(1.-.55*pin);b*=clamp(m2,0.,1.)*(1.-.26*dry)*(1.-.5*pin2);
+  float gr=vn(p*n*.46+11.)*.62+vn(p*n*.21)*.38,gs=vn(p*n*.40+77.)*.6+vn(p*n*.23+31.)*.4,m0=vn(p*vec2(1.7,3.9)+uSeed)*.6+vn(p*vec2(7.,13.)+uSeed)*.4,d1=smoothstep(.0,.10,gr-(1.13-.52*smoothstep(.42,.86,m0))),d2=smoothstep(.0,.10,gs-(1.13-.46*smoothstep(.45,.9,1.-m0))),pin=smoothstep(.93,.97,gr),pin2=smoothstep(.93,.97,gs);
+  float m1=.945+.07*vn(p*9.+2.)+.07*(g.r-.5),m2=.945+.07*vn(p*7.+22.)+.07*(g2.r-.5);a*=clamp(m1,0.,1.)*(1.-.62*max(d1,pin));b*=clamp(m2,0.,1.)*(1.-.60*max(d2,pin2));
   vec3 pap=uTwC[0]*(.955+.065*g.r+.02*(g.g-.5)),c=pap*(1.-a)*(1.-b)+uTwC[1]*a*(1.-b)+uTwC[2]*b*(1.-a)+uTwC[3]*a*b;
   // the record inside's left its mark, and so has the shelf
-  float R=min(uAsp,1.)*.468,r=length(p-vec2(.004,-.003)),ring=smoothstep(.0075,.0,abs(r-R+.004*(vn(p*5.)-.5)))*smoothstep(.34,.80,vn(p*4.2+5.)*.6+vn(p*60.)*.5);
-  vec2 e=vec2(uAsp,1.)*.5-abs(p);float ed=min(e.x,e.y),wear=smoothstep(.016,.0,ed+.012*vn(p*22.)-.004)*smoothstep(.35,.75,vn(p*90.)*.55+vn(p*11.)*.5),cor=smoothstep(.05,.0,length(max(vec2(.05)-e,0.))<.001?1.:.05-length(max(vec2(.05)-e,0.)));
-  c=mix(c,pap*.985,clamp(ring*.20+wear*.55+cor*.35*vn(p*70.),0.,.7));c*=.985+.03*vn(p*3.+uSeed);o=vec4(c,1.);}`;
+  float R=min(uAsp,1.)*.468,r=length(p-vec2(.004,-.003)),scuff=vn(p*n*.30)*.6+vn(p*n*.12+5.)*.4,arc=smoothstep(.30,.75,vn(p*3.4+5.)),ring=smoothstep(.0085,.0,abs(r-R+.005*(vn(p*5.)-.5)))*smoothstep(.0,.12,scuff-(.88-.42*arc));
+  vec2 e=abs(p)-vec2(uAsp,1.)*.5+.022;float ed=.022-length(max(e,0.))-min(max(e.x,e.y),0.),wear=smoothstep(.0,.0022,.0075*(vn(p*26.)*.55+vn(p*110.)*.45)+.010*smoothstep(.62,.9,vn(p*7.+3.))-ed-.0022);
+  c=mix(c,pap*.985,clamp(ring*.42+wear*.86,0.,.9));c*=.985+.03*vn(p*3.+uSeed);o=vec4(c,1.);}`;
 const uTwP = { value: null }, uTwC = { value: INKS[0].map(c => new THREE.Vector3(...c)) };
 
 // ================================================================ the room
@@ -616,7 +617,7 @@ export function make(C, R) {
   // that lute in the margin doesn't know this one
   const hush = () => { S = C.sound; if (S && !Object.hasOwn(S, 'touch')) { const f = S.touch; S.touch = function (y) { if (C.cur() !== R) f.call(this, y); }; R.bin.push(() => { delete S.touch; }); } };
   function enter() { const v = R.visits_ || 1, again = v > 1; W = I.u.uAsp.value || 1.6; hush(); over = -1; left = false; told = 0; dirty = 1; st.calm = C.calm; uTwP.value = rt.texture;
-    st.reset(W, { ink: again ? [9, 1, 7, 3, 6, 11][(v - 2) % 6] : 0, map: again ? v % 2 ? { in: 'window', A1: 'window', A3: 'stairs' } : { in: 'roof', A1: 'roof', A2: 'stairs', A3: 'piano', solo: 'window', solo2: 'roof', C2: 'stairs' } : null }); B.reset(again ? { bpm: 176, key: [10, 3, 7, 0][(v - 2) % 4] } : {}); if (kit) { kit.fade(.95, .2); kit.alone(false); } R.band_ = B; R.st_ = st; }
+    st.reset(W, { ink: again ? [9, 1, 7, 3, 6, 11][(v - 2) % 6] : 0, map: again ? v % 2 ? { in: 'window', A1: 'window', A3: 'stairs' } : { in: 'roof', A1: 'roof', A2: 'stairs', A3: 'piano', solo: 'window', solo2: 'roof', C2: 'stairs' } : null }); B.reset(again ? { bpm: 176, key: [10, 3, 7, 0][(v - 2) % 4] } : {}); if (kit) { kit.fade(.88, .2); kit.alone(false); } R.band_ = B; R.st_ = st; }
   // ---- what's under the pointer
   const V3 = (x, y) => new THREE.Vector3(x, y, 0);
   function things() { const a = [], add = (p, r, who) => { if (p) a.push({ x: p[0], y: p[1], r, who }); }; if (st.black || st.key === 'alone' || !st.V) return a; const V = st.V, t = st.tall;
