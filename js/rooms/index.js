@@ -43,6 +43,7 @@ const from = {
   garden: () => import('./garden.js'),
   dabs: () => import('./dabs.js'),
   twice: () => import('./twice.js'),
+  sunday: () => import('./sunday.js'),
 };
 export const names = Object.keys(from);
 // the ones that have been fetched so far
