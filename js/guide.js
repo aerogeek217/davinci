@@ -133,6 +133,10 @@ export const GUIDE = {
     what: ["An office that goes up and down for ever, where everybody's writing down what you're doing. They'd like to go home."],
     how: ["Move about and read what he puts.", "Click things on the desk.", "Try doing nothing."],
     hints: ["The bell's only for fires.", "The ink's nearly full.", "Somebody stacked that paper very carefully.", "Look who's in the portrait.", "They can't leave till you stop."] },
+  moth: { name: 'The Moth in the Machine',
+    what: ["A brass engine works out everything in the valley outside its window. You're the moth that got in."],
+    how: ["Fly with the pointer, a finger or the arrow keys.", "Settle on a number and watch the window.", "Click anything brass."],
+    hints: ["The upper wheels count for more.", "The punched cards have been used before.", "Somebody will come about this.", "One column is under glass for a reason.", "Come back another day."] },
 };
 // How they're laid out on the sheet. A world that's missing from here still turns up, at the end.
 export const GROUPS = [
