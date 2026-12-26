@@ -27,6 +27,7 @@ const from = {
   cat: () => import('./cat.js'),
   fast: () => import('./fast.js'),
   ball: () => import('./ball.js'),
+  cafe: () => import('./cafe.js'),
   wedding: () => import('./wedding.js'),
   harbour: () => import('./harbour.js'),
   socks: () => import('./socks.js'),
