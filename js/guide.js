@@ -89,6 +89,10 @@ export const GUIDE = {
     what: ["You stand in one place for four billion years, and the hills come and go like waves."],
     how: ["Press and hold, and it slows down to one ordinary second. Let go and the years run on.", "At the end you get some of your seconds back. Pick one."],
     hints: ["One of the hills isn't a hill.", "Click a long way off, on the ground.", "Click the sky.", "When you're inside a second, click again.", "There are twenty-four different seconds in here. You'll only see a few of them each time."] },
+  breakfast: { name: 'Tea or Coffee',
+    what: ["She can't choose between tea and coffee, so she has both. Then it gets out of hand."],
+    how: ["Click to cut the page in two.", "Press and hold to pull back. Scrolling or pinching does it too.", "Click any kitchen to go in."],
+    hints: ["Look for the thin ones.", "Try the phone.", "Cut very near the edge.", "Keep pulling back.", "Watch her eyes."] },
 };
 // How they're laid out on the sheet. A world that's missing from here still turns up, at the end.
 export const GROUPS = [

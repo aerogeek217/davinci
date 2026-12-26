@@ -22,6 +22,7 @@ const from = {
   asleep: () => import('./asleep.js'),
   teacup: () => import('./teacup.js'),
   slowtime: () => import('./slowtime.js'),
+  breakfast: () => import('./breakfast.js'),
 };
 export const names = Object.keys(from);
 // the ones that have been fetched so far
