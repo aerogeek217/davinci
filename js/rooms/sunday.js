@@ -527,7 +527,7 @@ function picnic(c, K, o = {}) { const p = new Pen(c, { sk: 1, ...o.pen }); p.B.o
   for (const [x, z, k] of [[62, -4, K.orange2], [82, 2, K.red], [48, 4, K.orange]]) p.oval(x, z - 6, 12, 11, k, { ...b, l: .6 }); }
 
 // everything that stays put, for one hour of the day
-function backdrop(c, h, o = {}) { const L = HOUR[h], rng = dice(11); land(c, L); o.sky?.(c, L); boats(c, L); cast(c, L, o.shadows || shadows()); tree(c, L, 1600, 690, 64, 0, 10); tree(c, L, -150, 742, 80, 0, -10); shade(c, L); o.over?.(c, L); leaves(c, L, 1720, 26, 330, 78, 60, rng); leaves(c, L, -110, 14, 300, 60, 46, rng); }
+function backdrop(c, h, o = {}) { const L = HOUR[h], rng = dice(11); land(c, L); o.sky?.(c, L); boats(c, L); cast(c, L, o.shadows || shadows()); tree(c, L, 1662, 690, 64, 0, 10); tree(c, L, -150, 742, 80, 0, -10); shade(c, L); o.over?.(c, L); leaves(c, L, 1720, 26, 330, 78, 60, rng); leaves(c, L, -110, 14, 300, 60, 46, rng); }
 // clothes and faces for each hour
 const tint = (K, f) => Object.fromEntries(Object.entries(K).map(([k, v]) => { const c = [1, 3, 5].map(i => parseInt(v.slice(i, i + 2), 16)), o = f(...c, k); return [k, '#' + o.map(x => Math.round(clamp(x, 0, 255)).toString(16).padStart(2, '0')).join('')]; }));
 const lum = (r, g, b) => r * .3 + g * .59 + b * .11;
