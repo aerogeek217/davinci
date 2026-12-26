@@ -25,6 +25,7 @@ const from = {
   breakfast: () => import('./breakfast.js'),
   utopia: () => import('./utopia.js'),
   cat: () => import('./cat.js'),
+  fast: () => import('./fast.js'),
 };
 export const names = Object.keys(from);
 // the ones that have been fetched so far

@@ -101,6 +101,10 @@ export const GUIDE = {
     what: ["A room printed twice, with a cat who's in both. Things only make up their minds when you look."],
     how: ["Rest on something until it settles.", "Click it again.", "Look away for a while."],
     hints: ["Try the vase first.", "Somebody lives in the skirting board.", "The piano's in tune.", "Wear headphones.", "Come back tomorrow."] },
+  fast: { name: 'Eleven Miles an Hour',
+    what: ["A town where light only goes eleven miles an hour, and you've got a bicycle. You've one letter to deliver."],
+    how: ["Press and hold to pedal. Let go to slow down.", "Look round as you ride.", "Click things you pass."],
+    hints: ["There's a number over her door.", "That kennel looks short for that dog.", "Try a street lamp.", "The tulips aren't stuck down.", "See what happens if you take it slowly."] },
 };
 // How they're laid out on the sheet. A world that's missing from here still turns up, at the end.
 export const GROUPS = [
