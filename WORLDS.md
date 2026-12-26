@@ -140,6 +140,12 @@ node tools/poke.mjs NAME 9 640 400 "#0,.6" ".5,-.4,1"
 
 waits nine seconds, presses the nearest thing that answers, waits, takes a picture, then presses at .5, -.4 and takes another. The top of the file has the rest. `tools/live.mjs` drives the real page with a script. Add `#NAME` to the address to go straight to a world.
 
+```bash
+node tools/hear.mjs NAME 9 20
+```
+
+plays it for twenty seconds without speakers, starting nine seconds in. It says how loud and how shrill each half second was and which notes were sounding, and draws the lot to `prev/hear_NAME.png`. Good for finding out that a tune isn't there, or is there twice. `"3:JS"` on the end runs some code three seconds in.
+
 Use 480 by 300 while you're finding your way, and only go bigger to judge a picture. Four shots a go at most.
 
 ## Clearing up
