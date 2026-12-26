@@ -120,6 +120,7 @@ uniform vec4 uLP[${MAXL}],uLC[${MAXL}],uSunC,uSpot,uRoomT,uRoomU,uMorph; uniform
 ${NOISE}${LINE}
 ${WARPU}
 ${o.sun === 'glass' ? WINDOW : 'uniform vec3 uSun;'}
+${o.fhead || ''}
 `;
 
 const FRAG = o => /* glsl */`
