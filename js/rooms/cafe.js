@@ -570,7 +570,7 @@ void main(){vec2 p=(vUv-.5)*vec2(uAsp,1.);FI=0;vec3 col;float h;bx=vec4(-uAsp*.5
     float w=smoothstep(0.,.12,uWhole*1.12-D.r*.0-(.55*vn(p*3.+7.)+.45*h21(floor(p*60.))));if(uWhole>=1.)w=1.;col=mix(col,k,w);h=mix(h,D.h*.42,w);}
   o0=vec4(col,1.);o1=vec4(h,uWhole,0.,1.);}`;
 const HANG_F = noise => `layout(location=0) out vec4 o; in vec2 vUv; ${noise}
-uniform sampler2D tCv0,tCv1; uniform vec2 uRes; uniform float uAsp,uWhole,uGlow,uPaper; uniform vec2 uPtr; uniform vec4 uBeam[12]; uniform float uBeamA;
+uniform sampler2D tCv0,tCv1; uniform vec2 uRes; uniform float uAsp,uWhole,uGlow,uPaper; uniform vec2 uPtr; uniform vec4 uBeam[12],uTell; uniform float uBeamA; uniform sampler2D tDec;
 void main(){vec2 p=(vUv-.5)*vec2(uAsp,1.),e=vec2(max(1.,uRes.y/900.))/uRes;vec3 c=texture(tCv0,vUv).rgb;vec4 q=texture(tCv1,vUv);
   float hx=texture(tCv1,vUv+vec2(e.x,0.)).r-texture(tCv1,vUv-vec2(e.x,0.)).r,hy=texture(tCv1,vUv+vec2(0.,e.y)).r-texture(tCv1,vUv-vec2(0.,e.y)).r;
   float br=1.-uWhole;
@@ -580,6 +580,8 @@ void main(){vec2 p=(vUv-.5)*vec2(uAsp,1.),e=vec2(max(1.,uRes.y/900.))/uRes;vec3 
   vec2 to=uPtr-p;float dl=length(to);vec2 L=to/max(dl,.05);float s=dot(vec2(hx,hy),L);float wv=(sin(p.x*uRes.y*1.35)*sin(p.y*uRes.y*1.35))*.5;s+=wv*.05*(1.-.5*q.g);float near=exp(-dl*dl*1.6);
   c*=1.+s*mix(.060,.085,q.g)*(.6+.8*near);c+=vec3(1.,.93,.78)*pow(clamp(s*1.6,0.,1.),2.)*.03*near;
   {float an=(q.b-.5)*6.28319;c*=1.+(1.-q.g)*br*.13*dot(vec2(cos(an),sin(an)),L)*exp(-dl*dl*1.4);}
+  // what time it is where you're winding
+  if(uTell.w>.01){vec2 g=(p-uTell.xy)/.070;{vec2 b=max(abs(g-vec2(1.35,.5))-vec2(1.2,.35),0.);c*=1.-.52*uTell.w*exp(-dot(b,b)*3.2);}float mn=floor(uTell.z+.5),hr=6.+floor(mn/60.),mi=mod(mn,60.),two=step(9.5,hr),x=g.x/.62+1.-two;if(g.y>0.&&g.y<1.&&x>1.-two&&x<4.35){float k=0.,gx=0.;if(x<1.){k=1.;gx=x;}else if(x<2.){k=mod(hr,10.);gx=x-1.;}else if(x<2.35){k=10.;gx=(x-2.)/.35*.5+.25;}else if(x<3.35){k=floor(mi/10.);gx=x-2.35;}else{k=mod(mi,10.);gx=x-3.35;}float gl=1.-textureLod(tDec,vec2((k+clamp(gx,.02,.98))/16.,g.y*.125),0.).r;float wear=smoothstep(.12,.36,vn(p*95.)*.6+.4*vn(p*22.));c=mix(c,vec3(.95,.88,.70),smoothstep(.35,.65,gl)*wear*.95*uTell.w);}}
   c=mix(c,c*c*(3.-2.*c),.34*br*(1.-uPaper*.6));c*=mix(1.,.92+.16*near,br*uGlow);float v=smoothstep(.45,1.05,length(p*vec2(1.1/max(uAsp,.7),1.)));c*=1.-.16*v;
   o=vec4(clamp(c,0.,1.),1.);}`;
 
@@ -705,7 +707,7 @@ export async function make(G, R, shapes) {
   const pieceM = mat(PIECE_V, TS_ + PIECE_F(noise), blend_, { ...u, ...G_(atlas) }), easel = stage_(pieces, pieceM); const underM = I.pass(TS_ + UNDER_F(noise), { ...u, ...G_(full) }), copyM = I.pass(`layout(location=0) out vec4 o; in vec2 vUv; uniform sampler2D tCv0; uniform vec4 uCrop; void main(){o=vec4(texture(tCv0,uCrop.xy+vUv*uCrop.zw).rgb,1.);}`, { tCv0: u.tCv0, uCrop: { value: new THREE.Vector4(.1, .2, .4, .8) } }); R.bin.push(underM, copyM);
   u.tSh.value = dt; let warm_ = 0;
   // hanging it: this is what the engine calls to put the picture up
-  Object.assign(info.hand.u, { tCv0: u.tCv0, tCv1: u.tCv1, uWhole: u.uWhole, uPtr: u.uPtr, uGlow: u.uGlow, uPaper: u.uPaper, uBeam: u.uBeam, uBeamA: u.uBeamA });
+  Object.assign(info.hand.u, { tCv0: u.tCv0, tCv1: u.tCv1, uWhole: u.uWhole, uPtr: u.uPtr, uGlow: u.uGlow, uPaper: u.uPaper, uBeam: u.uBeam, uBeamA: u.uBeamA, uTell: { value: new THREE.Vector4(0, 0, 0, 0) }, tDec: u.tDec });
 
   // ---- one piece, one view
   let asp = 1.6, T = 0, F = []; const out = [], poked = {}; let fresh = null;
@@ -724,7 +726,7 @@ export async function make(G, R, shapes) {
   // a few of the ruled edges run on, right through whatever's next to them
   function beams() { const L = []; for (const f of F) for (let i = 0; i < f.P.length; i++) if (f.edge[i] === 'h') { const p = f.P[i], q = f.P[(i + 1) % f.P.length], l = hypot(q[0] - p[0], q[1] - p[1]); L.push([l * (.6 + .8 * hash(f.i * 7 + i * 3)), p, q, l]); } L.sort((a, b) => b[0] - a[0]); u.uBeam.value.forEach((b, i) => { const e = L[i * 2]; if (!e) return b.set(0, 0, 0, 0); const [, p, q, l] = e, dx = (q[0] - p[0]) / l, dy = (q[1] - p[1]) / l, a = .03 + .16 * hash(i + 3), c = .03 + .20 * hash(i + 8); b.set(p[0] - dx * a, p[1] - dy * a, q[0] + dx * c, q[1] + dy * c); }); }
   function row(f) { const a = tF.image.data, o = f.i * ROW * 4, n = f.P.length, put = (k, ...v) => { for (let j = 0; j < 4; j++) a[o + k * 4 + j] = v[j]; }; for (let i = 0; i < EDGE; i++) { if (i >= n) { put(i, 0, 0, 9, -1); put(i + 8, 0, 1, 0, 0); continue; } const p = f.P[i], q = f.P[(i + 1) % n], dx = q[0] - p[0], dy = q[1] - p[1], L = hypot(dx, dy), nx = dy / L, ny = -dx / L, e = f.edge[i] || 'h', bow = f.cut ? 0 : (hash(f.seed * 3 + i) - .35) * .05 * L; put(i, nx, ny, nx * p[0] + ny * p[1], e === 'h' ? .75 + .25 * hash(i + f.seed) : e === 'l' ? .22 : 0); put(i + 8, -ny * (p[0] + q[0]) / 2 + nx * (p[1] + q[1]) / 2, L / 2, bow, e === 'o' ? .058 * f.k + .05 * L : 0); }
-    put(16, ...f.box); put(17, (f.i % NX) / NX, floor(f.i / NX) / NY, 1 / NX, 1 / NY); const big = max(f.box[2], f.box[3]), w = clamp(.0026 + big * .0125, .0040, .0088) * mix(1, .9, 1 - f.k); put(18, f.comb, w * 2.2, w, f.seed); const g = norm([f.g[0], f.g[1], 0]); put(19, g[0], g[1], f.g[2], f.g[3]); put(20, R.raw ? 1 : f.plain, f.cut, f.ghost, f.a); put(21, f.t[0], f.t[1], f.t[2], hash(f.seed)); const N = f.tell > .02 ? [-.075, -.02 - f.box[3] * .22, .062] : f.num; put(22, N ? f.x + N[0] * f.k : 0, N ? f.y + N[1] * f.k : 0, N ? N[2] * f.k : 0, f.m); const B_ = f.R || rig3(0, .1), L = norm(add(add(mul(B_[0], g[0] * .85), B_[1], g[1] * .6 + .30), B_[2], .42)); put(23, ...L, .62); put(24, f.air ?? 1, f.tell > .02 ? f.tell : 1, 0, 0); tF.needsUpdate = true; }
+    put(16, ...f.box); put(17, (f.i % NX) / NX, floor(f.i / NX) / NY, 1 / NX, 1 / NY); const big = max(f.box[2], f.box[3]), w = clamp(.0026 + big * .0125, .0040, .0088) * mix(1, .9, 1 - f.k); put(18, f.comb, w * 2.2, w, f.seed); const g = norm([f.g[0], f.g[1], 0]); put(19, g[0], g[1], f.g[2], f.g[3]); put(20, R.raw ? 1 : f.plain, f.cut, f.ghost, f.a); put(21, f.t[0], f.t[1], f.t[2], hash(f.seed)); const N = f.num; put(22, N ? f.x + N[0] * f.k : 0, N ? f.y + N[1] * f.k : 0, N ? N[2] * f.k : 0, f.m); const B_ = f.R || rig3(0, .1), L = norm(add(add(mul(B_[0], g[0] * .85), B_[1], g[1] * .6 + .30), B_[2], .42)); put(23, ...L, .62); put(24, f.air ?? 1, 1, 0, 0); tF.needsUpdate = true; }
 
 
   // ================================================================ playing with it
@@ -772,6 +774,7 @@ export async function make(G, R, shapes) {
     const held = !!s?.held && !leaving; if (held && !grab) { const f = act === 'broken' ? top_(ptr) : null; grab = { f, p: [...ptr], q: [...ptr], far: 0 }; } if (!held && grab) { if (grab.f && grab.far > .02) let_go(grab.f); grab = null; }
     if (grab) { const dx = ptr[0] - grab.q[0], dy = ptr[1] - grab.q[1]; grab.far = max(grab.far, hypot(ptr[0] - grab.p[0], ptr[1] - grab.p[1])); grab.q = [...ptr]; if (act === 'whole' && grab.far > .05) shatter(grab.p); if (grab.f && act === 'broken' && grab.far > .012) { wind(grab.f, dx, dy); idle = 0; } }
     idle += dt; if (act === 'broken') { if (!grab) { drift += dt; if (stir <= 0 && ta > plan().wait - (nth ? 0 : 0) && idle > 3.5) gather(nth > 3 || T > 150 ? 352 : favourite() ?? (seenM[plan().M] ? 352 : plan().M)); else life(dt); } if (T > 165 && idle > .5) gather(352); }
+    { const w = info.hand.u.uTell.value, on = grab?.f && grab.far > .012 && act === 'broken'; if (on) { w.x = clamp(grab.p[0] - .075, -asp / 2 + .02, asp / 2 - .19); w.y = clamp(grab.p[1] + .055, -.46, .40); w.z = grab.f.m; } w.w += ((on ? 1 : 0) - w.w) * (1 - exp(-dt * (on ? 10 : 1.6))); if (w.w < .01) w.w = 0; }
     MUS.F = F; if (act === 'gather') MUS.act = 'hush';
     // each piece
     for (const f of F) { const q = mid(f), sg = f.i % 2 ? 1 : -1, calm_ = calm ? .25 : 1; let sx = 0, sy = 0; if (act === 'broken') { sx = (ptr[0] * .22 * (.5 + .5 * hash(f.i + 2)) * -sg) * f.dev * calm_; sy = -ptr[1] * .10 * f.dev * calm_; const d = hypot(q[0] - ptr[0], q[1] - ptr[1]) / (.10 + max(f.box[2], f.box[3]) * .35); if (d < 1.4) f.vs += clamp(vel[0], -2.5, 2.5) * dt * 9 * exp(-d * d) * f.dev * calm_; }
@@ -816,9 +819,8 @@ export async function make(G, R, shapes) {
     const whole = u.uWhole.value; if (act === 'whole' && whole >= 1 && fullM === M_ && still && alive <= 0) return; // nobody's moving
     if (act !== 'whole' || whole < 1) { const L = []; for (const f of F) { const d = f.done; f.err = !d ? 99 : abs(f.m - d[0]) * .12 + abs(f.dev - d[1]) * 6 + abs(f.sway - d[2]) * 7 + abs(f.nod - d[3]) * 7 + (alive > 0 && T - d[4] > .05 ? .3 + (T - d[4]) * 4 : 0); if (f.err > .02) L.push(f); } L.sort((a, b) => b.err - a.err); const n = jump || first_ ? 99 : low ? 3 : 5; let k = 0; for (const f of L) { if (k++ >= n) break; see(f); } }
     if ((act === 'whole' || (act === 'gather' && ta > last_ - .5)) && (fullM !== M_ || alive > 0)) { seeAll(M_); fullM = M_; }
-    let all = resized || jump || first || act === 'whole' || whole > 0 || u.uPaper.value !== paper_; paper_ = u.uPaper.value; first = false; for (const f of F) { const k = [f.plain, f.a, f.tell, f.m === f.was_m ? 0 : 1].join(); if (k !== f.key_) { f.key_ = k; f.fresh_ = 1; } f.was_m = f.m; if (f.fresh_) { row(f); mark(f.box); f.fresh_ = 0; } }
-    if (act === 'broken' && ta > 3 && drift > 2.5) { drift = 0; frame_(); }
-    up_(all); still = act === 'whole' && whole >= 1; }
+    let all = resized || jump || first || act === 'whole' || whole > 0 || u.uPaper.value !== paper_; paper_ = u.uPaper.value; first = false; for (const f of F) { const k = [f.plain, f.a, f.m === f.was_m ? 0 : 1].join(); if (k !== f.key_) { f.key_ = k; f.fresh_ = 1; } f.was_m = f.m; if (f.fresh_) { row(f); mark(f.box); f.fresh_ = 0; } }
+    up_(all); if (act === 'broken' && ta > 3 && drift > 2.5) { drift = 0; frame_(); } still = act === 'whole' && whole >= 1; }
   let soil = null; const mark = b => { const e = .034; soil = soil ? [min(soil[0], b[0] - e), min(soil[1], b[1] - e), max(soil[2], b[0] + b[2] + e), max(soil[3], b[1] + b[3] + e)] : [b[0] - e, b[1] - e, b[0] + b[2] + e, b[1] + b[3] + e]; };
   const up_ = all => { if (!all && !soil) return; const w = cv.width, h = cv.height; if (all) cv.scissorTest = false; else { const x0 = clamp(floor((soil[0] / asp + .5) * w), 0, w), x1 = clamp(ceil((soil[2] / asp + .5) * w), 0, w), y0 = clamp(floor((soil[1] + .5) * h), 0, h), y1 = clamp(ceil((soil[3] + .5) * h), 0, h); if (x1 <= x0 || y1 <= y0) { soil = null; return; } cv.scissor.set(x0, y0, x1 - x0, y1 - y0); cv.scissorTest = true; } soil = null; I.fs(underM, cv); if (u.uWhole.value < 1) { r.autoClear = false; r.setRenderTarget(cv); r.render(easel, eye); r.autoClear = true; } cv.scissorTest = false; };
   // before anybody looks: paint the whole thing once, and hang a bit of it on the café wall
