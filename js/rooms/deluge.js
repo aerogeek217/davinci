@@ -3,9 +3,19 @@
 import * as THREE from '../lib/three.module.js';
 import { Build, V, rnd, curve, geometry, stand } from '../build.js';
 import { at, mat } from '../kit.js';
+import { line, chords, sing } from '../score.js';
 export const info = { lights: 2, sun: 'day' };
 export const print = [0x17130f, 0x3d4247, 0x8b8674, 0xd3c4a0, 0xf8efd8];
-export const band = { bpm: 50, lute: .8, organ: .6, sparse: .7, wet: .75 };
+// the bass goes down a step at a time and never gets to the bottom. The high strings come in like weather, and a horn calls over it from somewhere dry
+const DOWN = chords('d2 d4 f4 a4 | c#2 c#4 e4 a4 | c2 c4 e4 a4 | b1 b3 d4 g4 | bb1 bb3 d4 f4 | a1 a3 c#4 e4 | g1 bb3 d4 g4 | a1 a3 c#4 e4');
+const ROW = line(`a3 . . f3 . . | e3 . . a3 . . | c4 . . a3 . e3 | g3 . b3 d4 . . | f4 . . d4 . bb3 | c#4 . . a3 . . | g3 . bb3 d4 . . | c#4 . . e4 . .`, 6);
+const CALL = line(`d4 . . a4 . . | a4 . g4 e4 . . | e4 . . a4 . . | b4 . . g4 . . | bb4 . a4 f4 . . | e4 . . c#4 . . | d4 . g4 bb4 . . | a4 . . . . -`, 6);
+export const band = { bpm: 50, level: 2.2, beats: 6, wet: .7, cast: { pluck: 'pizz', organ: 'strings', hand: null }, players: ['trem', 'contra', 'cello', 'horn', 'violin', 'kit'], scale: [38, 41, 43, 45, 50, 53, 55, 57, 62],
+  finger(S, y, t) { S.play('cello', [38, 41, 45, 50, 53, 57, 62][Math.floor((y * .5 + .499) * 7)], t, .5, .5, { release: .6 }); S.play('contra', 38, t, .4, .3, { release: .5 }); },
+  tune(S, t, e, bar, s) { const b = bar % 8, verse = Math.floor(bar / 8) % 4, c = DOWN[b], up = c[0] < 33 ? 12 : 0, low = verse === 2 ? .55 : 1; if (e === 0) { S.play('contra', c[0] + up, t, s * 5.8, .40 * low, { attack: .12, release: .4 }); if (verse) S.hit('gongbig', t, b ? .03 : .10, { rate: .7 }); }
+    if (e % 3 === 0 && verse !== 2) { S.hit('kick', t, e ? .12 : .24, { rate: .7 }); }
+    if (verse && e === 0) for (const m of c.slice(1)) S.play('trem', m, t + Math.random() * .1, s * 6, .15 * low, { attack: s * 2, release: .9, swell: b % 2 ? 0 : .8 }); // it heaves
+    if (verse !== 3) sing(S, 'cello', ROW, b, e, t, s, .44 * (verse === 2 ? .8 : 1), { attack: .07, release: .3, vib: 10 }); if (verse === 1 || verse === 3) sing(S, 'horn', CALL, b, e, t, s, verse === 3 ? .40 : .26, { attack: .09, release: .5 }); if (verse === 3) sing(S, 'violin', CALL, b, e, t + .03, s, .20, { up: 12, attack: .12, vib: 14 }); } };
 export const says = [["First show the clouds scattered and torn.", "Leonardo"], ["Emptying the boats of the rain water.", "Leonardo"]];
 const TAU = Math.PI * 2, NC = 96, NR = 48, SP = 4;
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), sm = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t;

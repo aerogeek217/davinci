@@ -418,12 +418,12 @@ export const says = [["Careful with that knob. It isn't for the lamp."], ["Someb
 const mood = { q: 0, hard: 0 }, HZ = m => 440 * Math.pow(2, (m - 69) / 12);
 const BASS = [[50, 57, 62], [50, 57, 66], [45, 57, 61], [45, 55, 61], [45, 55, 64], [45, 55, 61], [50, 57, 62], [50, 54, 57], [43, 55, 59], [43, 55, 62], [50, 57, 62], [47, 54, 62], [52, 56, 62], [45, 55, 61], [50, 57, 66], [50, 57, 62]];
 const AIR = [[78, 0, 0, 0, 81, 0], [78, 0, 74, 0, 0, 0], [76, 0, 0, 0, 79, 0], [76, 0, 73, 0, 0, 0], [71, 0, 73, 0, 76, 0], [79, 0, 0, 0, 76, 0], [78, 0, 0, 0, 0, 0], [0, 0, 69, 0, 74, 0], [83, 0, 0, 0, 81, 0], [79, 0, 74, 0, 0, 0], [78, 0, 0, 0, 81, 0], [78, 0, 74, 0, 71, 0], [74, 0, 73, 0, 71, 0], [69, 0, 76, 0, 73, 0], [74, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]];
-export const band = { bpm: 108, lute: 1, wet: .42, cut: 5200, beats: 6, tune(S, t, e, bar, s) {
-  const q = mood.q, R = Math.random, key = (m, t, v, l = 1.3) => { S.tone(HZ(m), t, l, v, 'triangle', S.band, .004, l * .97); S.tone(HZ(m) * 2.003, t, l * .5, v * .28, 'sine', S.band, .003, l * .48); };
+export const band = { bpm: 108, level: 2.5, wet: .42, cut: 5200, beats: 6, cast: { pluck: 'felt', hand: 'vibes', organ: 'strings' }, players: ['vibes', 'bass', 'kit'], scale: [57, 59, 61, 62, 64, 66, 69, 71, 73, 74, 76, 78, 81], tune(S, t, e, bar, s) {
+  const q = mood.q, R = Math.random, key = (m, t, v, l = 1.3) => { S.play('vibes', m, t, l * 1.2, v * 3, { release: .5, pan: Math.random() * q * 1.6 - q * .8 + .15 * (1 - q) }); };
   if (mood.hard > .1) { if (e % 2 === 0) { S.hiss(t, .03, .10, 2100, 'bandpass', 3, .002); S.tone(180, t, .05, .10, 'square', S.lp, .001, .045); } return; } // much too solid for music
-  if (e % 2 === 0) S.hiss(t, .018, .012 * (1 - q), e ? 3300 : 2500, 'bandpass', 4, .002);
+  if (e % 2 === 0) S.hit(e ? 'hatfoot' : 'ghost', t, .07 * (1 - q));
   if (q > .86) { if (e % 3 === 0 && R() < .62) { const n = 3 + Math.floor(R() * 6), f = 2112 * (.25 - 1 / (n * n)) * (R() < .3 ? .5 : 1); S.tone(f, t, 6, .05, 'sine', S.band, 2.2, 3.4); S.tone(f * 1.002, t, 6, .035, 'sine', S.band, 2.6, 3); } return; } // the visible lines of hydrogen, brought down to where you can hear them
-  const at = b => ((b % 16) + 16) % 16, c = BASS[at(bar)], soft = 1 - q * .6; if (e === 0) S.pluck(c[0], t, .36 * soft); else if (e === 2 || e === 4) { S.pluck(c[1], t, .16 * soft); S.pluck(c[2], t + .012, .16 * soft); }
+  const at = b => ((b % 16) + 16) % 16, c = BASS[at(bar)], soft = 1 - q * .6; if (e === 0) S.play('bass', c[0] - 12 * (c[0] > 47), t, s * 3.6, .50 * soft); else if (e === 2 || e === 4) { S.pluck(c[1], t, .16 * soft); S.pluck(c[2], t + .012, .16 * soft); }
   const say = (b, v) => { const m = AIR[at(b)][e]; if (m) key(m + (q > .5 && R() < q * .5 ? (R() < .5 ? .3 : -.25) : 0), t + (R() < q ? R() * .12 : 0), v); }; say(bar, .12 * (1 - q * .5)); if (q > .18) say(bar + 2, .07 * ss(.18, .5, q)); if (q > .4) say(bar + 5, .055 * ss(.4, .7, q)); if (q > .6) say(bar - 3, .05);
 } };
 export function geo(art, Q) {

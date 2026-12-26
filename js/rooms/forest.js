@@ -8,7 +8,15 @@ const TAU = Math.PI * 2;
 const mix = (a, b, t) => a + (b - a) * t, sat = x => Math.max(0, Math.min(1, x)), ss = (a, b, x) => { const t = sat((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const info = { lights: 4 };
 export const print = [0x0d0a0e, 0x33241f, 0x8a5c38, 0xdcb77c, 0xfff3d4];
-export const band = { bpm: 52, lute: .8, organ: .35, sparse: .75, wet: .8, cut: 1500 };
+// one says it, the next one says it nearly right, and so on through the wood. After sixteen trees it's back at the oak
+const WHISPER = [62, 0, 65, 67, 0, 69, 0, 0], ROOTS5 = [50, 53, 55, 57, 60, 62, 65, 67, 69, 72, 74, 77, 79], BED = [38, 38, 34, 34, 41, 41, 36, 36], WHO = ['bassoon', 'marimba', 'clarinet', 'kalimba'];
+let word = WHISPER.slice();
+const mishear = () => { for (let k = 0; k < 9; k++) { const i = Math.floor(Math.random() * 8), j = Math.floor(Math.random() * 8), r = Math.random(); if (r < .6 && word[i]) { const q = ROOTS5.indexOf(word[i]) + (Math.random() < .5 ? 1 : -1); if (q > 3 && q < 11) { word[i] = ROOTS5[q]; return; } } else if (r >= .6 && i !== j && word[i] && !word[j] && j) { word[j] = word[i]; word[i] = 0; return; } } };
+export const band = { bpm: 60, level: 2.2, beats: 8, wet: .7, cut: 3400, cast: { pluck: 'marimba', hand: 'marimba', organ: 'clarinet' }, players: ['bassoon', 'clarinet', 'kalimba', 'contra', 'kit'], scale: ROOTS5,
+  tune(S, t, e, bar, s) { const n = bar % 32, turn = n >> 1, w = WHO[turn % 4], root = BED[(bar >> 1) % 8]; if (e === 0 && n % 2 === 0) { if (!turn) word = WHISPER.slice(); else mishear(); }
+    if (e === 0) S.play('contra', root < 36 ? root + 12 : root, t, s * 7.6, .22, { attack: .4, release: .8 }); if (e % 4 === 2) S.play('marimba', root + (e > 4 ? 19 : 12), t, undefined, .15, { pan: .3 }); if (e === 5 && bar % 2) S.hit('wood2', t, .06, { rate: .7, pan: -.4 });
+    const m = word[e]; if (m && n % 2 === 0) { let l = 1; while (e + l < 8 && !word[e + l]) l++; const o = { pan: -.6 + (turn % 5) * .3, attack: .04, release: .2 }, held = w === 'bassoon' || w === 'clarinet'; S.play(w, w === 'bassoon' ? m - 12 : m, t + Math.random() * .02, held ? Math.min(l, 2.5) * s * .92 : undefined, w === 'kalimba' ? .42 : .34, o); }
+    if (m && n % 2 === 1 && Math.random() < .55) S.play('kalimba', m + (m < 68 ? 12 : 0), t + s * .5, undefined, .10, { pan: .7 }); } }; // and somebody a long way down the line
 export const says = [["Tell the little ones there's a hare.", 'the old oak'], ["Louder this time. A hare.", 'the old oak']];
 // ---- the shape of what's down there: soft lumps, melted together
 // [kind, x, y, z, rx, ry, rz, tilt, melt, hair length, how pale, which way the hair lies]

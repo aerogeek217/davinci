@@ -157,13 +157,14 @@ const CH = [[55, 59, 62], [54, 57, 62], [52, 55, 59], [48, 55, 60], [55, 59, 62]
 const BOTH = [[74, 0, 71, 0, 72, 0], [69, 0, 0, 0, 66, 0], [67, 0, 71, 0, 76, 0], [74, 0, 72, 0, 0, 0], [71, 0, 74, 0, 79, 0], [76, 0, 0, 0, 72, 0], [74, 0, 72, 0, 69, 0], [66, 0, 0, 0, 0, 0], [74, 0, 71, 0, 72, 0], [69, 0, 0, 0, 74, 0], [76, 0, 79, 0, 78, 0], [74, 0, 0, 0, 71, 0], [72, 0, 76, 0, 74, 0], [71, 0, 67, 0, 71, 0], [69, 0, 72, 0, 66, 0], [67, 0, 0, 0, 0, 0]];
 const HERS = [[83, 0, 0, 86, 0, 0], [81, 0, 0, 0, 0, 78], [79, 0, 0, 83, 0, 0], [84, 0, 0, 0, 0, 79], [86, 0, 0, 83, 0, 0], [84, 0, 0, 0, 0, 81], [81, 0, 0, 78, 0, 0], [81, 0, 0, 0, 0, 0]], HIS = [[55, 0, 59, 59, 62, 0], [57, 0, 62, 0, 0, 0], [52, 0, 59, 59, 55, 0], [60, 0, 55, 0, 0, 0], [59, 0, 55, 55, 62, 0], [57, 0, 60, 0, 0, 0], [57, 0, 62, 62, 57, 0], [54, 0, 0, 0, 0, 0]];
 const now_ = { near: 0, wed: 0 };
-export const band = { bpm: 80, wet: .6, beats: 6, tune(S, t, e, bar, s) {
+export const band = { bpm: 80, level: 2.7, wet: .6, beats: 6, cast: { pluck: 'harp', hand: 'harp', organ: 'church' }, players: ['flute', 'bassoon', 'church', 'tubular', 'strings'], scale: [55, 57, 59, 62, 64, 66, 67, 71, 74, 76, 78, 79, 83], tune(S, t, e, bar, s) {
   const b = bar % 16, c = CH[b], k = now_.near, F = m => 440 * 2 ** ((m - 69) / 12), us = BOTH[b][e], j = Math.random() < k * k * 1.05;
   if (e === 0) S.pluck(c[0] - 12, t, .30); else if ((e === 2 || e === 4) && (k > .15 || bar % 2)) { S.pluck(c[1], t, .10 + .06 * k); S.pluck(c[2], t + .012, .10 + .06 * k); }
   const a = j ? us : HERS[b % 8][e], h = j ? us : HIS[b % 8][e];
-  if (a) { S.tone(F(j ? a : a), t, s * 2.6, .050, 'sine', S.band, .02, s * 1.6); S.tone(F(a) * 3, t, s * .9, .006, 'sine', S.band, .01, s * .6); }
-  if (h) S.pluck(j ? h - (k > .9 ? 0 : 12) : h, t + .01, .24 + .06 * k);
-  if (now_.wed && e === 0) { for (const m of c) S.organ(m, t, s * 6.1, .030); if (bar % 2 === 0) for (const [r, v, l] of [[1, .035, 3.4], [2.4, .014, 1.8], [3, .010, 1.2]]) S.tone(F(c[2] + 12) * r, t, l, v, 'sine', S.band, .004, l * .95); }
+  const till = L => { let l = 1; while (e + l < 6 && !L[e + l]) l++; return l * s * .95; };
+  if (a) S.play('flute', a, t, till(j ? BOTH[b] : HERS[b % 8]), .27, { attack: .05, release: .2, vib: 10 });
+  if (h) S.play('bassoon', h - (j ? 12 : 0), t + .01, till(j ? BOTH[b] : HIS[b % 8]), .30 + .06 * k, { attack: .04, release: .16, vib: 5 });
+  if (now_.wed && e === 0) { for (const m of c) S.organ(m, t, s * 6.1, .030); if (bar % 2 === 0) S.play('tubular', c[2] + 12, t, undefined, .22); }
 } };
 
 // ---- shapes that aren't in the net

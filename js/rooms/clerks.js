@@ -386,7 +386,8 @@ const FROM = { asleep: "Came here straight from bed.", teacup: "Was a teaspoon u
 
 export const info = { lights: 3 };
 export const print = [0x0c0d12, 0x343c49, 0x7d8890, 0xc9cbc4, 0xf1efe6];
-export const band = { bpm: 92, beats: 6, wet: .42 };
+export const band = { bpm: 92, level: 4.5, beats: 6, wet: .3, cast: { pluck: 'pizz', hand: null, organ: 'bassoon' }, players: ['oboe', 'clarinet', 'bassoon', 'glock', 'kit'],
+  finger(S, y, t) { S.hit('wood', t, .3, { rate: 1.1 + y * .3 }); S.hit('wood2', t + .07, .16, { rate: 1.3 + y * .3 }); } };
 export const says = [["Don't mind us."], ["We've kept your file open."]];
 
 // ---- etched, not drawn. All the shading is lines, and the lines stay on the things
@@ -489,9 +490,10 @@ const SHOP = { work: 1 };
 const BASS = [38, 38, 33, 33, 33, 33, 38, 38, 38, 43, 43, 38, 40, 33, 38, 38], UPPER = [[62, 65], [62, 65], [61, 67], [61, 67], [61, 64], [61, 67], [62, 65], [62, 65], [60, 66], [62, 67], [62, 70], [62, 65], [62, 68], [61, 67], [62, 65], [62, 65]];
 const AIR = [[74, 0, 77, 0, 76, 74], [81, 0, 0, 0, 77, 0], [79, 0, 76, 0, 73, 0], [76, 0, 0, 0, 0, 0], [73, 0, 76, 0, 79, 78], [82, 0, 0, 0, 79, 0], [77, 0, 81, 0, 77, 0], [74, 0, 0, 0, 0, 0], [78, 0, 81, 0, 84, 0], [82, 0, 79, 0, 74, 0], [82, 81, 79, 0, 77, 0], [77, 0, 0, 0, 74, 0], [76, 0, 80, 0, 83, 0], [81, 0, 79, 0, 76, 0], [74, 0, 73, 0, 74, 0], [62, 0, 0, 0, 0, 0]];
 band.tune = (S, t, e, bar) => { const w = SHOP.work, n0 = max(0, bar - 2), b = bar < 2 ? 0 : n0 % 16, again = floor(n0 / 16) % 2; if (w < .04) return;
-  if (e % 2 === 0) S.hiss(t, .018, .020 + .02 * w * (e ? .6 : 1), e ? 2600 : 1900, 'bandpass', 5, .002); if (w < .22) return;
-  if (e === 0) S.pluck(BASS[b], t, .30 * w); else if (e % 2 === 0) for (const n of UPPER[b]) S.pluck(n, t + rnd(e + bar) * .008, .11 * w); if (w < .45 || bar < 2) return;
-  const n = AIR[b][e]; if (n) { const v = .034 * w * (e ? .8 : 1); S.tone(440 * 2 ** ((n + (again && e === 4 && b % 4 === 3 ? 1 : 0) - 69) / 12), t, .20, v, 'triangle', S.band, .006, .16); S.pluck(n, t, .12 * w); } };
+  for (let i = 0; i < 2; i++) if ((!i && e % 2 === 0) || Math.random() < w * .42) S.hit(i ? 'wood2' : 'wood', t + i * .163, (.05 + .06 * w) * (e || i ? .6 : 1), { rate: 1.5 + .25 * Math.random(), pan: Math.random() * 1.4 - .7 }); if (w < .22) return; // the typing pool
+  if (e === 0) S.play('pizz', BASS[b], t, undefined, .44 * w); else if (e % 2 === 0) UPPER[b].forEach((n, i) => S.play('clarinet', n, t + rnd(e + bar) * .008, .11, (i ? .15 : .18) * w, { pan: .3 - i * .2, release: .05 })); if (w < .45 || bar < 2) return;
+  if (b % 4 === 3 && e === 3) { S.play('glock', 98, t, undefined, .10 * w); S.hiss(t + .16, .24, .03 * w, 1500, 'bandpass', 1.4, .05, 700); } // ting, and back to the margin
+  const n = AIR[b][e]; if (n) { const v = .30 * w * (e ? .82 : 1), wrong = again && e === 4 && b % 4 === 3 ? 1 : 0, long = AIR[b].slice(e + 1).every(x => !x) ? 2.2 : .62; S.play(again ? 'oboe' : 'bassoon', n - (again ? 0 : 12) + wrong, t, (30 / 92) * long, v, { attack: .02, release: .08 }); } };
 
 export function make(C, R, G) {
   const { U, u } = C, A = V(), B = V(), M = new THREE.Matrix4(), M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4(), rng = C.rng || Math.random, low = C.Q?.low, calm = C.calm, snd = () => C.sound.c && C.sound.on ? C.sound : null, soon = (s, f) => jobs.push([s, f]); let jobs = [];

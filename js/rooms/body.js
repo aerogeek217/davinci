@@ -2,9 +2,19 @@
 // Here it is. You go in by a vein and nothing ever stops branching.
 import * as THREE from '../lib/three.module.js';
 import { Build, V, rnd, curve, geometry } from '../build.js';
+import { line, sing } from '../score.js';
 export const info = { lights: 3 };
 export const print = [0x14060a, 0x4a0f16, 0x9c2a22, 0xe08a5a, 0xffe6c0];
-export const band = { bpm: 50, lute: .7, organ: .5, sparse: .7, wet: .8 };
+// low and close, at the speed of the pulse. A cello going round and round, and a clarinet at the bottom of its voice
+const UNDER = line(`d2 . . a2 . c3 | d2 . . a2 . . | c2 . . g2 . e2 | b1 . . g2 . . | bb1 . . f2 . bb2 | a1 . . f2 . . | g1 . . d2 . g2 | a1 . . e2 . c#3`, 6);
+const REED = line(`d4 . . . e4 f4 | a4 . . . g4 f4 | g4 . e4 c4 . e4 | d4 . . . . b3 | bb3 . d4 f4 . d4 | c4 . . a4 . g4 | bb4 . a4 g4 . d4 | e4 . . c#4 . -
+  | d4 . f4 a4 . d5 | c5 . . a4 . f4 | e4 . g4 c5 . b4 | b4 . . g4 . d4 | f4 . bb4 d5 . c5 | c5 . . a4 . . | g4 . bb4 d5 . bb4 | a4 . . e4 . c#4`, 6);
+const RIB = line(`- - - - - - | - - - - - - | - - - - - - | - - - - - - | f3 . . . . . | f3 . . . . . | g3 . . . . . | a3 . . g3 . . | a3 . . . . . | f3 . . . . . | g3 . . . . . | g3 . . . . . | f3 . . . . . | f3 . . . . . | bb3 . . . . . | a3 . . . . .`, 6);
+export const band = { bpm: 51, level: 3.0, beats: 6, wet: .7, cut: 3800, cast: { pluck: 'pizz', organ: 'contra', hand: null }, players: ['cello', 'clarinet', 'horn', 'contra', 'kit'],
+  finger(S, y, t) { S.hit(y > 0 ? 'framehand' : 'framesoft', t, .5, { rate: 1 + y * .25 }); },
+  tune(S, t, e, bar, s) { const b = bar % 24, o = { attack: .06, release: .3 }; sing(S, 'cello', UNDER, bar, e, t, s, .36, { ...o, up: 12 * +(UNDER[bar % 8][e]?.[0] < 36), bright: 1500 }); if (e === 0) S.play('contra', UNDER[bar % 8][0][0] < 32 ? UNDER[bar % 8][0][0] + 12 : UNDER[bar % 8][0][0], t, s * 5.6, .22, { attack: .3, release: .5 });
+    if (bar > 1 && b < 16) sing(S, 'clarinet', REED, b, e, t, s, .34, { attack: .07, bright: 2600 }); if (bar > 15) sing(S, 'horn', RIB, bar % 16, e, t, s, .20, { attack: .5, release: .8, bright: 1400 });
+    if (e % 2 === 0) { S.hit('framesoft', t, e ? .14 : .22, { rate: .8 }); S.hit('framesoft', t + s * .42, .09, { rate: .72 }); } } };
 export const says = [["All the branches of a tree at every stage of its height when put together are equal in thickness to the trunk.", 'Leonardo'], ["It never once stopped while you were away."]];
 
 const TAU = Math.PI * 2, PI = Math.PI;

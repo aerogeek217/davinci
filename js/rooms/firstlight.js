@@ -6,7 +6,11 @@ export const info = { lights: 3 };
 const TAU = Math.PI * 2, PI = Math.PI, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const FOGGY = [0x8c3416, 0xc9612c, 0xf09a50, 0xfdd38c, 0xfff6dc], NIGHT = [0x070b22, 0x16225a, 0x4a62a4, 0xe2cfa0, 0xfff8e2];
 export const print = NIGHT;
-export const band = { bpm: 50, organ: .35, sparse: 1, wet: .95, cut: 2400 };
+// there's only one note so far. Everything else you hear is already inside it: twice as fast, three times, five times, seven
+const D1 = 26, over = n => D1 + 12 * Math.log2(n), LADDER = [[1], [1, 2], [2, 3], [1, 3], [2, 4], [3, 5], [2, 6], [3, 7], [4, 6], [5, 8], [6, 9], [3, 10], [4, 7], [6, 11], [8, 12], [2, 5]];
+export const band = { bpm: 44, level: 2.1, beats: 8, wet: .95, cut: 4200, cast: { pluck: 'vibes', organ: 'strings', hand: 'glasses' }, players: ['contra', 'cello', 'strings', 'bowvibes', 'glasses'],
+  finger(S, y, t) { const n = 5 + Math.floor((y * .5 + .499) * 8); S.play('glasses', Math.min(77, over(n)), t, 1.2, .26, { attack: .12, release: 1.6 }); S.play('bowvibes', over(n + 3), t + .05, 1.6, .10, { attack: .3, release: 1.8 }); },
+  tune(S, t, e, bar, s) { if (e) return; const o = { attack: 3.2, release: 3.4 }; if (bar % 2 === 0) S.play('contra', D1 + 12, t, s * 15, .26, o); (LADDER[bar % 16]).forEach((n, i) => { const m = over(n), w = m < 37 ? 'contra' : m < 58 ? 'cello' : n % 2 ? 'glasses' : 'bowvibes'; S.play(w, w === 'glasses' && m > 76 ? m - 12 : m < 30 ? m + 12 : m, t + i * s * 2, s * 11, m < 58 ? .17 : .12, o); }); } };
 export const says = [["Go on, touch it."], ["Somebody's been here."]];
 const HH = 50;
 

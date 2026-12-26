@@ -3,6 +3,7 @@ import * as THREE from '../lib/three.module.js';
 import { NOISE, U } from '../ink.js';
 import { Build, V, rnd, curve } from '../build.js';
 import { at, mat } from '../kit.js';
+import { line, chords, sing } from '../score.js';
 const PI = Math.PI, TAU = PI * 2, E = (x, y, z) => new THREE.Euler(x, y, z), v4 = (...a) => new THREE.Vector4(...a);
 const { sin, cos, exp, sqrt, abs, min, max, atan2, hypot } = Math;
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k;
@@ -113,7 +114,15 @@ const DOG = { vhead: `uniform mat4 uBone[${NBONE}];`, vobj: `{float a=floor(k.z+
 
 export const info = { lights: 4, lens: LENS };
 export const print = [0x111726, 0x2b3f5a, 0x617f90, 0xbcc6b6, 0xf4f1de];
-export const band = { bpm: 52, lute: .8, sparse: .7, wet: .6 };
+// a waltz with a hole in it. Every other line stops short of the note it's been heading for, and the piano knows to step round it. Second time through, something low has a go
+const NEARLY = line(`a4 . . d5 . f5 | e5 . d5 - - - | bb4 . . d5 . g5 | f5 . d5 - - - | c5 . . f5 . a5 | g5 . e5 - - - | e5 . c#5 a4 . g4 | - - - - - -
+  | d5 . . bb4 . d5 | c5 . a4 - - - | bb4 . . g4 . bb4 | a4 . f#4 - - - | g4 . bb4 d5 . g5 | f5 . . a4 . . | g4 . e4 c#4 . . | - - - - - -`, 6);
+const STEP = chords('d3 a3 f4 | d3 a3 f4 | g2 bb3 d4 | g2 bb3 d4 | f2 a3 c4 | c3 g3 bb3 | a2 g3 c#4 | d3 | bb2 f3 d4 | a2 f3 c4 | g2 d3 bb3 | d3 a3 c4 | g2 bb3 d4 | a2 f3 d4 | a2 g3 c#4 | d3');
+const GONE = { 1: 53, 3: 50, 5: 53, 7: 50, 9: 53, 11: 55, 15: 50 };
+export const band = { bpm: 84, level: 2.4, beats: 6, wet: .5, cast: { pluck: 'piano', hand: 'piano', organ: 'bassoon' }, players: ['oboe', 'bassoon'], scale: [57, 58, 62, 64, 65, 67, 69, 70, 74, 76, 77],
+  tune(S, t, e, bar, s) { const n = bar % 36, b = n % 16, c = STEP[b], again = n > 15; if (n > 31) { if (n === 33 && e === 0) S.play('piano', 50, t, undefined, .2); return; } // and now and then nobody plays
+    if (c.length > 1) { if (e === 0) S.play('piano', c[0], t, undefined, .30); else if (e % 2 === 0 && !(GONE[b] && e === 4)) S.play('piano', c[e / 2], t + Math.random() * .01, .5, .17); }
+    sing(S, again ? 'oboe' : 'piano', NEARLY, b, e, t, s, again ? .28 : .36, again ? { attack: .05, release: .16, vib: 9 } : { ring: 1 }); if (again && GONE[b] && e === 3 && b % 4 === 3) S.play('bassoon', GONE[b], t + .08, s * 2.4, .28, { attack: .06, from: -.6, slide: .2, release: .3 }); } };
 export const says = [["Mind the dog."], ["He won't move. Go round."]];
 
 export const surf = {

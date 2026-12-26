@@ -525,15 +525,15 @@ export const geo = () => ({});
 let many = 0; // 0: one kitchen. 1: too many to count
 const TUNE = [[76, 0, 79, 0, 81, 0, 79, 0], [76, 0, 72, 0, 0, 74, 76, 0], [77, 0, 81, 0, 79, 0, 77, 0], [74, 0, 0, 71, 0, 0, 67, 0], [76, 0, 79, 0, 84, 0, 83, 0], [81, 0, 0, 79, 0, 76, 0, 0], [77, 0, 76, 0, 74, 0, 71, 0], [72, 0, 0, 0, 0, 0, 0, 0]], UNDER = [[48, 64, 67, 71], [45, 60, 64, 67], [50, 65, 69, 72], [43, 59, 65, 67], [48, 64, 67, 71], [41, 60, 64, 69], [43, 62, 65, 71], [48, 64, 67, 69]];
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
-export const band = { bpm: 104, beats: 8, wet: .3, tune(S, t, e, bar, s) {
+export const band = { bpm: 104, level: 2.0, beats: 8, wet: .3, cast: { pluck: 'upright', pipe: 'clarinet', organ: 'strings', hand: 'upright' }, players: ['bass', 'clarinet', 'glock', 'marimba', 'strings', 'kit'], scale: [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84], tune(S, t, e, bar, s) {
   const b = bar % 8, ch = UNDER[b], m = TUNE[b][e], off = e % 2 ? s * .22 : 0; t += off; // a bit of a swing
   if (many < .97 && m && (bar >= 1 || e)) S.pluck(m, t, .3);
-  if (e === 0) S.pluck(ch[0], t, .34); if (e === 4) S.pluck(ch[0] + (b % 2 ? 7 : -5) , t, .24);
-  if (many > .1 && (e === 2 || e === 6)) for (let i = 1; i < 4; i++) S.pluck(ch[i], t + i * .012, .11);
+  if (e === 0) S.play('bass', ch[0] - (ch[0] > 47 ? 12 : 0), t, s * 3.4, .50); if (e === 4) S.play('bass', ch[0] - (ch[0] > 47 ? 12 : 0) + 7, t, s * 3, .40);
+  if (many > .1 && (e === 2 || e === 6)) for (let i = 1; i < 4; i++) S.play('upright', ch[i], t + i * .008, .16, .17);
   if (many > .24) { const c = TUNE[(b + 4) % 8][e]; if (c) S.pipe(c - 12, t, s * 1.7, .05); }
-  if (many > .4 && e % 2 === 0) S.hiss(t, .07, .012, 6200, 'highpass', .7, .004);
-  if (many > .55) { const c = TUNE[b][(e + 4) % 8]; if (c) S.tone(hz(c + 12), t, .9, .016, 'sine', S.band, .005, .8); }
-  if (many > .75) { const c = ch[1 + (e * 3 + bar) % 3] + 12 * (1 + (e + bar) % 2); S.tone(hz(c), t + s * .5, .7, .012, 'sine', S.band, .004, .6); if (e === 0) for (let i = 1; i < 4; i++) S.tone(hz(ch[i]), t, s * 8, .016, 'triangle', S.band, .5, .8); } } };
+  if (many > .4 && e % 2 === 0) S.hit(e % 4 ? 'hatfoot' : 'shake', t, .10);
+  if (many > .55) { const c = TUNE[b][(e + 4) % 8]; if (c) S.play('glock', c + 12, t, undefined, .10, { pan: .5 }); }
+  if (many > .75) { const c = ch[1 + (e * 3 + bar) % 3] + 12 * (1 + (e + bar) % 2); S.play('marimba', c, t + s * .5, undefined, .13, { pan: -.5 }); if (e === 0) for (let i = 1; i < 4; i++) S.play('strings', ch[i], t, s * 8, .10, { attack: .4, release: .5 }); } } };
 
 const ODDS = [13, 6, 1, 5, 14, 2, 9, 7, 10, 3, 12, 8, 11, 4], TURN = 20;
 let sheets = {};

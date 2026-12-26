@@ -3,11 +3,21 @@
 import * as THREE from '../lib/three.module.js';
 import { Build, V, rnd, curve } from '../build.js';
 import { bird, BIRD_FLAP } from '../kit.js';
+import { line, chords, sing } from '../score.js';
 const PI = Math.PI, TAU = PI * 2, { sin, cos, abs, exp, pow, sqrt, hypot, min, max, atan2, floor } = Math;
 const clamp = (x, a = 0, b = 1) => max(a, min(b, x)), mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, bump = (x, w) => exp(-x * x / (w * w));
 export const info = { lights: 3 };
 export const print = [0x14201c, 0x2f5a55, 0x7fae9a, 0xd9e3b4, 0xfff6d8];
-export const band = { bpm: 72, lute: 1, pipe: 1, sparse: .5, wet: .4 };
+// a round dance for an apple harvest. Two recorders, a hurdy-gurdy sort of a drone, and somebody with a drum who's had some of last year's
+const REEL = line(`d5 . e5 f5 . g5 | a5 . . a5 . . | g5 . f5 e5 . c5 | d5 . . a4 . . | d5 . e5 f5 . g5 | a5 . c6 b5 . a5 | g5 . e5 f5 . e5 | d5 . . . . -
+  | a5 . . c6 . b5 | a5 . g5 f5 . . | g5 . a5 g5 . f5 | e5 . . c5 . . | f5 . g5 a5 . f5 | g5 . f5 e5 . d5 | e5 . d5 c#5 . . | d5 . . . . -`, 6);
+const TREE = chords('d3 a3 d4 f4 a4 | d3 a3 d4 f4 a4 | c3 g3 c4 e4 g4 | d3 a3 d4 f4 a4 | d3 a3 d4 f4 a4 | a2 a3 c4 e4 a4 | c3 g3 c4 e4 g4 | d3 a3 d4 a4 | a2 a3 c4 e4 a4 | d3 a3 d4 f4 a4 | c3 g3 c4 e4 g4 | c3 g3 c4 e4 g4 | f3 a3 c4 f4 a4 | c3 g3 c4 e4 g4 | a2 a3 c#4 e4 a4 | d3 a3 d4 a4');
+const below = (m, c) => { let q = 0; for (const x of c) for (const u of [0, 12]) if (x + u <= m - 3 && x + u > q) q = x + u; return q; };
+export const band = { bpm: 88, level: 4.4, beats: 6, wet: .4, cast: { pluck: 'harp', pipe: 'recorder', organ: 'strings', hand: 'pizz' }, players: ['recorder', 'cello', 'kit', 'bassoon'], scale: [50, 53, 57, 60, 62, 64, 65, 69, 72, 74, 76, 77, 81],
+  tune(S, t, e, bar, s) { const n = bar % 40, b = n % 16, c = TREE[b], full = n > 7 && n < 32; if (n > 35) { if (e === 0 || e === 3) S.hit('framehand', t, .16); return; }
+    if (e === 0) { S.play('cello', c[0], t, s * 6.1, .19, { attack: .08, release: .2 }); S.play('cello', c[1], t, s * 6.1, .11, { attack: .08, release: .2, pan: .1 }); }
+    if (n < 32) { sing(S, 'recorder', REEL, b, e, t, s, .33, { attack: .03, release: .07, legato: .84, pan: -.3 }); const q = REEL[b][e]; if (full && n > 15 && q) S.play('recorder', below(q[0], c), t + .012, q[1] * s * .84, .22, { attack: .03, release: .07, pan: .35 }); }
+    if (full) { if (e === 0) S.hit('frame', t, .30); if (e === 3) S.hit('framehand', t, .24); if (e === 5) S.hit('framehand', t, .12, { rate: 1.1 }); if (n > 23 && e % 3 === 2) S.hit('tamb', t, .06); } if (e === 0 || e === 3) S.play('bassoon', c[e ? 1 : 0], t, s * .8, .16, { release: .1 }); } };
 export const says = [null, ["You again."]];
 // the woodblocks change with the year. Spring, summer, autumn, winter, and one in between each
 const YEAR = [[0x24202c, 0x50685f, 0x9fc0a4, 0xf2ddcc, 0xfffaf0], [0x182226, 0x2f6455, 0x83bd9e, 0xeee6c0, 0xfffae4], [0x141d26, 0x27566c, 0x6ba3b0, 0xe6e2c0, 0xfff7de], [0x1f1a12, 0x5f5a26, 0xb8a24c, 0xeedd9c, 0xfff5d2],

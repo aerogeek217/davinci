@@ -6,10 +6,10 @@ export const print = [0x16130f, 0xa87768, 0x12c8b6, 0xe9d5ae, 0xf6efe0];
 // ---- what it sounds like. Each lot has a beat to work to, and then nobody does
 const BEAT = { k: 0, pull: 0, hush: false, down: 0 }, hz = m => 440 * Math.pow(2, (m - 69) / 12);
 const hum = (s, m, t, len, v, cut = 520) => { const C = s.c, f = C.createBiquadFilter(), f2 = C.createBiquadFilter(), g = C.createGain(); f.type = 'bandpass'; f.frequency.value = cut; f.Q.value = 1.3; f2.type = 'lowpass'; f2.frequency.value = 1300; g.gain.value = v; f.connect(f2).connect(g); g.connect(s.band); for (const d of [-.09, .02, .11, 12.05]) s.tone(hz(m + d), t + Math.random() * .03, len, d > 1 ? .10 : .2, 'sawtooth', f, .05, len * .45); };
-export const band = { bpm: 66, beats: 4, wet: .42, tune(s, t, e, bar, q) {
+export const band = { bpm: 66, level: 2.8, beats: 4, wet: .42, cast: { pluck: 'harp', pipe: 'oboe', organ: 'horn', hand: null }, players: ['oboe', 'horn', 'kit'], finger(S, y, t) { S.hit(y > 0 ? 'framehand' : 'frame', t, .4, { rate: 1 + y * .2 }); }, tune(s, t, e, bar, q) {
   if (BEAT.hush) return; const k = BEAT.k, p = Math.min(1.5, BEAT.pull), R = Math.random; if (e === 0) BEAT.down = t;
   if (k === 0) { // a big drum, and everyone grunting in time
-    if (e === 0) { s.drum(t, .62 + .15 * p, 52); hum(s, [38, 38, 41, 36][bar % 4], t + .02, q * 1.7, .34 + .2 * p); } if (e === 2) { s.drum(t, .30, 78); hum(s, [45, 43, 45, 41][bar % 4], t + .02, q * 1.3, .20 + .16 * p, 640); } if (e === 3 && (p > .6 || bar % 2)) s.drum(t, .14, 120); if (e === 1 && bar % 4 === 3) s.drum(t, .12, 120);
+    if (e === 0) { s.drum(t, .62 + .15 * p, 52); s.hit('frame', t, .3, { rate: .6 }); hum(s, [38, 38, 41, 36][bar % 4], t + .02, q * 1.7, .34 + .2 * p); } if (e === 2) { s.drum(t, .30, 78); hum(s, [45, 43, 45, 41][bar % 4], t + .02, q * 1.3, .20 + .16 * p, 640); } if (e === 3 && (p > .6 || bar % 2)) s.drum(t, .14, 120); if (e === 1 && bar % 4 === 3) s.drum(t, .12, 120);
     if (bar % 8 > 3 && e % 2 === 0) s.pipe([74, 77, 76, 74, 72, 74, 69, 69][(bar % 4) * 2 + (e >> 1)], t, q * 1.7, .05); }
   else if (k === 1) { // oars, and somebody with a harp
     if (e === 0) { s.drum(t, .26, 150); s.hiss(t + .05, q * 1.6, .055 + .03 * p, 700, 'bandpass', .7, .1, 1500); } if (e === 2) { s.drum(t, .12, 190); s.hiss(t, .10, .03, 2300, 'bandpass', 1.5, .01); }

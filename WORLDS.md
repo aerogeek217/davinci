@@ -31,7 +31,7 @@ import { Build, V } from '../build.js';
 import { candle, flameProfile } from '../kit.js';
 export const info = { lights: 1 };
 export const print = [0x101418, 0x33475a, 0x7d8f98, 0xd6cfb8, 0xfbf6e6];
-export const band = { bpm: 60, lute: 1, sparse: .6, wet: .6 };
+export const band = { bpm: 60, beats: 6, wet: .6, cast: { pluck: 'harp' }, players: ['cello'], tune(S, t, e, bar, s) { if (e === 0) S.play('cello', 50, t, s * 5, .3); } };
 export const says = [["Somebody has left a candle burning."], ["Still here."]];
 export const surf = { 190: `float r=length(vP.xz);alb=.8-.3*smoothstep(4.,30.,r);ink=line(abs(fract(r*.4)-.5),.05)*.4;hp=vP;sp=6.;hs=.7;` };
 export function geo(art, Q) { // runs in a worker: no page, no textures, just shapes
@@ -53,8 +53,8 @@ What a module can export:
 
 - `info`: `{ lights: 1 to 5, warp, sun, hole }`. Set `lights` to what you really use. `warp` bends space; see `WARP` in `js/ink.js`.
 - `print`: five colours, darkest to lightest: line, shadow, middle, light, paper white.
-- `band`: how the music plays here. See `BAND` in `js/sound.js`. `G.sound` also has `tone`, `hiss`, `spark`, `pop`, `bells` for your own sounds. Guard them: `G.sound.c` is null until the person clicks. If your world shouldn't sound like a lute at court, bring your own tune: `band.tune(S, t, e, bar, s)` is called for every eighth note and plays it with `S.pluck`, `S.tone`, `S.organ`, `S.pipe`, `S.drum` or `S.hiss` at time `t`. `beats` sets how many eighths to a bar.
-  There's a whole orchestra to hire; see "The players" below. **Don't use a plucked metal string anywhere but Leonardo's rooms.** People heard a harpsichord in every world and hated it.
+- `band`: how the music plays here. See `BAND` in `js/sound.js`. `G.sound` also has `tone`, `hiss`, `spark`, `pop`, `bells` for your own sounds. Guard them: `G.sound.c` is null until the person clicks. Bring your own tune: `band.tune(S, t, e, bar, s)` is called for every eighth note and plays it with `S.pluck`, `S.tone`, `S.organ`, `S.pipe`, `S.drum` or `S.hiss` at time `t`. `beats` sets how many eighths to a bar.
+  There's a whole orchestra to hire; see "The players" below. **No plucked metal strings.** For a while every world had the same one, on every click, and people heard a harpsichord everywhere they went.
 - `says`: the line on a first visit, and on a second.
 - `surf`: your own materials, by number, in your world's range. Each is a bit of GLSL that sets `alb` (how light), `ink` (drawn detail), `pig` and `pa` (colour and how much), `emis` (glows), `hs`, `sp`, `hp`, `hd` (hatching strength, spacing, position, direction). Read the ones in `js/surfaces.js`. `cut` holds the `discard` lines for the shadow pass.
 - `bend`: a string of GLSL with `vec3 warp(vec3 p)` and `vec3 unwarp(vec3 p)`, if space is bent here and nothing in `WARP` will do. Put your world's name in `info.warp` to use it.
@@ -95,12 +95,14 @@ export const band = { bpm: 72, beats: 6, wet: .5,
 
 - `S.play(who, note, when, howLong, howLoud, { pan, bright, attack, release, from, slide, bend, vib, swell, rate, to })`. The options are explained in the file. It gives back something with `.stop()`, or `null` if the player isn't here yet.
 - `S.hit(what, when, howLoud, { rate, pan, len })` for the kit.
-- Keys: `piano` (a Steinway), `felt` (a soft upright), `upright` (a brighter one), `epiano`, `organ` (a small old one), `church`. Plucked: `harp`, `folkharp` (Leonardo's), `strum`, `tranh`, `kalimba`, `bass` (double bass), `pizz`. Bowed: `violin`, `cello`, `strings`, `trem`, `contra`, `psaltery`. Blown: `flute`, `clarinet`, `oboe`, `bassoon`, `recorder`, `ocarina`, `sax`, `mute` (a muted trumpet), `trumpet`, `horn`, `trombone`, `tuba`, `harmonica`. Struck: `marimba`, `xylo`, `vibes`, `bowvibes`, `glock`, `tubular`, `chimes`, `glasses`.
+- Keys: `piano` (a Steinway), `felt` (a soft upright), `upright` (a brighter one), `epiano`, `organ` (a small old one), `church`. Plucked: `harp`, `folkharp` (a brighter one), `strum`, `tranh`, `kalimba`, `bass` (double bass), `pizz`. Bowed: `violin`, `cello`, `strings`, `trem`, `contra`, `psaltery`. Blown: `flute`, `clarinet`, `oboe`, `bassoon`, `recorder`, `ocarina`, `sax`, `mute` (a muted trumpet), `trumpet`, `horn`, `trombone`, `tuba`, `harmonica`. Struck: `marimba`, `xylo`, `vibes`, `bowvibes`, `glock`, `tubular`, `chimes`, `glasses`.
 - Kit: `node -e "import('./js/notes.js').then(m => console.log(Object.keys(m.KIT).join(' ')))"`.
 - Every note's been made about as loud as every other, so .3 is quiet and .8 is a solo. Three to six players is plenty. Leave gaps. Most good tunes have somebody playing nothing.
 - Vary it: how loud, how long, a hair early or late. The same note twice at the same strength is what makes it sound like a machine.
 - A tune has to go somewhere. Give it a shape over sixteen bars or more, a middle that's different, and a few places where it nearly stops. It should answer what people do: thicker when they run, thinner when they stand still, somebody new when they find something.
 - Don't half remember a famous tune. If you aren't sure of every note, write one.
+- `js/score.js` lets you write tunes down as words, `line('d5 . . f5 . e5 | d5 . . . - -', 6)`, and play them back with `sing`. Most worlds use it, so there are plenty to look at.
+- `node tools/score.mjs NAME` reads your tune on paper: who plays how much, anybody asked for a note they haven't got, and every semitone that rubs. Then `node tools/hear.mjs NAME 4 16` for the real thing. `band.level` turns the whole band up or down.
 
 ## Getting about
 

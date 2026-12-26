@@ -131,7 +131,8 @@ export const info = { lights: 4, hand: hand('moth', { u: halo,
 export const print = [0x04120e, 0x0d3b30, 0x66702f, 0xe2aa3e, 0xfff3cf];
 // the tune is the sum. Every column's a note, so a wrong number's a wrong note
 let NOW = null; const NOTE = [55, 57, 59, 62, 64, 67, 69, 71, 74, 76];
-export const band = { bpm: 77.4, wet: .55, beats: 8, tune(S, t, e, bar) { if (!NOW) return; const c = NOW()[e]; if (!c) return; const n = c.n, m = NOTE[n % 10] + 12 * Math.min(2, Math.floor(n / 10)) + (n > 29 ? 1 : 0), v = c.right ? .20 : .27; S.pluck(m, t, v); S.tone(440 * Math.pow(2, (m + 12 - 69) / 12), t, .9, .016, 'sine', S.band, .004, .85); if (e % 4 === 0) S.pluck([43, 47, 50, 45][(bar + (e >> 2)) % 4], t, .15); } };
+// It's a brass machine, so it's all brass, and all short
+export const band = { bpm: 77.4, level: 4.2, wet: .4, beats: 8, cast: { pluck: 'marimba', hand: 'glock', organ: 'horn' }, players: ['mute', 'trombone', 'tuba', 'kit', 'glock'], scale: [79, 81, 83, 86, 88, 91, 93, 95, 98], tune(S, t, e, bar) { if (!NOW) return; const c = NOW()[e]; if (!c) return; const n = c.n, m = NOTE[n % 10] + 12 * Math.min(2, Math.floor(n / 10)) + (n > 29 ? 1 : 0), v = c.right ? .20 : .27; let k = m; while (k > 82) k -= 12; S.play(k < 58 ? 'trombone' : 'mute', k, t, c.right ? .13 : .3, v * 1.5, { attack: .012, release: .06, from: c.right ? 0 : -1, slide: .1, pan: (e - 3.5) * .16 }); S.play('glock', k + 24, t, undefined, .05); S.hit('wood2', t, .07, { rate: 1.6 }); if (e % 4 === 0) S.play('tuba', [43, 47, 50, 45][(bar + (e >> 2)) % 4] - 12, t, .24, .34, { attack: .02, release: .1 }); } };
 export const says = [["It was all adding up until you flew in."], ["Oh good. You again."]];
 
 // ---- brasswork
