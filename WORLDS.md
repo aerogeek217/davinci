@@ -4,7 +4,8 @@ Each world is one file in `js/rooms/`. It brings its own shapes, light, colours,
 
 ## What we're after
 
-- **A drawing you can go inside.** Everything is ink, hatching and five flat colours, like an old woodcut. That holds for every world, even the ones that have nothing to do with Leonardo. Never plain 3D with a filter on it.
+- **A drawing you can go inside.** Everything is printed: ink, hatching or dots or lines, and five flat colours. That holds for every world, even the ones that have nothing to do with Leonardo. Never plain 3D with a filter on it.
+- **Its place in the history of printing.** An old woodcut is only one way to print a picture. Two worlds side by side should look as if different people made them in different centuries. See "A different hand" below.
 - **Judge it as a picture first.** Stop it at any moment and it should be worth framing. If it isn't stunning, redraw it. There's no limit on redraws.
 - **One thing to look at.** A clear subject, quiet space round it, strong light and dark. People are only human: one surprise at a time, slow camera, nothing cluttered.
 - **Break a rule the brain relies on.** Each world has one impossible idea. It should come from how the world behaves, not from a caption explaining it.
@@ -46,15 +47,16 @@ export function make(C, R, G) {
 }
 ```
 
-Add it to `js/rooms/index.js` in both places and it's in. Then give it a name, a line or two about the place, how to get about in it and a few hints in `js/guide.js`, and a square picture, 640 pixels across, at `art/glimpse/NAME.jpg`. The picture goes on the sheet of worlds and shows through the doorway. Hints point at something and stop there; they don't say what happens.
+Add one line for it to `js/rooms/index.js` and it's in. Worlds are only fetched when somebody's on the way there. Then give it a name, a line or two about the place, how to get about in it and a few hints in `js/guide.js`, and a square picture, 640 pixels across, at `art/glimpse/NAME.jpg`. The picture goes on the sheet of worlds and shows through the doorway. Hints point at something and stop there; they don't say what happens.
 
 What a module can export:
 
 - `info`: `{ lights: 1 to 5, warp, sun, hole }`. Set `lights` to what you really use. `warp` bends space; see `WARP` in `js/ink.js`.
 - `print`: five colours, darkest to lightest: line, shadow, middle, light, paper white.
-- `band`: how the music plays here. See `BAND` in `js/sound.js`. `G.sound` also has `tone`, `hiss`, `spark`, `pop`, `bells` for your own sounds. Guard them: `G.sound.c` is null until the person clicks.
+- `band`: how the music plays here. See `BAND` in `js/sound.js`. `G.sound` also has `tone`, `hiss`, `spark`, `pop`, `bells` for your own sounds. Guard them: `G.sound.c` is null until the person clicks. If your world shouldn't sound like a lute at court, bring your own tune: `band.tune(S, t, e, bar, s)` is called for every eighth note and plays it with `S.pluck`, `S.tone`, `S.organ`, `S.pipe`, `S.drum` or `S.hiss` at time `t`. `beats` sets how many eighths to a bar.
 - `says`: the line on a first visit, and on a second.
 - `surf`: your own materials, by number, in your world's range. Each is a bit of GLSL that sets `alb` (how light), `ink` (drawn detail), `pig` and `pa` (colour and how much), `emis` (glows), `hs`, `sp`, `hp`, `hd` (hatching strength, spacing, position, direction). Read the ones in `js/surfaces.js`. `cut` holds the `discard` lines for the shadow pass.
+- `bend`: a string of GLSL with `vec3 warp(vec3 p)` and `vec3 unwarp(vec3 p)`, if space is bent here and nothing in `WARP` will do. Put your world's name in `info.warp` to use it.
 - `geo(art, Q)`: makes shapes with `Build` (`js/build.js`, `js/kit.js`, `js/props.js`). Runs in a worker, so no page, no textures, no `three` renderer. Respect `Q.low` and `Q.tri` for weak machines.
 - `make(G, R, shapes)`: puts it together. `R.add`, `R.many` (instances), `R.light`. May be async; `G.tex(url)` loads a picture.
 
@@ -71,6 +73,12 @@ What `make` returns decides how you get about:
 - Every world needs a picture for that, 640 by 640, in `art/glimpse/NAME.jpg`: no machine, no words, the best thing in the middle. `tools/glimpse.sh "room=NAME&t=9"` takes one.
 - `enter(first)` must put everything back to the start. People come back. `defaults()` in `main.js` lists the settings that get reset for you.
 - `shadow(hero)`: where the main shadow looks: `{ at, fov, near, far }`. Light 0 casts it. Shadows are drawn from layer 0 (seen and casts) and 2 (casts only); layer 1 is seen only.
+
+## A different hand
+
+`info.hand` changes how a world is printed without rewriting the drawing pass. `js/hands.js` has some to start from (comic-book dots, the swelling lines on a banknote, a clean poster margin, no margin at all) and says what each slot can do. Put a few together with `hand('name', dots(), margin())`, or write a new one. If you need to change everything, `info.draw` replaces the whole pass (see `word.js`), and `info.lens` bends the picture before it's drawn (see `missing.js`). For a picture that's worked out by the graphics card (waves, orbits, a crowd) make your target and pass the way `colour.js` and `firstlight.js` do, and put them in the bin when you leave.
+
+Your colours matter just as much. Look at the other `print` lines first and pick five that nobody else has.
 
 ## Touching things
 
@@ -101,7 +109,8 @@ What makes a good answer:
 - Allocate nothing big per frame. Reuse vectors.
 - `G.calm` means the person asked for less motion. Slow the camera, drop the spinning, keep the idea.
 - Phones are tall and narrow. Check 390 by 780 as well as 960 by 600.
-- Captions sit at the bottom middle. Don't put the subject there.
+- Captions are small plain letters at the bottom middle, sitting straight on the picture. They pick dark or light by themselves. Don't put the subject there, and don't have two things talking at once.
+- For a line that comes later, use `G.soon(seconds, f)`. It's dropped if they've left by then. `G.later` isn't.
 - Aim for under a million triangles, half that with `low`, and fewer than 40 draw calls. Prefer instances and shader motion (`vobj`) to rebuilding shapes.
 - It has to load in about a second. New pictures: only ones long out of copyright, under 500 KB each, as `art/<world>/name.jpg`.
 

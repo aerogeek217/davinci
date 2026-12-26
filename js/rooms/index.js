@@ -1,25 +1,30 @@
-import * as page from './page.js';
-import * as city from './city.js';
-import * as nave from './nave.js';
-import * as hall from './hall.js';
-import * as sea from './sea.js';
-import * as stair from './stair.js';
-import * as orrery from './orrery.js';
-import * as flock from './flock.js';
-import * as word from './word.js';
-import * as colour from './colour.js';
-import * as deluge from './deluge.js';
-import * as body from './body.js';
-import * as forest from './forest.js';
-import * as firstlight from './firstlight.js';
-import * as orchard from './orchard.js';
-import * as laststar from './laststar.js';
-import * as missing from './missing.js';
-import * as everyone from './everyone.js';
-import * as asleep from './asleep.js';
-import * as teacup from './teacup.js';
-import * as slowtime from './slowtime.js';
+// Every world there is, and where to find it. Each one is only fetched when it's wanted.
 import { SURF, SURF_DISCARD } from '../surfaces.js';
-export const rooms = { page, city, nave, hall, sea, stair, orrery, flock, word, colour, deluge, body, forest, firstlight, orchard, laststar, missing, everyone, asleep, teacup, slowtime };
+const from = {
+  page: () => import('./page.js'),
+  city: () => import('./city.js'),
+  nave: () => import('./nave.js'),
+  hall: () => import('./hall.js'),
+  sea: () => import('./sea.js'),
+  stair: () => import('./stair.js'),
+  orrery: () => import('./orrery.js'),
+  flock: () => import('./flock.js'),
+  word: () => import('./word.js'),
+  colour: () => import('./colour.js'),
+  deluge: () => import('./deluge.js'),
+  body: () => import('./body.js'),
+  forest: () => import('./forest.js'),
+  firstlight: () => import('./firstlight.js'),
+  orchard: () => import('./orchard.js'),
+  laststar: () => import('./laststar.js'),
+  missing: () => import('./missing.js'),
+  everyone: () => import('./everyone.js'),
+  asleep: () => import('./asleep.js'),
+  teacup: () => import('./teacup.js'),
+  slowtime: () => import('./slowtime.js'),
+};
+export const names = Object.keys(from);
+// the ones that have been fetched so far
+export const rooms = {};
 // a world can bring its own materials with it
-for (const k in rooms) { Object.assign(SURF, rooms[k].surf); Object.assign(SURF_DISCARD, rooms[k].cut); }
+export const load = async k => { if (rooms[k]) return rooms[k]; const m = await from[k](); Object.assign(SURF, m.surf); Object.assign(SURF_DISCARD, m.cut); return rooms[k] = m; };

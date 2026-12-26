@@ -224,10 +224,11 @@ void main(){float z=texture(tA,vUv).z;vec2 U0=vUv;${RAY}vec3 s_=vec3(0.);float t
   o=vec4(sqrt(1.-exp(-s_*1.25)),1.);}`;
 
 // The drawing pass.
-const DRAW_F = o => /* glsl */`layout(location=0) out vec4 o; in vec2 vUv;
+const DRAW_F = (o, h = {}) => /* glsl */`layout(location=0) out vec4 o; in vec2 vUv;
 uniform highp sampler2D tA; uniform sampler2D tB,tC,tPaper,tL; uniform vec2 uRes; uniform float uPx,uBoil,uSeed,uAsp,uFog,uWob,uErase,uEdgeFade,uNight,uTime,uPig,uBold,uSkyH,uQuiet,uHat,uAge;uniform vec4 uSkyC,uHs; uniform float uHb,uDoorK; uniform vec4 uDoor; uniform sampler2D uGlimpse; uniform vec4 uPoke[4],uPokeR,uPokeB; uniform float uPokeN,uPokeP; uniform mat4 uIPV; uniform vec3 uFw; uniform vec3 uPal[5]; uniform vec3 uFogC,uSky;
 ${o.hole ? 'uniform float uHoleR,uHoleZ,uLeaf; uniform vec2 uHoleS;' : ''}
 ${NOISE}${LINE}
+${h.head || ''}
 vec4 A(vec2 uv){return texture(tA,uv);}
 vec4 Af(vec2 uv){vec4 a=texture(tA,uv);if(a.z<=0.)a.z=6000.;return a;}
 float idl(vec4 c,vec4 n){return step(.004,abs(c.w-n.w))*max(step(n.z*1.003,c.z),step(abs(c.z-n.z),c.z*.003)*step(n.w,c.w));}
@@ -256,6 +257,7 @@ void main(){
   float hatch=max(0.,(b.r-.5)*2.),chalk=max(0.,(.5-b.r)*2.);float L=bw.g*2.;float z=A(uv0).z;
   vec3 lumw=vec3(.35,.5,.15);bool sky=c.a<.01;float fgy=clamp(c.a*2.-1.,0.,1.);if(sky){L=uSky.x*(uSky.y+(1.-uSky.y)*(.5+.5*vUv.y))+uSky.z*(fbm(px*.004+vec2(uTime*.01,0.))-.5);c=vec4(1.);hatch=uSkyH*smoothstep(.0,.9,strokeSky(px,sd));chalk=0.;ln*=1.;bw.a=0.;}
   float gr=(pp.r-.5)*.10+(pp.g-.5)*.10+(vn(px*.035+sd)-.5)*.05;float Lw=L*(1.+gr*1.4)+gr*.28;float aa=clamp(fwidth(L)*.9,.010,.05);
+  ${h.tone || ''}
   float kz=z<=0.?0.:(1.-exp(-z*uFog))*fgy;vec3 col=ramp(Lw,uPal[3],aa);
   vec3 pg=c.rgb;float sat=max(pg.r,max(pg.g,pg.b))-min(pg.r,min(pg.g,pg.b));col*=mix(vec3(1.),pg/(dot(pg,lumw)*.75+.25),uPig*(1.-.5*blk(Lw,.90,.02)));
   // things that are really coloured: glass, tiles, robes
@@ -273,6 +275,7 @@ void main(){
   float wet=0.;if(uPokeN>.5){vec2 U0=uv0;${RAY}bool none=z<=0.;float hero_=A(uv0).w;for(int i=0;i<4;i++){float R=abs(uPokeR[i]),a=uPoke[i].w;vec3 c0=uPoke[i].xyz;float far_=none?distance(c0,ro):z/zf;vec3 rel=ro+rd*far_-c0;float d=length(rel),foot=far_*uPokeP*uPx;float fd=clamp(fwidth(d),foot*.5,foot*4.);if(R<=0.||none!=(uPokeR[i]<0.)||d>R*1.25||hero_>1.5)continue;
     float dw=d+(vn(px*.017+float(i)*9.)-.5)*R*.09,e=1.-exp(-a*1.9);for(int k=0;k<3;k++){float f=float(k),r=R*(e*1.12-.15*f-.02);if(r<=0.)continue;float w=uPx*(1.25-.3*f)*(.55+.9*vn(px*.05+f*7.));ln=max(ln,smoothstep(w+.9,w-.1,abs(dw-r)/fd)*(1.-smoothstep(.45,.98,r/R))*step(.22+.10*f,vn(px*.045+f*3.+float(i)))*(1.-.25*f));}
     if(uPokeB[i]>0.){float s=R*.135*(1.-exp(-a*8.));vec3 g=rel/max(s,1e-3);float q=.42+.85*vn3(g*1.3+float(i)*5.+3.)+.40*vn3(g*3.6+9.);wet=max(wet,smoothstep(1.05,.97,length(g)/max(q*uPokeB[i],.02)));}}}
+  ${h.block || ''}
   // pen, then lead white
   float lum=dot(col,lumw);float bite=.86+.26*pp.r;float dark=smoothstep(.115,.055,lum);vec3 inkc=uPal[0]*(.85+.3*pp.r);
   col=mix(col,inkc,clamp(hatch*bite*(1.-dark)*.86,0.,1.));col=mix(col,inkc,clamp(ln*bite*(1.-dark),0.,1.));col=mix(col,mix(uPal[2],uPal[3],uNight)*mix(vec3(1.),pg,.4),clamp(ln*bite*mix(.62,.95,uNight)*dark,0.,1.));if(wet>0.)col=mix(col,inkc*(.8+.5*pp.r),wet*.95);
@@ -293,6 +296,8 @@ void main(){
     float hal=exp(-max(0.,q-1.04)*1.15)*step(1.,q)*(.35+.65*smoothstep(.3,.8,vn(vec2(a2*70.,q*3.))));col+=vec3(.95,.62,.24)*hal*.34*min(1.,R*9.);}` : ''}
   // someone has been at it with a piece of bread
   if(uErase>0.&&!(z>0.&&z<11.)){float m=smoothstep(uErase*1.35-.12,uErase*1.35-.30,fbm(px*.006+uSeed)*.8+.35*length(vUv-.5));vec3 rub=mix(uPal[4]*(.93+.1*vn(px*vec2(.05,.35))),uPal[0],clamp(ln*.34+hatch*.05,0.,1.));col=mix(rub,col,m);}
+  ${h.last || ''}
+  ${h.edge ? h.edge + '\n  o=vec4(clamp(col,0.,1.),1.);return;' : ''}
   vec2 m=min(vUv,1.-vUv)*vec2(uAsp,1.);float ed=min(m.x,m.y)+.030*(fbm(px*.012+3.)-.5)+.012*(vn(px*.09)-.5);float fin=smoothstep(.002,.034,ed+.018*(vn(vec2(px.x*.02+px.y*.35,px.y*.02))-.5));vec3 bare=uPal[3]*(.92+.14*pp.r)*mix(vec3(.80,.68,.52),vec3(1.02),smoothstep(-.01,.03,ed));bare=mix(bare,bare*vec3(.80,.62,.44),pp.b*.4);col=mix(bare,col,mix(1.,fin,uEdgeFade));
   o=vec4(clamp(col,0.,1.),1.);
 }`;
@@ -341,8 +346,8 @@ export class Ink {
     this.fin = this.pass(FINAL_F, this.u); this.variants = {}; this.shCam = new THREE.PerspectiveCamera(70, 1, 2, 1500); this.shCam.layers.set(0); this.shCam.layers.enable(2);
   }
   print(name) { PRINTS[name].forEach((h, i) => this.u.uPal.value[i].copy(rgb(h))); this.pal = name; }
-  passes(room) { const key = `${room.warp}|${room.sun}|${room.lights}|${!!room.hole}|${room.draw?.name || ''}|${room.lens?.id}`, ln = room.lens, hand = room.draw ? room.draw(NOISE + LINE) : DRAW_F({ hole: room.hole }); // a room can bring its own drawing hand: info.draw, a function that returns the shader
-    return this.variants[key] ||= { lens: ln && this.pass(ln.f, ln.u), draw: this.pass(ln ? ln.ink(hand) : hand, ln ? Object.assign({}, this.u, ln.u) : this.u),
+  passes(room) { const key = `${room.warp}|${room.sun}|${room.lights}|${!!room.hole}|${room.draw?.name || ''}|${room.lens?.id}|${room.hand?.id}`, ln = room.lens, hand = room.draw ? room.draw(NOISE + LINE) : DRAW_F({ hole: room.hole }, room.hand); // a room can bring its own drawing hand: info.draw, a function that returns the shader
+    return this.variants[key] ||= { lens: ln && this.pass(ln.f, ln.u), draw: this.pass(ln?.ink ? ln.ink(hand) : hand, ln || room.hand?.u ? Object.assign({}, this.u, ln?.u, room.hand?.u) : this.u),
       air: this.pass(AIR_F({ warp: room.warp, sun: room.sun, lights: Math.max(1, room.lights || 1) }), this.u, { STEPS: this.steps }) }; }
   // what was last drawn at one spot on the page: how far off, and whether it's the machine or its open shadow
   peek(x, y) { const k = this.pk ||= { t: new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), u: { value: v2() }, b: new Uint8Array(4) }; k.m ||= this.pass(`layout(location=0) out vec4 o; in vec2 vUv; uniform highp sampler2D tA; uniform vec2 uAt; void main(){vec4 a=texture(tA,uAt);float z=clamp(a.z/8000.,0.,.99999);vec3 e=fract(z*vec3(1.,255.,65025.));e-=e.yzz*vec3(1./255.,1./255.,0.);o=vec4(e,a.w>3.5?1.:a.w>1.5?.5:0.);}`, { tA: this.u.tA, uAt: k.u }); k.u.value.set(x, y); this.fs(k.m, k.t); this.r.readRenderTargetPixels(k.t, 0, 0, 1, 1, k.b); this.r.setRenderTarget(null); const b = k.b; return { z: (b[0] / 255 + b[1] / 65025 + b[2] / 16581375) * 8000, hero: b[3] > 60 && b[3] < 190, door: b[3] > 190 }; }
