@@ -18,16 +18,16 @@ class Cut {
     return this; }
   // four bytes a spot: which piece (two of them), how far to the cut in quarters of a spot, and which way
   done(out, W, ox, oy) {
-    const { w, h, id, seg } = this, n = w * h, D = new Float32Array(n).fill(9), both = (x, y, k) => { let a = false, b = false; for (let j = Math.max(0, y - 1); j <= Math.min(h - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(w - 1, x + 1); i++) if (id[j * w + i] === k) a = true; else b = true; return a && b; };
+    const { w, h, id, seg } = this, n = w * h, D = new Float32Array(n).fill(9), both = (x, y, k) => { let a = false, b = false; for (let j = Math.max(0, y - 1); j <= Math.min(h - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(w - 1, x + 1); i++) { if (id[j * w + i] === k) a = true; else b = true; if (a && b) return true; } return false; };
     for (let s = 0; s < seg.length; s += 5) { const k = seg[s], ax = seg[s + 1] - .5, ay = seg[s + 2] - .5, bx = seg[s + 3] - .5, by = seg[s + 4] - .5, dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1e-9, st = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 8));
       for (let q = 0; q < st; q++) { const u0 = q / st, u1 = (q + 1) / st, x1 = Math.max(0, Math.floor(Math.min(ax + dx * u0, ax + dx * u1) - 1.6)), x2 = Math.min(w - 1, Math.ceil(Math.max(ax + dx * u0, ax + dx * u1) + 1.6)), y1 = Math.max(0, Math.floor(Math.min(ay + dy * u0, ay + dy * u1) - 1.6)), y2 = Math.min(h - 1, Math.ceil(Math.max(ay + dy * u0, ay + dy * u1) + 1.6));
-        for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) { const t = clamp(((x - ax) * dx + (y - ay) * dy) / L), d = Math.hypot(x - ax - dx * t, y - ay - dy * t), o = y * w + x; if (d < 1.7 && d < D[o] && both(x, y, k)) D[o] = d; } } }
+        for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) { const t = clamp(((x - ax) * dx + (y - ay) * dy) / L), ex = x - ax - dx * t, ey = y - ay - dy * t, d2 = ex * ex + ey * ey, o = y * w + x; if (d2 < 2.89 && d2 < D[o] * D[o] && both(x, y, k)) D[o] = Math.sqrt(d2); } } }
     // nearest cut for everywhere else: down the columns, then along the rows
     const near = new Int32Array(n).fill(-1); for (let y = 0, o = 0; y < h; y++) for (let x = 0; x < w; x++, o++) near[o] = D[o] < 9 ? y : y ? near[o - w] : -1;
     for (let y = h - 2, o = (h - 1) * w - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--, o--) { const l = near[o + w]; if (l > y && (near[o] < 0 || l - y < y - near[o])) near[o] = l; }
     const v = new Int32Array(w), z = new Float32Array(w + 1), g = new Float32Array(w);
     for (let y = 0; y < h; y++) { const r = y * w; let k = -1; for (let x = 0; x < w; x++) { if (near[r + x] < 0) continue; g[x] = (near[r + x] - y) ** 2; let s = -1e9; while (k >= 0) { s = (g[x] + x * x - g[v[k]] - v[k] * v[k]) / (2 * (x - v[k])); if (s <= z[k]) k--; else break; } if (k < 0) s = -1e9; v[++k] = x; z[k] = s; z[k + 1] = 1e9; }
-      let j = 0; for (let x = 0; x < w; x++) { const o = r + x, q = ((oy + y) * W + ox + x) * 4; let d = 64, a = 0; if (k >= 0) { while (z[j + 1] < x) j++; const sx = v[j], sy = near[r + sx], dd = Math.hypot(sx - x, sy - y); d = D[o] < 9 ? D[o] : dd + D[sy * w + sx]; a = dd > 0 ? Math.atan2(sy - y, sx - x) : 0; } out[q] = id[o] & 255; out[q + 1] = id[o] >> 8; out[q + 2] = Math.min(255, Math.round(d * 4)); out[q + 3] = Math.round(((a / TAU) + 1) % 1 * 255); } }
+      let j = 0; for (let x = 0; x < w; x++) { const o = r + x, q = ((oy + y) * W + ox + x) * 4; let d = 64, a = 0; if (k >= 0) { while (z[j + 1] < x) j++; const sx = v[j], sy = near[r + sx], ex = sx - x, ey = sy - y, dd = Math.sqrt(ex * ex + ey * ey); d = D[o] < 9 ? D[o] : dd + D[sy * w + sx]; a = dd > 0 && dd < 64 ? Math.atan2(ey, ex) : 0; } out[q] = id[o] & 255; out[q + 1] = id[o] >> 8; out[q + 2] = d > 63.7 ? 255 : d * 4 + .5; out[q + 3] = a < 0 ? (a / TAU + 1) * 255 + .5 : a / TAU * 255 + .5; } }
     return out; }
 }
 // ---- french curves
@@ -240,7 +240,7 @@ export const SPR = ['you', 'cup', 'bean', 'spoon', 'spoon2', 'pencil', 'his', 'h
 const CUTS = { spoon2: 'spoon', armL: 'arm', armR: 'arm', foreL: 'fore', foreR: 'fore', handL: 'hand', handR: 'hand' };
 export const NOTE = m => { const u = clamp((m - 29) / 72), x = PX + .09 + .96 * u, far = mix(1.55, .62, Math.pow(u, .7)); return at(x, PT, PZ + far); }; // where on the soundboard a note comes out
 export function geo(art, Q) {
-  const K = Q.low ? 640 : 1200, w = Math.round(PW * K), h = Math.round(PH * K), SK = Q.low ? 150 : 213, sw = Math.round(PW * SK), sh = Math.round(PH * SK), P = new Bench();
+  const K = Q.low ? 640 : 1024, w = Math.round(PW * K), h = Math.round(PH * K), SK = Q.low ? 150 : 213, sw = Math.round(PW * SK), sh = Math.round(PH * SK), P = new Bench();
   const panel = f => { const big = new Cut(w, h, K, -PW / 2, -PH / 2), sm = new Cut(sw, sh, SK, -PW / 2, -PH / 2), T = new Uint8Array(w * h * 4); P.on(big, sm); f(P, hash); big.done(T, w, 0, 0);
     // what the wave needs to know about each spot: how fast along the grain, how fast across, turned the way the grain goes
     const C = new Float32Array(sw * sh * 4); for (let i = 0; i < sw * sh; i++) { const p = sm.id[i] * 16, wd = WOODS[NAMES[P.t[p]]], a = P.t[p + 1], c1 = wd[14] / 4200, c2 = c1 * (P.t[p + 12] === 3 ? .95 : .62), x = Math.cos(a), y = Math.sin(a), k1 = c1 * c1, k2 = c2 * c2; C[i * 4] = k2 + (k1 - k2) * x * x; C[i * 4 + 1] = (k1 - k2) * x * y; C[i * 4 + 2] = k2 + (k1 - k2) * y * y; C[i * 4 + 3] = sm.id[i]; } return [T, C]; };
@@ -317,7 +317,14 @@ vec4 tree(vec2 q,float foot,vec2 g,float lift,out vec2 dir,out float sh){
   float R=r+uHoRing.y*lift+(vn(er*2.1+31.+r*.6)-.5)*.060*min(1.,r*3.)+(vn(er*7.+11.+r*2.)-.5)*.012;
   float over=step(uHoRing.x,R),F=texture(uHoRad,vec2(R*uHoRing.z*1023./1024.+.5/1024.,.5)).r,n=floor(F),f=F-n,dR=.02*uHoRing.x,sl=abs(texture(uHoRad,vec2(min(R+dR,uHoRing.x)*uHoRing.z,.5)).r-texture(uHoRad,vec2(max(R-dR,0.)*uHoRing.z,.5)).r)/(2.*dR),af=foot*sl;vec4 b=texture(uHoBars,vec2((f*94.+1.)/96.,(n+.5)/160.));float ln=b.r;b=vec4(0.,b.g,b.b,b.a);
   int k=int(b.y+.5);vec4 A=uHoW[k*4],B=uHoW[k*4+1],C=uHoW[k*4+2],D=uHoW[k*4+3];sh=uHoG[k].x;
-  vec3 c=mix(A.rgb,B.rgb,.25+.6*vn(er*3.+R*31.));c=mix(c,C.rgb,clamp(ln*(1.-smoothstep(.25,.9,af*4.)),0.,1.)*.88);c*=1.+.35*(vn(er*90.*max(.4,min(r,3.))+R*3.+3.)-.5);c*=1.-.25*smoothstep(.62,.8,vn(er*240.*max(.2,min(r,3.))+R*9.));
+  // pale in spring, dark by autumn, and a few years to every bar
+  float na=1.-smoothstep(.10,.45,af),yr=f*7.+.5*vn(er*5.+n*3.),fy=fract(yr);
+  vec3 c=mix(A.rgb,B.rgb,clamp(.10+.65*vn(er*3.+R*31.)+.35*f,0.,1.));
+  if(uHoG[k].y>2.5&&uHoG[k].y<3.5){float pf=vn(er*6.+R*7.)*1.4+vn(er*19.+R*23.)*.5+uHoL.x*.8+uHoL.y*.6;c=vec3(.60,.60,.57)+vec3(.11,.09,.13)*cos(6.283*(pf+vec3(0.,.36,.66)));}
+  c=mix(c,C.rgb,.34*fy*fy*fy*(1.-smoothstep(.10,.45,af*7.)));c=mix(c,C.rgb,.72*pow(f,6.)*na);
+  c=mix(c,C.rgb,clamp(ln*(1.-smoothstep(.25,.9,af*4.)),0.,1.)*.88);
+  c*=1.+.26*(vn(er*90.*max(.4,min(r,3.))+R*3.+3.)-.5)+.20*(vn(q*210.)-.5)*smoothstep(.0075,.0025,foot);
+  float hi=max(c.r,max(c.g,c.b));c*=1.-.20*smoothstep(.62,.95,hi);
   float ck=0.;c=mix(c,C.rgb*.5,ck);float bk=smoothstep(uHoRing.x*.972,uHoRing.x*.985,R);c=mix(c,vec3(.17,.10,.065)*(.5+1.1*vn(er*46.+R*9.)),bk);if(over>.5)c=vec3(-1.);
   return vec4(c*(.75+.6*b.w),(vn(er*2.+R*13.)-.5)*2.2*max(.5,D.z)+b.z*1.0);}
 vec3 look(vec2 p,float foot,vec2 W,vec2 g,out float edge,out vec2 over){
