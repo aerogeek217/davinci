@@ -404,7 +404,7 @@ function sheet(k = 1) {
   return { d: o, w: W_, h: H_ };
 }
 // ---- everybody who ever stood in front of it for long enough, and where they've got to
-const CROWD = [[9, -140], [-13, -132], [19, -150], [-29, -158], [33, -140], [-20.5, -146], [3, -176], [-44, -150], [-6, -118], [47, -170], [-24, -190], [25, -186]], NW = 12;
+const CROWD = [[9, -140], [-13, -132], [19, -150], [-29, -158], [33, -140], [-20.5, -146], [3, -176], [-44, -150], [-6, -118], [47, -170], [-5.5, -190], [20, -186]], NW = 12;
 export function geo(art, Q) {
   const G = {}, { x: HX, z: HZ, y: HY } = HALL, low = Q.low, S4 = 4;
   { const b = new Build(), quad = (k, f) => b.as(M[k]).sheet(f, 1, 1);
