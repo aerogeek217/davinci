@@ -185,6 +185,10 @@ export const GUIDE = {
     what: ["A deaf man's playing the piano in a room made of wood. You can only hear it through what you touch."],
     how: ["Hold on to things.", "Knock on them.", "Try the rod."],
     hints: ["The window.", "The cat.", "Count the beans.", "The floor, twice.", "The notebook."] },
+  comb: { name: 'Comb It',
+    what: ["She's listening to something, and it's all in her hair. Every strand's a string."],
+    how: ["Drag through her hair.", "Tap things.", "Press and hold to go in."],
+    hints: ["Some bits are knotted.", "Try combing upwards.", "Her nose is ticklish.", "Somebody lost a comb.", "The needle doesn't mind a nudge."] },
 };
 // How they're laid out on the sheet. A world that's missing from here still turns up, at the end.
 export const GROUPS = [
