@@ -450,7 +450,7 @@ vP=p+((q.x+w.x)*X+(q.y+w.y)*Z)*aS.w+n*h*aS.w*(1.15+aS.z*.75);vN=normalize(.42*(m
   const snd = {
     pock(i) { if (!ok()) return; const t = now() + rnd() * .03; S_.pluck([65, 67, 69, 72, 74, 77][i % 6] + 12, t, .10, 1); S_.hiss(t, .05, .05, 2100, 'bandpass', 3, .002); },
     sigh() { if (!ok()) return; const t = now(); S_.hiss(t, 1.5, .085, 900, 'bandpass', 1.1, .35, 260); S_.hiss(t + .05, 1.3, .03, 2200, 'bandpass', 2.2, .3, 700); },
-    haul() { if (!ok()) return; const t = now(); S_.hiss(t, 2.6, .16, 240, 'bandpass', .8, 1.1, 1200); S_.hiss(t + .5, 2.2, .06, 900, 'bandpass', 1, .9, 2600); },
+    haul() { if (!ok()) return; const t = now(); S_.hiss(t, 2.6, .15, 220, 'bandpass', 1.1, 1.1, 800); S_.hiss(t + .5, 2.2, .04, 620, 'bandpass', 1.4, .9, 1500); },
     splash() { if (!ok()) return; const t = now() + .1; S_.hiss(t, .9, .12, 1500, 'bandpass', .7, .03, 500); for (let i = 0; i < 9; i++) { const o = S_.tone(420 + 700 * rnd(), t + .25 + i * .11 + .08 * rnd(), .09, .035, 'sine', S_.band, .004, .08); o; } },
     knock() { if (!ok()) return; const t = now(); S_.drum(t, .20, 150); S_.drum(t + .19, .11, 175); },
     huff() { if (!ok()) return; const t = now(); S_.hiss(t, .34, .10, 520, 'bandpass', 1.4, .05, 300); S_.hiss(t + .42, .8, .06, 420, 'bandpass', 1.2, .25, 200); },
