@@ -121,6 +121,10 @@ export const GUIDE = {
     what: ["Every sock here has a twin on somebody's foot, somewhere. Look at yours and they look at theirs."],
     how: ["Look at a sock.", "Sweep across the heap.", "Drag one sock onto another."],
     hints: ["Bother the man with the beads.", "Try the copper's lid.", "Two socks, one bow.", "Click an empty bit of sky.", "Click a sock that's got its colour."] },
+  edge: { name: 'Everything That Ever Fell In',
+    what: ["A black hole with everything that ever fell in drawn on the outside. Go in and it's all solid."],
+    how: ["Throw something in.", "Press and hold to fall.", "Draw in the dark."],
+    hints: ["Click the bright ring.", "Try an empty bit of sky.", "Poke the whale.", "Click nothing while you're inside.", "Look closely at the last page."] },
 };
 // How they're laid out on the sheet. A world that's missing from here still turns up, at the end.
 export const GROUPS = [
