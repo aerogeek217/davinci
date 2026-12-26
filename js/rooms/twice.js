@@ -508,7 +508,8 @@ export class Stage {
       S.forEach((s, i) => { this.slab(this.nudge(s, i, V)); this.windows(s, i, V); if (i === 0 && V.cat !== undefined) this.puss(s); c.pop(); });
       this.things(S, V); if (V.street) this.street(V); }
     if (this.key === 'alone') this.lone(V);
-    c.pop().pop(); this.sky(V); if (this.dawn > 0) this.morning(); this.blow(S, V); if (this.end) { this.bye(); this.sky_ = 'W'; this.sky(V, 1); } return c; }
+    c.pop().pop(); this.sky(V); if (this.dawn > 0) this.morning(); this.blow(S, V); const N = this.bigs[this.bigs.length - 1]; if (N && !this.calm && !black && T - N.t < beat * .92 && this.key !== 'alone') { const k = T - N.t < .07 ? 5 : T - N.t < beat * .46 ? 3.5 : 2; c.push(N.x, N.y, N.r + (k < 3 ? .12 : 0), N.s * k).put(BIGS[N.k], 'x').pop(); }
+    if (this.end) { this.bye(); this.sky_ = 'W'; this.sky(V, 1); } return c; }
   // where there's no pavement, the buildings do the walking
   nudge(s, i, V) { if (V.street || this.key === 'alone' || i >= 6 && this.key === 'moon') return s; const n = this.key === 'up' ? 8 : 5, j = this.key === 'up' ? i : i - 1; if (j < 0 || mod(this.pi, n) !== mod(j, n)) return s; const q = s.slice(); q[3] += (this.T - this.pt < .07 ? .05 : .025) + clamp((this.pave[this.pi] - 28) / 24, 0, 1) * (this.key === 'up' ? .16 : .13); return q; }
   moon([x, y, r, ink], V) { const c = this.c, T = this.T, look = this.look, turning = T - this.phaseT < 2.4 * (this.beat || .43) && this.key !== 'moon'; if (r < .01) return; const p = T - this.phaseT < .07; let d = 0; for (const b of this.bends) d += clamp(b.x - x, -.5, .5) * .12; x += d; c.push(x, y, .2, r * (p ? 1.03 : 1)); this.moonP = [x, y, r];
