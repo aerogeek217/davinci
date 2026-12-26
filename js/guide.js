@@ -137,6 +137,10 @@ export const GUIDE = {
     what: ["A brass engine works out everything in the valley outside its window. You're the moth that got in."],
     how: ["Fly with the pointer, a finger or the arrow keys.", "Settle on a number and watch the window.", "Click anything brass."],
     hints: ["The upper wheels count for more.", "The punched cards have been used before.", "Somebody will come about this.", "One column is under glass for a reason.", "Come back another day."] },
+  orbit: { name: 'What Goes Up',
+    what: ["A planet about as big as a house. Throw an apple hard enough and it comes back round."],
+    how: ["Drag something back and let go.", "Tap things too."],
+    hints: ["Somebody's at home in the cottage.", "Tap the pond and wait.", "Try the sun.", "Watch the sun during the first throw.", "Look closely at the pale planets once you're on the ground."] },
 };
 // How they're laid out on the sheet. A world that's missing from here still turns up, at the end.
 export const GROUPS = [

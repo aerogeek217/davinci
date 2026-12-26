@@ -34,6 +34,7 @@ const from = {
   dimmer: () => import('./dimmer.js'),
   clerks: () => import('./clerks.js'),
   moth: () => import('./moth.js'),
+  orbit: () => import('./orbit.js'),
 };
 export const names = Object.keys(from);
 // the ones that have been fetched so far
