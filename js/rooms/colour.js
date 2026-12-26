@@ -48,7 +48,14 @@ export const land = (x, z) => { const w = ss(-28, -15, x), crest = -17 - .8 * Ma
 
 export const info = { lights: 1, draw: colourHand };
 export const print = [0x161616, 0x4c4c4c, 0x8e8e8e, 0xcccccc, 0xf0f0f0];
-export const band = { bpm: 46, lute: .8, sparse: .92, wet: .85 };
+// four chords, and each one's as far as you can get from the one before it. The second of a pair comes up in the quiet after the first, the way the colour does
+const WASH = [[48, 64, 67, 71], [54, 61, 66, 70], [45, 61, 64, 68], [51, 58, 67, 70]], TOPS = [[76, 79, 74], [73, 78, 70], [76, 73, 80], [74, 79, 82]];
+let on_ = 0;
+export const band = { bpm: 46, level: 1.9, beats: 6, wet: .9, cast: { pluck: 'vibes', hand: 'glasses' }, players: ['strings', 'bowvibes', 'glasses', 'flute', 'contra', 'cello', 'vibes'],
+  finger(S, y, t) { const c = WASH[on_]; S.play('vibes', c[1 + Math.floor((y * .5 + .499) * 3)] + (y > .5 ? 12 : 0), t, undefined, .34); },
+  tune(S, t, e, bar, s) { const k = bar % 24, p = Math.floor(k / 6), q = k % 6, first = q < 4, i = p % 2 ? (first ? 2 : 3) : first ? 0 : 1, c = WASH[i], T = TOPS[i]; if (q === 3 && e > 2) return; // a breath, with nothing in it
+    if (e === 0 && (q === 0 || q === 4)) { on_ = i; const len = s * (first ? 19 : 10), o = { attack: first ? 2.6 : 3.6, release: 2.4 }, v = first ? .20 : .11; S.play('contra', c[0] - 12, t, len, v * .9, o); S.play('cello', c[0], t, len, v, o); for (const m of c.slice(1)) S.play(first ? 'strings' : 'bowvibes', m, t + .1, len, v * (first ? .75 : 1.2), o); }
+    if (first && q === 1 && e === 0) S.play('glasses', T[0] > 76 ? T[0] - 12 : T[0], t, s * 7, .13, { attack: 1.4, release: 1.6 }); if (first && q === 2 && (e === 0 || e === 3)) S.play('flute', T[e ? 1 : 0], t, s * (e ? 5 : 2.8), .15, { attack: .3, release: .7, vib: 8 }); if (!first && q === 5 && e === 1) S.play('glasses', T[2] > 76 ? T[2] - 12 : T[2], t, s * 4, .08, { attack: 1.2, release: 1.4 }); } };
 export const says = [["Look at the flower. Keep looking."], ["You know about the flower."]];
 
 // ---- what things are made of. Everything carries two prints at once: a grey for the ink, and a flat wrong colour.

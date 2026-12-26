@@ -3,12 +3,21 @@
 import * as THREE from '../lib/three.module.js';
 import { Build as Base, V, rnd, curve } from '../build.js';
 import { at, mat } from '../kit.js';
+import { line, chords, sing } from '../score.js';
 export const info = { lights: 3, sun: 'day' };
 const PI = Math.PI, TAU = PI * 2, E = (x, y, z) => new THREE.Euler(x, y, z), clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
 // a sheet should remember what it's made of, like everything else
 class Build extends Base { sheet(f, nu, nv, o) { return super.sheet(f, nu, nv, { billow: () => this.z, ...o }); } }
 export const print = [0x14161f, 0x4b4350, 0xa5876c, 0xe9d6b2, 0xfffaec];
-export const band = { bpm: 66, lute: .9, organ: .25, sparse: .5, wet: .45 };
+// a sea shanty about an inch high: a clay whistle, plucked strings, and the good china. When the weather gets up, so does everybody
+const SHANTY = line(`c5 . f5 a5 . g5 | f5 . a5 c6 . . | bb5 . a5 g5 . f5 | g5 . . c5 . . | c5 . f5 a5 . g5 | f5 . a5 d6 . . | bb5 . g5 e5 . g5 | f5 . . . . -
+  | a5 . a5 a5 . f5 | d5 . f5 a5 . . | bb5 . bb5 bb5 . a5 | g5 . e5 c#5 . . | d5 . e5 f5 . a5 | bb5 . . f5 . d5 | g5 . bb5 a5 . g5 | f5 . . . . -`, 6);
+const HULL = chords('f2 a3 c4 | f2 a3 f4 | bb2 d4 f4 | c3 g3 e4 | f2 a3 c4 | d3 a3 f4 | c3 bb3 e4 | f2 a3 c4 | d3 a3 f4 | d3 a3 f4 | g2 bb3 d4 | a2 g3 e4 | d3 a3 f4 | bb2 d4 f4 | c3 bb3 e4 | f2 a3 c4');
+export const band = { bpm: 92, level: 2.8, beats: 6, wet: .4, cast: { pluck: 'pizz', hand: 'glock', organ: 'strings', pipe: 'ocarina' }, players: ['ocarina', 'trem', 'contra', 'kit', 'glock'], scale: [81, 84, 86, 88, 89, 91, 93, 96],
+  tune(S, t, e, bar, s) { const n = bar % 48, b = n % 16, c = HULL[b], blow = n > 23 && n < 40, calm_ = n > 43; if (calm_) { if (e === 0) S.play('pizz', c[0], t, undefined, .2); return; }
+    if (e === 0) S.play('pizz', c[0], t, undefined, .44); else if (e === 3) S.play('pizz', c[0] + 7, t, undefined, .30); if (e === 2 || e === 5) { S.play('pizz', c[1], t, undefined, .19); S.play('pizz', c[2], t + .012, undefined, .17); }
+    if (n > 1) sing(S, 'ocarina', SHANTY, b, e, t, s, .28, { attack: .03, release: .08, legato: .82, vib: 6 }); if (n > 15 && (e === 1 || e === 4) && Math.random() < .6) S.play('glock', c[1 + (e >> 2)] + 24, t + Math.random() * .02, undefined, .10);
+    if (blow) { if (e === 0) { for (const m of [c[1], c[2]]) S.play('trem', m, t, s * 6, .14, { attack: s * 1.5, swell: .6, release: .3 }); S.play('contra', c[0] > 48 ? c[0] - 12 : c[0], t, s * 5.6, .22); S.hit('gongbig', t, .05, { rate: 1.3 }); } if (e % 3 === 0) S.hit('tamb', t, .08); } } };
 export const says = [["Handle, Rim, Leaves. Spoon, gale eight. Milk later. Good.", "the shipping forecast"], ["Handle, Rim, Leaves. Spoon again. Moderate, occasionally biscuit.", "the shipping forecast"]];
 
 // ---- the cup. y = 0 is the top of the tea, and the tea is 86 across from the middle

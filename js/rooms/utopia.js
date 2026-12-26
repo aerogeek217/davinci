@@ -16,7 +16,7 @@ const PALETTE = `const vec3 C_[${COL.length}]=vec3[${COL.length}](${COL.map(vec)
 
 export const info = { lights: 1 };
 export const print = [0x173a56, 0x1f8f98, 0xf57f64, 0xffd766, 0xfffaee];
-export const band = { bpm: 112, lute: 1, sparse: .4, wet: .4 };
+export const band = { bpm: 112, level: 2.0, wet: .4, cast: { pluck: 'epiano', pipe: 'flute', organ: 'strings', hand: 'glock' }, players: ['glock', 'flute', 'bass', 'strings', 'kit', 'clarinet'], scale: [77, 79, 81, 82, 84, 86, 88, 89, 91, 93] };
 export const says = [["Go on, break something."], ["They've kept the heap."]];
 
 // ---- the lie of the land. One street winds three times round the hill, from the beach to the clock
@@ -500,13 +500,14 @@ const TUNE = { n: 0, hush: 0, end: 0 };
 const WALTZ = [[69, 0, 72, 0, 77, 0], [76, 0, 0, 0, 74, 72], [70, 0, 74, 0, 79, 0], [77, 0, 0, 0, 76, 74], [72, 0, 76, 0, 82, 0], [81, 0, 79, 0, 76, 0], [77, 0, 0, 0, 81, 0], [72, 0, 0, 0, 0, 0], [69, 0, 72, 0, 77, 0], [75, 0, 0, 0, 74, 72], [74, 0, 77, 0, 82, 0], [81, 0, 79, 0, 77, 0], [72, 0, 77, 0, 81, 0], [79, 0, 0, 76, 0, 72], [77, 0, 0, 0, 0, 0], [0, 0, 0, 0, 72, 0]];
 const CHORD = [[53, 57, 60], [53, 57, 60], [48, 58, 64], [48, 58, 64], [48, 55, 58], [48, 58, 64], [53, 57, 60], [53, 57, 60], [53, 57, 60], [53, 57, 63], [46, 58, 62], [46, 58, 61], [48, 57, 65], [48, 58, 64], [53, 57, 60], [53, 57, 60]];
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
-const chime = (S, m, t, v = .05, l = 1.1) => { S.tone(hz(m), t, l, v, 'sine', S.band, .003, l * .95); S.tone(hz(m) * 3.01, t, l * .35, v * .28, 'sine', S.band, .002, l * .3); };
+const chime = (S, m, t, v = .05) => { while (m > 98) m -= 12; while (m < 77) m += 12; S.play('glock', m, t, undefined, v * 3.6); };
+const under_ = (m, c) => { let q = 0; for (const x of c) for (const u of [0, 12]) if (x + u <= m - 3 && x + u > q) q = x + u; return q; }; // the nearest note of the chord that's under the tune
 band.beats = 6; band.tune = (S, t, e, bar, s) => {
   if (TUNE.hush) return; const b = bar % 16, m = WALTZ[b][e], c = CHORD[b], n = TUNE.n;
   if (TUNE.end) { if (m) S.pluck(m - 12, t + .02 * Math.random(), .30); if (e === 0) S.pluck(c[0] - 12, t, .30); if (e === 4 && b % 2) S.pluck(c[2], t, .14); return; }
-  if (m) { chime(S, m + 12, t, .042); if (n > 3) chime(S, m + 24, t + .01, .014, .6); if (n > 6) S.pipe(m + (b % 4 === 1 ? 3 : 4) - (c.includes(m - 8) ? 0 : 0), t, s * (e % 2 ? .9 : 1.8), .022); }
-  if (e === 0) S.pluck(c[0] - 12, t, .34); if ((e === 2 || e === 4) && n > 0) { S.pluck(c[1], t, .13); S.pluck(c[2], t + .008, .13); }
-  if (n > 5 && e % 2) chime(S, c[(e >> 1) % 3] + 24, t, .012, .4); if (n > 8) { if (e === 0) S.drum(t, .07, 90); else if (e % 2 === 0) S.hiss(t, .05, .022, 6200, 'highpass', .8, .003); } if (n > 10 && e === 0) S.organ(c[1] + 12, t, s * 5.6, .012); };
+  if (m) { chime(S, m + 12, t, .042); if (n > 3) chime(S, m + 24, t + .01, .014, .6); if (n > 6) S.play('clarinet', under_(m, c), t, s * (e % 2 ? .9 : 1.8), .15, { attack: .03, release: .1 }); if (n > 2) S.play('flute', m, t, s * (WALTZ[b][e + 1] ? .9 : WALTZ[b][e + 2] ? 1.9 : 3.6), .24, { attack: .04, release: .14, vib: 12 }); }
+  if (e === 0) S.play('bass', c[0] - 12, t, s * 4, .46); if ((e === 2 || e === 4) && n > 0) { S.pluck(c[1], t, .13); S.pluck(c[2], t + .008, .13); }
+  if (n > 5 && e % 2) chime(S, c[(e >> 1) % 3] + 24, t, .012, .4); if (n > 8) { if (e === 0) S.hit('kick', t, .16); else if (e % 2 === 0) S.hit('shake', t, .12); } if (n > 10 && e === 0) S.organ(c[1] + 12, t, s * 5.6, .012); };
 
 export function make(C, R, G) {
   if (!KEPT.here) { KEPT.here = 1; if (C.seen?.().includes('utopia')) { KEPT.n = 1; KEPT.add('stage').add('tram').add('aqueduct'); } } // you were here some other day

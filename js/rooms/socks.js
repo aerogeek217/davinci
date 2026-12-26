@@ -1084,7 +1084,7 @@ export function make(C, R, G) {
 
   // ---- noises
   const pan = (S, x) => { const p = S.c.createStereoPanner(); p.pan.value = x; p.connect(S.band); return p; };
-  const strum = (S, m, x, v_ = .5, at = 0) => { const s = S.c.createBufferSource(), g = S.c.createGain(); s.buffer = S.string(m); g.gain.value = v_; s.connect(g).connect(pan(S, x)); s.start(S.c.currentTime + .004 + at); };
+  const strum = (S, m, x, v_ = .5, at = 0) => { S.play('pizz', m, S.c.currentTime + .004 + at, undefined, v_ * .8, { to: pan(S, x), pan: 0 }); };
   const NOTE = [57, 64], ear = { t: 0 }, side = () => (flipped ? -1 : 1) * (stacked ? .45 : .85);
   // both at once, one in each ear
   const ping = (c, f) => { const S = snd(); if (!S) return; for (const [k, x] of [[c, -side()], [f, side()]]) { strum(S, NOTE[k], x, .62); strum(S, NOTE[k] + 12, x, .34); } S.hiss(S.c.currentTime, .05, .05, 2400, 'bandpass', 1.2, .003); };
@@ -1237,7 +1237,8 @@ export function make(C, R, G) {
 const CH = [[45, 57, 61, 64], [45, 57, 61, 64], [50, 57, 62, 66], [40, 56, 59, 64], [42, 57, 61, 66], [47, 59, 62, 66], [40, 56, 62, 64], [45, 57, 61, 64], [38, 57, 62, 66], [45, 57, 61, 64], [47, 57, 62, 66], [40, 56, 59, 64], [41, 57, 60, 65], [38, 57, 62, 66], [40, 56, 62, 64], [45, 57, 61, 64]];
 const TUNE = [[73, 4], [71, 2], [69, 6], [66, 4], [69, 2], [68, 6], [69, 2], [71, 2], [73, 2], [74, 4], [71, 2], [68, 2], [71, 2], [76, 2], [73, 6], [78, 4], [76, 2], [73, 4], [69, 2], [71, 2], [73, 2], [74, 2], [71, 6], [72, 4], [69, 2], [66, 2], [69, 2], [74, 2], [73, 2], [71, 2], [68, 2], [69, 6]];
 const BARS = (() => { const o = []; let t = 0; for (const [n, l] of TUNE) { o.push([t, n, l]); t += l; } return { o, len: t }; })();
-export const band = { bpm: 96, beats: 6, wet: .34, tune(S, t, e, bar, s) { const c = CH[bar % 16], k = (bar % 16) * 6 + e, hum = bar % 32 >= 16, h = () => (Math.random() - .5) * .012; if (e === 0) S.pluck(c[0], t, .34); else if (e === 2 || e === 4) { S.pluck(c[1], t + h(), .13); S.pluck(c[2], t + .012 + h(), .12); S.pluck(c[3], t + .024 + h(), .12); }
-  if (bar < 2) return; for (const [a, n] of BARS.o) if (a === k) { const d = e === 0 ? 0 : h() + .01; S.pluck(n, t + d, .30); if (hum && Math.random() < .8) S.pluck(n - 12, t + d + .02, .16); if (Math.random() < .3 && e === 0) S.pluck(n + 2, t + d - .07, .10); } } };
+// Two fiddles, one in each ear. When one goes up the other has to come down
+export const band = { bpm: 96, beats: 6, wet: .34, cast: { pluck: 'pizz', hand: 'pizz', organ: 'strings' }, players: ['violin', 'cello'], scale: [57, 59, 61, 62, 64, 66, 69, 71, 73, 74, 76, 78, 81], tune(S, t, e, bar, s) { const c = CH[bar % 16], k = (bar % 16) * 6 + e, hum = bar % 32 >= 16, h = () => (Math.random() - .5) * .012; if (e === 0) S.pluck(c[0], t, .34); else if (e === 2 || e === 4) { S.pluck(c[1], t + h(), .13); S.pluck(c[2], t + .012 + h(), .12); S.pluck(c[3], t + .024 + h(), .12); }
+  if (bar < 2) return; for (const [a, n, l] of BARS.o) if (a === k) { const d = e === 0 ? 0 : h() + .01, o = { attack: .05, release: .16, vib: 13 }; S.play('violin', n, t + d, l * s * .97, .27, { ...o, pan: -.65, from: l > 3 && Math.random() < .3 ? -1 : 0, slide: .11 }); if (hum) { let q = 0, w = 142 - n; for (const x of c.slice(1)) for (const u of [0, 12]) if (Math.abs(x + u - w) < Math.abs(q - w) && x + u !== n) q = x + u; S.play('violin', q, t + d + .015, l * s * .97, .22, { ...o, pan: .65 }); } } if (hum && e === 0) S.play('cello', c[0] > 45 ? c[0] - 12 : c[0], t, s * 5.7, .14, { attack: .15, release: .3 }); } };
 export const print = [0x1b2547, 0xc42d58, 0x74c3a4, 0xeba79d, 0xf8eed8];
 export const says = [["Somebody's got the other one."], ["Try not to look."]];

@@ -2,9 +2,17 @@
 // Whoever is behind a window is behind it for good: same light, same street, same evening.
 import * as THREE from '../lib/three.module.js';
 import { Build, V, geometry } from '../build.js';
+import { line, chords, sing } from '../score.js';
 export const info = { lights: 2, sun: 'moon' };
 export const print = [0x0c1020, 0x1d2b50, 0x4a6a96, 0xf2c879, 0xfff6dc];
-export const band = { bpm: 50, organ: .55, sparse: .85, wet: .9, cut: 2600 };
+// a hymn with no words. The first time it's one person with a mouth organ, some way off
+const HYMN = line(`c5 . . . a4 . c5 . | d5 . . . c5 . . . | bb4 . . . d5 . c5 . | a4 . . . . . - - | bb4 . . . g4 . bb4 . | a4 . . . f4 . . . | g4 . . . a4 . g4 . | c4 . . . . . - -
+  | c5 . . . f5 . e5 . | e5 . . . c#5 . . . | d5 . . . f5 . d5 . | c5 . . . bb4 . . . | a4 . . . c5 . f4 . | g4 . . . bb4 . a4 . | f4 . . . . . . . | f4 . . . . . - -`, 8);
+const PEW = chords('f2 c3 a3 f3 | d2 a2 a3 f3 | bb2 f3 bb3 d4 | f2 c3 a3 f3 | g2 d3 bb3 d4 | d2 a2 f3 a3 | c3 g3 e3 bb3 | c2 g2 e3 c4 | f2 c3 a3 f3 | c#3 g3 a3 e3 | d3 a3 f3 a3 | bb2 f3 d4 bb3 | c3 f3 a3 c4 | c2 g3 bb3 e3 | bb1 f3 d4 bb3 | f2 c3 a3 f3');
+export const band = { bpm: 60, level: 3.3, beats: 8, wet: .85, cut: 5600, cast: { pluck: 'vibes', hand: 'vibes', organ: 'strings' }, players: ['harmonica', 'strings', 'contra', 'horn'], scale: [53, 57, 60, 62, 65, 67, 69, 72, 74, 77, 79, 81, 84],
+  tune(S, t, e, bar, s) { const b = bar % 16, v = Math.floor(bar / 16) % 3, c = PEW[b], o = { attack: .5, release: .9 };
+    if (v !== 1) sing(S, 'harmonica', HYMN, b, e, t, s, v ? .22 : .17, { attack: .1, release: .3, vib: 9, bright: 3000 }); if (v === 1 && b > 7) sing(S, 'horn', HYMN, b, e, t, s, .20, { up: -12, attack: .1, release: .5 });
+    if (e === 0 && (v || b > 7)) { c.forEach((m, i) => S.play('strings', m, t + i * .02, s * 8.2, (i ? .115 : .15) * (v === 2 ? 1.25 : 1), o)); if (v) S.play('contra', c[0] > 41 ? c[0] - 12 : c[0], t, s * 7.8, .13, o); } } };
 export const says = [["Pick a light."], ["They're all still up."]];
 
 // ---------------------------------------------------------------- luck, but the same luck every time

@@ -5,9 +5,19 @@ import * as THREE from '../lib/three.module.js';
 import { Build, V, rnd, curve, geometry } from '../build.js';
 import { at, mat, CORNICE } from '../kit.js';
 import { book, xf } from '../props.js';
+import { line, chords, sing } from '../score.js';
 export const info = { lights: 4 };
 export const print = [0x1a1220, 0x43305a, 0x8d6f86, 0xe3bd8c, 0xfff1d4];
-export const band = { bpm: 50, lute: .7, organ: .35, sparse: .75, wet: .85, slow: 1, cut: 2600 };
+// a lullaby on a piano with felt over the hammers. It nods off itself: notes go missing, the end of a line comes round twice, and then it starts awake
+const LULL = line(`c5 . a4 f4 . a4 | c5 . d5 c5 . . | d5 . f5 d5 . bb4 | c5 . . . . - | a4 . f4 d4 . f4 | bb4 . a4 g4 . . | g4 . bb4 d5 . c5 | a4 . . . . -
+  | d5 . . f5 . . | c5 . f5 a5 . . | bb5 . a5 g5 . d5 | f#5 . . d5 . . | g5 . f5 d5 . bb4 | db5 . . g4 . . | c5 . a4 g4 . . | f4 . . . . -`, 6);
+const COT = chords('f2 c3 a3 | f2 c3 a3 | bb1 d3 bb3 | f2 c3 a3 | d2 a2 f3 | g2 d3 bb3 | c2 e3 bb3 | f2 c3 a3 | bb1 f3 bb3 | a1 f3 c4 | g1 d3 bb3 | d2 c3 f#3 | g2 d3 bb3 | bb1 db3 g3 | c2 a3 c4 | f2 c3 a3');
+export const band = { bpm: 50, level: 1.9, beats: 6, wet: .8, slow: 1, cut: 5200, cast: { pluck: 'felt', hand: 'felt', organ: 'strings' }, players: ['bowvibes', 'glock'], scale: [53, 57, 60, 62, 65, 67, 69, 72, 74, 77, 81],
+  tune(S, t, e, bar, s) { const deep = Math.min(1, (bar % 48) / 40), b0 = bar % 16, b = deep > .45 && b0 % 4 === 3 ? b0 - 1 : b0, c = COT[b], here = Math.random() > deep * deep * .72, v = 1 - .35 * deep;
+    if (e === 0) S.play('felt', c[0], t, undefined, .34 * v); if (e === 2 && (here || b % 2)) S.play('felt', c[1], t, undefined, .20 * v); if (e === 4 && here) S.play('felt', c[2], t + .02, undefined, .18 * v);
+    if (here || e === 0) sing(S, 'felt', LULL, b, e, t + deep * Math.random() * .09, s, .40 * v, { ring: 1 });
+    if (deep > .3 && e === 0 && b % 2 === 0) S.play('bowvibes', c[2] < 57 ? c[2] + 12 : c[2], t, s * 5.4, .16 * deep, { attack: 1.6, release: 1.4 });
+    if (bar % 48 > 15 && e === 3 && b % 4 === 1) S.play('glock', c[1] + 36, t, undefined, .05); } };
 export const says = [["Did I leave the oven on?"], ["Did I lock the back door?"]];
 
 const Y = new THREE.Vector3(0, 1, 0), PI = Math.PI, TAU = PI * 2, E = (x, y, z) => new THREE.Euler(x, y, z), clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mix = (a, b, k) => a + (b - a) * k, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };

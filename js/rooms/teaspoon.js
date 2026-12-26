@@ -8,9 +8,9 @@ const nb = () => { const b = new Build(), s = b.sheet; b.z = 1; b.sheet = (f, n,
 export const print = [0x14120f, 0xb4553a, 0x9db0b6, 0xe9e4d6, 0xfcf8ee];
 // Somebody creeping about on the low strings. Every new thing in the pan gives them something more to play, and when nothing's worked they stop
 const mood = { n: 0, on: true };
-const TUNE = (S, t, e, bar, s) => { if (!mood.on) return; const n = mood.n, B = [[38, 45, 41, 45], [38, 45, 41, 45], [43, 50, 46, 50], [45, 49, 45, 40]][bar % 4], q = (m, v, d = 0) => S.pluck(m, t + d, v), mel = [[74, 0, 0, 69, 70, 0, 69, 0], [65, 0, 0, 0, 0, 69, 67, 65], [67, 0, 0, 70, 74, 0, 70, 0], [69, 0, 73, 0, 69, 0, 0, 0]][bar % 4];
-  if (e % 2 === 0) q(B[e / 2], e ? .20 : .30); if (n > 1 && e % 4 === 2) { const c = [[62, 65], [62, 65], [58, 62], [57, 61]][bar % 4]; for (const m of c) q(m, .085); } if (n > 2 && mel[e]) q(mel[e], .13); if (n > 4 && e % 2 === 1) q(B[(e >> 1)] + 24, .055); if (n > 5 && (e === 0 || e === 5)) S.drum(t, .07, 90); if (n > 6 && mel[e]) S.pipe(mel[e] - 12, t, s * .8, .045); };
-export const band = { bpm: 96, beats: 8, wet: .4, tune: TUNE };
+const TUNE = (S, t, e, bar, s) => { if (!mood.on) return; const n = mood.n, B = [[38, 45, 41, 45], [38, 45, 41, 45], [43, 50, 46, 50], [45, 49, 45, 40]][bar % 4], q = (m, v, d = 0) => S.play('pizz', m, t + d, undefined, v * 1.6), mel = [[74, 0, 0, 69, 70, 0, 69, 0], [65, 0, 0, 0, 0, 69, 67, 65], [67, 0, 0, 70, 74, 0, 70, 0], [69, 0, 73, 0, 69, 0, 0, 0]][bar % 4];
+  if (e % 2 === 0) S.play('bass', B[e / 2], t, s * 1.3, e ? .38 : .50); if (n > 1 && e % 4 === 2) { const c = [[62, 65], [62, 65], [58, 62], [57, 61]][bar % 4]; for (const m of c) q(m, .085); } if (n > 2 && mel[e]) S.play('clarinet', mel[e] - 12, t, s * (mel[e + 1] ? .8 : 1.5), .28, { attack: .02, release: .07 }); if (n > 4 && e % 2 === 1) q(B[(e >> 1)] + 24, .055); if (n > 5 && (e === 0 || e === 5)) S.hit('wood2', t, .10, { rate: .8 }); if (n > 6 && mel[e]) S.play('bassoon', mel[e] - 24, t, s * .8, .28, { attack: .02, release: .08 }); };
+export const band = { bpm: 96, level: 4.5, beats: 8, wet: .3, tune: TUNE, cast: { pluck: 'pizz', pipe: 'bassoon', organ: 'contra', hand: 'pizz' }, players: ['bass', 'clarinet', 'bassoon', 'kit'], scale: [50, 53, 55, 57, 58, 62, 65, 67, 69, 70, 74] };
 export const says = [["There's a bit of star in the teaspoon."], ["Somebody's been stirring with it."]];
 
 // ---------------------------------------------------------------- the burin

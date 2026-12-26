@@ -2,9 +2,16 @@
 import * as THREE from '../lib/three.module.js';
 import { Build, V, rnd, geometry } from '../build.js';
 import { NOISE } from '../ink.js';
+import { line, chords, sing } from '../score.js';
 export const info = { lights: 2 };
 export const print = [0x17161f, 0x3c4a63, 0x8a9296, 0xe6cf9e, 0xfdf6e2];
-export const band = { bpm: 66, lute: 1, organ: .5, sparse: .5, wet: .8, slow: 1 };
+// big open country. The harp's the years going by, and it slows when they do. The horn has all the time in the world
+const RANGE = line(`a3 . . . . . d4 . | f#4 . . . . . . . | g4 . . . d4 . . . | b3 . . . . . . . | d4 . . . . . f#4 . | a4 . . . . . . . | e4 . . . . . . . | . . . . - - - - | c4 . . . f4 . . . | a4 . . . . . g4 . | g4 . . . e4 . . . | c4 . . . . . . . | d4 . . . g4 . . . | b4 . . . a4 . g4 . | a4 . . . . . . . | . . . . - - - -`, 8);
+const HILL = chords('d2 a2 d3 f#3 a3 d4 | g2 d3 g3 b3 d4 g4 | b1 f#2 b2 d3 f#3 a3 | a1 e2 a2 e3 a3 b3 | f2 c3 f3 a3 c4 f4 | c2 g2 c3 e3 g3 c4 | g1 d3 g3 b3 d4 g4 | d2 a2 d3 f#3 a3 d4'), RIPPLE = [0, 2, 4, 5, 3, 4, 2, 3];
+export const band = { bpm: 72, level: 2.5, beats: 8, wet: .75, slow: 1, cast: { pluck: 'harp', hand: 'harp', organ: 'strings' }, players: ['horn', 'strings', 'contra', 'flute'], scale: [50, 54, 57, 59, 62, 64, 66, 69, 71, 74, 76, 78, 81],
+  tune(S, t, e, bar, s, slow = 1) { const b = bar % 16, h = HILL[b >> 1], v = Math.floor(bar / 16) % 3, still = slow < .6; S.play('harp', h[RIPPLE[e]] + 12, t, undefined, (e ? .19 : .27) * (still ? 1.3 : 1)); if (!still && e % 2 && v) S.play('harp', h[RIPPLE[(e + 3) % 8]] + 24, t + s * .5, undefined, .08);
+    if (e === 0 && bar % 2 === 0) { const len = Math.min(14, s * 16.4), o = { attack: 1.3, release: 1.8 }; for (const i of [2, 3, 4]) S.play('strings', h[i], t, len, .10, o); S.play('contra', h[0] < 34 ? h[0] + 12 : h[0], t, len, .17, o); }
+    if (v !== 1) sing(S, 'horn', RANGE, b, e, t, s, .28, { attack: .12, release: .6 }); else if (b > 7) sing(S, 'flute', RANGE, b, e, t, s, .17, { up: 24, attack: .14, release: .5, vib: 9 }); } };
 export const says = [["Hold on if you see something you like."], ["Same spot as before."]];
 
 // ---- the ground is a grid that gets finer towards your feet, so it's equally crisp near and far

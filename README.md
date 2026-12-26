@@ -134,6 +134,7 @@ Then open http://localhost:8000.
 - Statues and rhinoceros scanned by Oliver Laric for [Three D Scans](https://threedscans.com).
 - The night earth in "everyone": coastlines, towns, lakes and rivers from [Natural Earth](https://www.naturalearthdata.com), night lights from NASA, population from the United Nations (World Population Prospects 2024) by way of [Our World in Data](https://ourworldindata.org).
 - The tune in "Hold On to the Piano" is the second movement of Beethoven's Seventh Symphony.
+- The instruments are real ones, recorded by Versilian Studios and given away for anybody to use: the [Versilian Community Sample Library](https://github.com/sgossner/VCSL) and [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), both CC0. `tools/instruments.py` picks the notes, tunes them and packs them into `art/band/`.
 - Letters: Igino Marini's Fell Types and Vernon Adams's Meddon, from Google Fonts.
 - Drawn with [three.js](https://threejs.org) (MIT licence), which is included in `js/lib/`.
 

@@ -4,9 +4,17 @@ import * as THREE from '../lib/three.module.js';
 import { Build, V, rnd, curve } from '../build.js';
 import { at, mat } from '../kit.js';
 import { xf } from '../props.js';
+import { line as bars, chords, sing } from '../score.js';
 export const info = { lights: 2 };
 export const print = [0x11142b, 0x3b3f70, 0xc4683c, 0xf4bd78, 0xfaf4e8];
-export const band = { bpm: 46, lute: .55, organ: .35, sparse: .85, wet: .9, cut: 2600 };
+// a tune for one small person and nobody else. It's played on a thumb piano, over a cello that's hardly moving. The very high note's the star
+const WALK = bars(`a4 . f#4 d4 . - | e4 . f#4 a4 . - | b4 . a4 f#4 . d4 | e4 . . . . - | a4 . f#4 d4 . a3 | b3 . d4 f#4 . - | g4 . f#4 e4 . c#4 | d4 . . . . -
+  | f#4 . g4 a4 . - | d5 . a4 f#4 . - | g4 . b4 e4 . - | a4 . . . . - | b4 . g4 d4 . - | a4 . f#4 b3 . - | e4 . g4 c#4 . - | d4 . . . . -`, 6);
+const DARK = chords('d2 a2 | d2 f#2 | b1 f#2 | a1 e2 | d2 a2 | g1 d2 | a1 g2 | d2 a2 | d2 a2 | b1 f#2 | e2 b2 | a1 e2 | g1 d2 | b1 f#2 | a1 e2 | d2 a2');
+export const band = { bpm: 46, level: 3.3, beats: 6, wet: .9, cut: 6400, cast: { pluck: 'kalimba', hand: 'kalimba', organ: 'cello' }, players: ['cello', 'contra', 'violin', 'harp'], scale: [57, 59, 62, 64, 66, 69, 71, 74, 76, 78, 81],
+  tune(S, t, e, bar, s) { const n = bar % 40, b = n % 16, c = DARK[b], o = { attack: .9, release: 1.2 }; if (e === 0) { S.play('cello', c[1] < 36 ? c[1] + 12 : c[1], t, s * 6, .15, o); S.play('contra', c[0] < 33 ? c[0] + 12 : c[0], t, s * 6, .14, o); }
+    if (n < 32 && (n > 0 || e > 2)) sing(S, 'kalimba', WALK, b, e, t, s, n < 16 ? .46 : .38, { ring: 1 }); if (n > 15 && n < 32 && e % 3 === 0) S.play('harp', c[e ? 1 : 0] + 12 * (e ? 2 : 1), t + .02, undefined, .16);
+    if (e === 0 && n % 4 === 2) S.play('violin', n % 8 === 2 ? 86 : 81, t, s * 15, .045, { attack: 3, release: 4, vib: 6 }); } };
 export const says = [["This is the last star. Try not to drop it."], ["Same star. It's a bit smaller."]];
 const TAU = Math.PI * 2, PI = Math.PI, E = (x, y, z) => new THREE.Euler(x, y, z), mix = (a, b, t) => a + (b - a) * t, sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
