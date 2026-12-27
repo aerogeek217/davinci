@@ -665,10 +665,10 @@ export function make(C, R, G) {
 
   // ---- how things are
   const wh_ = {}, tr = {}, ct = {}, bd = { at: V(), from: V(), to: V() }, pc = { n: 0, u: 1, w: 0, s: 0 }, deeds = [], done = new Set();
-  let met = 0, ra = 0, rv = 0, ride = -1, lamp = 0, wf = 0, sl = -1, slv = 0, tears = 0, peek_ = 99, au = null; const ago = { bike: 99, door: 99, phone: 99, whale: 99, ewe: 99 };
+  let dbg = 0, met = 0, ra = 0, rv = 0, ride = -1, lamp = 0, wf = 0, sl = -1, slv = 0, tears = 0, peek_ = 99, au = null; const ago = { bike: 99, door: 99, phone: 99, whale: 99, ewe: 99 };
   const who = new Figure({ p: [0, 0], face: 0, speed: 21, run: 1.75, accel: 9, r: 1.6, stride: 7.4, tilts: [-1.15, .12], trail: .55, near: .5, far: 1.9, up: 4.3, hop: 0, g: 70, turnTo: 10, sense: 1.25, floor });
   const sp = V(), sv = V(), hand = V(), cam_ = V(), look_ = V(); let wid_ = 1, mode, socket, away, life, R_, flare, cup, cupOn, wantUp, wasUp, auto, held, hx, hy, drag, hopped, pressed, chase, push, through, tm, end, et, count, calm = C.calm, wide = 0, dist = 60, fed = 0, bob = 0, turnedHead = 0, last_ = 0, dropped, sup = 0;
-  const now = () => snd.on && snd.c ? snd.c.currentTime + .03 : 0, say_ = f => { const t = now(); if (t) f(t); }, dbg = 0, label = x => { const w = document.getElementById('wing'); if (w) w.textContent = x; };
+  const now = () => snd.on && snd.c ? snd.c.currentTime + .03 : 0, say_ = f => { const t = now(); if (t) f(t); }, label = x => { const w = document.getElementById('wing'); if (w) w.textContent = x; };
   const carried = () => mode === 'hand', covered = () => carried() && cup > .5;
 
   // is there light on this spot? n is the way it faces. skip is the thing it's part of
@@ -873,7 +873,7 @@ export function make(C, R, G) {
     last.position.set(X0, 1.2 * Math.sin(et * .4), Z0); last.scale.set(kx, ky, f); let i = 0; for (const k in SKY) { const a = SKY[k], g = k === 'bike' ? bk : T[k], n = i++; roll[k] += dt; const o_ = roll[k] < 7 ? swing(roll[k], calm ? .15 : .55, 2.6, .75) : 0; g.rotation.set(a[4] + .04 * Math.sin(et * .3 + n), a[3] + .05 * Math.sin(et * .21 + n * 2) + et * .008 + o_, o_ * .5 + a[4] * .6 + .03 * Math.sin(et * .26 + n)); g.position.set(X0 + a[0] * kx, a[1] * ky + 1.4 * Math.sin(et * .4 + n * 1.7), a[2] * f + Z0); if (k === 'bike') { for (const o of wh) o.rotation.z = -et * 2; g.position.y -= 8; } } rb.rotation.y = -et * .35;
     if (et > P1 + 7.4) { A.copy(kid2.position).add(F.set(0, 6, 0)).project(C.cam); C.go(null, { x: A.x * .5 + .5, y: A.y * .5 + .5 }); } }
   // cut you out of the page
-  function snip(cam) { const r = C.I.r, y = U.uRoomT.value.y, w = Math.min(2048, res.value.x), h = Math.round(w * res.value.y / res.value.x); if (mask.width !== w || mask.height !== h) mask.setSize(w, h); words.value = null; U.uRoomT.value.y = 0; const was = r.getRenderTarget(); r.setClearColor(0, 0); cam.layers.set(4); r.setRenderTarget(mask); r.render(R.scene, cam); r.setRenderTarget(was); cam.layers.set(0); cam.layers.enable(1); words.value = mask.texture; U.uRoomT.value.y = y; }
+  function snip(cam) { if (!dbg) { dbg = 1; gaze(); } const r = C.I.r, y = U.uRoomT.value.y, w = Math.min(2048, res.value.x), h = Math.round(w * res.value.y / res.value.x); if (mask.width !== w || mask.height !== h) mask.setSize(w, h); words.value = null; U.uRoomT.value.y = 0; const was = r.getRenderTarget(); r.setClearColor(0, 0); cam.layers.set(4); r.setRenderTarget(mask); r.render(R.scene, cam); r.setRenderTarget(was); cam.layers.set(0); cam.layers.enable(1); words.value = mask.texture; U.uRoomT.value.y = y; }
   return { own: true, show: 260, press: 'star', star: sp, feet: { word: 'Walk', look: 'Drag to look' }, who,
     touch: () => end ? (end === 3 && et > 7 ? sky_ : []) : [...things.filter(o => !o.on || o.on()), it, me],
     poke(h) { if (end) return true; if (ride >= 0 || sl >= 0) return true; if (!carried()) { if (mode === 'floor' || mode === 'air') { D.copy(h.sky ? F.copy(h.o).addScaledVector(h.d, 70).setY(1) : h.p); toss(D); chase = R.t; this_.set = false; } return !h.sky; } const p = h.sky ? F.copy(h.o).addScaledVector(h.d, 110).setY(1) : h.p; const d = Math.hypot(p.x - who.p[0], p.z - who.p[1]), k = Math.min(1, 95 / d); send(D.set(mix(who.p[0], p.x, k), Math.max(0, p.y), mix(who.p[1], p.z, k)).clone()); return !h.sky; },
@@ -916,5 +916,5 @@ export function make(C, R, G) {
       met = ra = rv = lamp = wf = slv = tears = peeks = 0; ride = sl = -1; peek_ = 99; au = null; for (const k in ago) ago[k] = 99; for (const p of plants) p.g = p.lit = p.up = 0; for (const k in arms.userData) delete arms.userData[k]; Object.assign(wh_, { n: 0, go: 0, next: 0 }); Object.assign(tr, { on: 0, x: -230, v: 0, stop: 0, wait: 0, here: 0, seen: 0, next: 0, thro: 0 }); Object.assign(ct, { on: 0, x: 0, z: 0, a: 0, b: 0, g: 0, v: 0, pet: 0, dark: 0, purr: 0, off: 0, side: 1 }); puss.visible = gent.visible = false; Object.assign(bd, { k: null, t: 9, T: 1, s: 99, a: 0 }); bd.at.set(...W('tree', ...ROB)); deeds.length = 0; done.clear(); Object.assign(pc, { n: 0, u: 1, w: 0, s: 0 }); write(); document.fonts?.load?.('40px "IM Fell English"').then(write, () => { }); document.fonts?.load?.('italic 40px "IM Fell English"').then(write, () => { });
     },
     peek: () => ({ mode, p: who.p.map(v => +v.toFixed(1)), y: +who.y.toFixed(1), R: +R_.toFixed(1), life: +life.toFixed(2), cup: +cup.toFixed(2), count, end, et: +et.toFixed(1), sl: +sl.toFixed(1), tr: tr.on ? +tr.x.toFixed(0) : 0, met: +met.toFixed(1), deeds: deeds.length, soc: socket?.k, sp: sp.toArray().map(v => +v.toFixed(1)) }),
-    shadow: () => { if (end < 3) gaze(); return null; } };
+    shadow: () => { if (end < 3 || !dbg) { dbg = 1; gaze(); } return null; } };
 }
