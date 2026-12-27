@@ -98,12 +98,13 @@ function souvenir(k) { const f = skins.find(s => s.k === k); if (f || !SKIN[k] |
 function dye(dt) { skins.forEach((s, i) => { if (i >= PANEL.length) return; if (s.w > 0) s.w -= dt; else s.a = Math.min(1, s.a + dt / 4); U.uSkin.value[PANEL[i]] = s.a > 0 ? SKIN[s.k] + s.a * .985 : 0; }); }
 let side_ = 0; function glass(r) { const m = r.mirror; if (!m) { side_ = 0; return; } a.copy(hero.p).sub(m.p); b.set(0, 0, 1).applyQuaternion(m.q); const s = a.dot(b), o = a.addScaledVector(b, -s).length(); if (side_ && Math.sign(s) !== Math.sign(side_) && o < m.r * .95 && Math.abs(s) < 6) { G.flip = G.flip ? 0 : 1; sound.spark(); trail.clear(); G.onMirror?.(G.flip); } side_ = s; }
 const steer = { x: 0, y: 0, flap: false }; let skimmed = 0; let wander = 0, auto = 0;
+const gone = () => auto > .95 && (!input.touched || input.idle > 60); // has everybody left? Anyone who's touched anything gets a minute to sit and look
 function tick(dt) {
   time += dt; const r = cur; if (!r) return; r.t += dt; for (let i = jobs.length - 1; i >= 0; i--) if (jobs[i][0] < time) jobs.splice(i, 1)[0][1]();
   const rate = r.rate ?? 1; U.uTime.value += dt * rate; U.uBoil.value = calm ? 0 : Math.floor(time * 5) % 4;
   input.read(steer, dt); touch.step(dt, r); auto = input.idle > (r.t < 7 ? 1.5 : 7) ? Math.min(1, auto + dt * .7) : Math.max(0, auto - dt * 4);
   let sx = steer.x, sy = steer.y; if (G.flip) sx = -sx; let fl = steer.flap;
-  cue.step(dt, steer, blot.m || atlas.open || document.body.classList.contains('pick')); if (r.own) { G.steer = { ...steer, auto }; r.step(dt, hero, r.t, G.steer); U.uHero.value.copy(hero.p); voice.step(dt, G); sound.step(dt, hero, r); follow(dt); dye(dt); if (!TEST && !blot.m && auto > .95 && !input.touched_ && r.t > (r.show || 45)) go(); return after(dt, r); }
+  cue.step(dt, steer, blot.m || atlas.open || document.body.classList.contains('pick')); if (r.own) { G.steer = { ...steer, auto }; r.step(dt, hero, r.t, G.steer); U.uHero.value.copy(hero.p); voice.step(dt, G); sound.step(dt, hero, r); follow(dt); dye(dt); if (!TEST && !blot.m && gone() && r.t > (r.show || 45)) go(); return after(dt, r); }
   if (auto > 0 && r.path) { wander += dt; hero.aim(r.path(wander, r.t), out); sx = sx * (1 - auto) + out.x * auto; sy = sy * (1 - auto) + out.y * auto; if (auto > .6) fl = hero.mode === 'screw' ? true : hero.mode === 'tent' ? sy > -.12 || (r.surface && r.surface(hero.p) < 16 && r.surface(a.copy(hero.p).addScaledVector(hero.up, 1)) > r.surface(hero.p)) : r.autoFlap ? r.autoFlap() : hero.speed < (r.cruise || 15) * .8 || Math.sin(wander * .5) > .75; }
   let gd = door.guide || G.visits.mate.guide || G.visits.guide; if (!gd && r.mirror && !G.flip && r.t > 14) { a.copy(r.mirror.p).sub(hero.p); const d = a.length(); if (d < 62 && d > 3 && a.dot(hero.f) / d > .72) gd = { p: r.mirror.p, k: auto > .5 ? .95 : .3 }; } if (r.guide || gd) { const g = gd || r.guide(hero); if (g) { hero.aim(g.p, out); sx += (out.x - sx) * g.k; sy += (out.y - sy) * g.k; } }
   G.steer = { x: sx, y: sy, flap: fl, auto }; if (!r.hold) { hero.step(dt, sx, sy, fl, r); if (r.surface && r.t > 3 && hero.skim(dt, r) > .22 && r.t > skimmed) { skimmed = r.t + .9; sound.whoosh(1.3); } } if (hero.beat && hero.flap > .3) sound.whoosh(hero.flap);
@@ -111,7 +112,7 @@ function tick(dt) {
   U.uFlap.value.set(hero.amp, hero.phase, .10 + .10 * (1 - hero.flap), hero.sx * .30);
   flock.step(dt, r); if (r.hold) trail.clear(); else trail.step(dt, r); G.visits.step(dt, r); if (!TEST || qs.has('door')) door.step(dt, r, auto, G.visits.on || G.visits.mate.busy || blot.m); voice.step(dt, G); sound.step(dt, hero, r);
   follow(dt);
-  dye(dt); glass(r); if (!TEST && !blot.m && auto > .95 && !input.touched_ && r.t > 80 && !door.on) go(); // nobody at the controls, and the shadow never found room to stand
+  dye(dt); glass(r); if (!TEST && !blot.m && gone() && r.t > 80 && !door.on) go(); // nobody at the controls, and the shadow never found room to stand
   if (!blot.m && r.t > 3 && r.maw && r.maw(hero.p) < 1.1 && !(TEST && !qs.has('cross'))) go(); // the one thing you can still fall into
   after(dt, r);
 }

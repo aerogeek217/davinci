@@ -69,7 +69,7 @@ What `make` returns decides how you get about:
   - `px`, `py`: where the pointer is, -1 to 1, up is positive. `held`: pressing. `tap`: true for one step after a short press.
   - `auto`: 0 to 1. At 1 nobody is touching it, so the world should run itself beautifully.
   - `press: 'word'` puts a button with that word on phones, which counts as `held`. Leave it out for no button.
-  - `show`: seconds before moving on when nobody's there. 45 if you don't say.
+  - `show`: seconds before moving on when nobody's there. 45 if you don't say. Somebody who's been playing gets a minute of sitting still first.
 - Every world needs a way out that belongs to it. Call `G.go()`, or `G.go(null, { x, y })` to say where on the screen the ink starts to spread. People who find nothing must still get out in a minute or two. `G.go(null, { x, y, picture: true })` floods the page with a picture of the next room instead of black.
 - Every world needs a picture for that, 640 by 640, in `art/glimpse/NAME.jpg`: no machine, no words, the best thing in the middle. `tools/glimpse.sh "room=NAME&t=9"` takes one.
 - `enter(first)` must put everything back to the start. People come back. `defaults()` in `main.js` lists the settings that get reset for you.
