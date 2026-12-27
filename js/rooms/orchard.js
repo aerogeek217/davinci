@@ -88,7 +88,7 @@ const SHAPE = {
   onion: (a, p, s, c) => { const t = p / PI; return [pow(s, 1.0) * mix(.55, 1.05, ss(.05, .5, t)) * (1 - .35 * ss(.75, 1, t)), c * .92 + .35 * exp(-p * p / .05) - .22 * exp(-pow(PI - p, 2) / .02)]; },
 };
 const SPEC = q => {
-  const n = k => max(6, Math.round(k * (q < .8 ? .62 : 1))), one = f => { const b = new Build(); f(b); return b.done(); }, S = {};
+  const n = k => max(6, Math.round(k * (q < .8 ? .62 : q < .95 ? .8 : 1))), one = f => { const b = new Build(); f(b); return b.done(); }, S = {};
   const leaf = (b, w, nu, nv, f) => { b.w = w; b.as(121).sheet(f, nu, nv); b.w = 0; };
   S.peach = one(b => { round(b, 0, n(38), n(26), SHAPE.peach); stalk(b, [[0, .64, 0], [.02, .78, .01], [.07, .92, .02]], .055); });
   S.peachlet = one(b => round(b, 0, n(20), n(14), SHAPE.peach));
@@ -166,7 +166,7 @@ const SMALL = q => {
   S.tuft = one(b => { for (let i = 0; i < 8; i++) { const a = i * 2.4, r = .30 * sqrt(i / 8), h = .34 + .34 * rnd(i + 3), l = .20 + .2 * rnd(i + 5); b.w = i === 3 || i === 6 ? 1 : 0; b.as(1206); const o = V(cos(a) * r, -.15, sin(a) * r), T = V(-sin(a), 0, cos(a)); b.sheet((u, v) => { const w = .045 * (1 - v * .92) * (1 + .3 * sin(v * 3)); return o.clone().addScaledVector(T, (u - .5) * 2 * w).add(V(cos(a) * l * v * v, (h + .15) * v * (1 - .18 * v), sin(a) * l * v * v)); }, 1, 3);
       if (b.w) { const c = o.clone().add(V(cos(a) * l, (h + .15) * .82, sin(a) * l)); b.w = 2; b.as(1206).sheet((u, v) => { const A = u * TAU, rr = .012 + .085 * v * (1 + .22 * cos(A * 5)); return c.clone().add(V(cos(A) * rr, .035 * v * v + .02, sin(A) * rr)); }, 10, 1); } } b.w = 0; });
   // you. An apple in a hat, but don't say so
-  S.folk = one(b => { const L = (k, w, kind = 1203) => { b.z = k; b.w = w; b.as(kind); }, T = (pts, r, seg = 8, o = {}) => b.tube(curve(pts.map(p => V(...p)), 9), r, { seg: n(seg), ...o });
+  S.folk = one(b => { const sheet_ = b.sheet.bind(b); b.sheet = (f, nu, nv) => sheet_(f, nu, nv, { billow: () => b.z }); const L = (k, w, kind = 1203) => { b.z = k; b.w = w; b.as(kind); }, T = (pts, r, seg = 8, o = {}) => b.tube(curve(pts.map(p => V(...p)), 9), r, { seg: n(seg), ...o });
     // the smock, gathered at the belt, with folds that hang
     L(0, 2); b.sheet((u, v) => { const a = -u * TAU, y = mix(.40, 1.30, v), sk = 1 - ss(.0, .48, v), r = mix(.235, .43, pow(sk, .8)) * (1 - .52 * ss(.80, 1, v)) + .045 * bump(v - .66, .16), fo = 1 + (.10 * sk + .015) * sin(a * 11 + 1.5 * sin(v * 4)); return V(cos(a) * r * fo * 1.05, y - .02 * sk * sin(a * 11), sin(a) * r * fo * .92); }, n(66), n(16));
     L(0, 3); b.sheet((u, v) => { const a = -u * TAU, r = .262 + .018 * sin(v * PI); return V(cos(a) * r * 1.05, .845 + .07 * v, sin(a) * r * .94); }, n(24), 3);
@@ -388,7 +388,7 @@ Object.assign(surf, {
 // leaves are cut out of card. Nibbled, a few of them
 const cuts = { 1205: LEAFY };
 export { cuts as cut };
-const PEEP = `if(uPeep.w>0.&&vZ<uPeep.w&&length((gl_FragCoord.xy-uPeep.xy)*vec2(1.,.72))<uPeep.z*(.9+.2*vn(gl_FragCoord.xy*.05)))discard;\n`;
+const PEEP = `if(uPeep.w>0.&&vZ<uPeep.w*.42)discard;if(uPeep.w>0.&&vZ<uPeep.w&&length((gl_FragCoord.xy-uPeep.xy)*vec2(1.,.72))<uPeep.z*(.9+.2*vn(gl_FragCoord.xy*.05)))discard;\n`;
 for (const k in surf) surf[k] = (k === '129' || k === '1203' ? '' : k === '1201' || k === '1202' ? PEEP : PEEP) + surf[k].replace(/\n\s*/g, '\n') + '\npig=sqrt(max(pig,0.));';
 // everything he's only got one or two of goes in one big drawing, so it can all be done at once. aP says which piece each corner belongs to
 const ODD = ['nose', 'stump', 'leek', 'pepper', 'clove', 'pod', 'lipUp', 'lipLow', 'ear', 'shelf', 'pumpkin', 'eyes', 'mushroom', 'tulip', 'rose', 'daisy', 'plum', 'cherry', 'petal'];
@@ -401,12 +401,12 @@ function gather(S, L) { let nv = 0, v = 0, r = 0; for (const k of ODD) if (L[k])
 const TURFED = { bare: 1, turf: 1 }, onTurf = (x, y, z) => man(x, y, z, TURFED);
 const plant = (s, y) => { const a = (s - 1) * TURN, d = V(sin(a), 0, cos(a)), p = hit(onTurf, d.clone().multiplyScalar(62).setY(y), d.clone().negate()), n = grad(onTurf, p.x, p.y, p.z, 1.2, V()); return [p.x, p.y, p.z, n.x, n.y, n.z, seasonAt(p.x, p.z)]; };
 export function geo(art, Q) {
-  const G = {}, q = Q.tri, one = f => { const b = new Build(); f(b); return b.done(); }; const S = SPEC(q), L = layout(q);
+  const G = {}, q = Q.tri, one = f => { const b = new Build(); f(b); return b.done(); }; const S = SPEC(q), L = layout(q); if (q > .8) { const S2 = SPEC(.9); for (const k of ['eyes', 'pumpkin', 'cabbage', 'rose', 'daisy', 'mushroom']) S[k] = S2[k]; }
   G.air = one(b => { b.w = 0; b.as(121).sheet((u, v) => { const x = (u - .5) * 2; return V(x * .5 * pow(sin(PI * (.06 + v * .88)), .7), v * 1.5 - .75, .28 * x * x + .25 * v * v); }, 3, 3); }); G.bird = bird(2);
   for (const k in S) if (L[k]) { G['at_' + k] = L[k]; if (!ODD.includes(k)) G[k] = S[k]; } G.odds = gather(S, L); G.lone = { n: L.apple.lone };
   Object.assign(G, SMALL(q)); G.ladder = S.ladder;
   // the old tree stump he turns out to be. How bumpy the bark is goes in aK.z, because it only shows in winter
-  G.core = one(b => { const nu = Math.round(224 * (q < .8 ? .66 : 1)), nv = Math.round(150 * (q < .8 ? .66 : 1)), P = [], D = [], W = nv + 1, fold = p => { const u = max(abs(p.x), abs(p.z)) - OUT, v = min(abs(p.x), abs(p.z)); return [v, u]; };
+  G.core = one(b => { const nu = Math.round(200 * (q < .8 ? .66 : 1)), nv = Math.round(130 * (q < .8 ? .66 : 1)), P = [], D = [], W = nv + 1, fold = p => { const u = max(abs(p.x), abs(p.z)) - OUT, v = min(abs(p.x), abs(p.z)); return [v, u]; };
     const bark = (x, y, z) => { const e = hypot((x - 14.5) / 1.3, y - 4), wE = exp(-pow(max(0, e - 7) / 8, 2)), g = mix(atan2(x, z + 16) * 26 + 3 * nz3(x * .1 + 9, y * .1 + 9, z * .07 + 9), e * 1.5, wE); return .75 * abs(sin(g * .62 * PI)) + 1.6 * (nz3(x * .12 + 50, y * .07 + 50, z * .12 + 50) - .5); };
     // start each one from just outside where the last one stopped
     const c = V(0, -2, 0), o = V(), near = []; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { if (i === nu) { P.push(P[j]); D.push(D[j]); continue; } const u = i / nu * 4, f = u - floor(u), az = (floor(u) + f + .055 * sin(f * TAU)) * TURN, v = j / nv * 2 - 1, el = -PI * .497 * (v * .8 + .2 * v * v * v), d = V(sin(az) * cos(el), sin(el), cos(az) * cos(el)); let r = i ? near[j] + 5 : 135; o.copy(c).addScaledVector(d, r); if (i && man(o.x, o.y, o.z) < 1) o.copy(c).addScaledVector(d, r = 135);
@@ -452,6 +452,7 @@ const GROW = `float keep=step(8.,I_.y);float tt=S_.x+${PULL.toFixed(2)}*(mod(uRo
   int bn=int(I_.w+.5),bo=bn%12;if(bo==6||bo==7)bn+=k.w>9.5?(mod(k.w,2.)<.5?-2:2):0;M=modelMatrix*uBone[bn]*B_;`;
 const FALL = `if(J_.x>0.&&e_>0.){float f_=e_*e_;vec3 far_=vec3((1.-min(1.,J_.x))*26.*sin(e_*7.+I_.z*9.)*e_,-J_.x*f_*130.,(1.-min(1.,J_.x))*20.*cos(e_*6.+I_.z*13.)*e_);w.xyz+=mix(far_,-normalize(B_[3].xyz)*f_*7.*step(-50.,B_[3].y),uNear);if(uNear<.5)w.y=max(w.y,min(-90.,w.y+200.));}
   if(J_.w>0.&&J_.w<=1.){vec3 o_=w.xyz;w.xz+=normalize(w.xz+vec2(1e-3))*30.*J_.w;w.y=max(w.y+16.*J_.w*(1.-J_.w)-150.*J_.w*J_.w,-90.);w.xyz=mix(w.xyz,o_-normalize(B_[3].xyz)*J_.w*J_.w*9.,uNear);}
+  if(uNear>0.&&J_.z>0.){vec3 d_=w.xyz-uMe;float r_=length(d_);w.xyz+=d_/max(r_,.05)*max(0.,1.75-r_)*uNear;}
   {vec3 pd=w.xyz-uPoke.xyz;w.xyz-=normalize(w.xyz)*uPoke.w*exp(-dot(pd,pd)/110.);}`;
 // the ground comes up between the fruit as you get near, and sinks back under it as you go
 const EARTH = `{float at_=mod(atan(p.x,p.z)/1.5707963+1.,4.),yr=mod(at_+.30*(mod(uRoomT.x-at_+6.,4.)-2.)+4.,4.),wn=smoothstep(2.35,2.65,yr)*(1.-smoothstep(3.35,3.65,yr)),hd=smoothstep(-53.,-48.,p.y);int i_=int(at_);const float T_[4]=float[4](${TURF.map(x => x.toFixed(2)).join()});float tf=mix(T_[i_%4],T_[(i_+1)%4],smoothstep(.3,.7,fract(at_)))*hd,lump=k.z*mix(1.,.22,uNear)+mix(-2.6*(1.-wn),tf,uNear);
@@ -474,10 +475,10 @@ const SC = .7, STEP = 1.15 * SC;
 const FULL = { turf: 1, hat: 1, ruff: 1 };
 // the bits that stick out, in each face's part of the world: from here to there, this fat to that fat
 const FEAT = [
-  [[0, 5, 36, 0, -9, 41.5, 4.5, 7], [-8, -22, 35.5, 8, -22, 35.5, 3.6, 3.6], [-7, -28.5, 34.5, 7, -28.5, 34.5, 3.8, 3.8], [0, -38, 27, 0, -38, 27.1, 8, 8]],
-  [[0, 6, 36, 0, -9, 41.5, 5, 9], [-9, -22.6, 35.6, 9, -22.6, 35.6, 3.8, 3.8], [-6, -29.4, 35.6, 6, -29.4, 35.6, 4.3, 4.3], [-9, 23, 27.5, -20, 21, 23, 3.4, 3], [9, 23, 27.5, 20, 21, 23, 3.4, 3]],
-  [[0, 5, 36.5, 0, -10, 41.5, 5, 9.6], [-7, -23.4, 36, 7, -23.4, 36, 3.6, 3.6], [-7, -29.6, 35.6, 7, -29.6, 35.6, 4, 4], [-9, 23, 27.5, -20, 21, 23, 3.4, 3], [9, 23, 27.5, 20, 21, 23, 3.4, 3]],
-  [[.6, -5.4, 36, .8, -6, 45, 7, 6.6], [-8, -21, 35, 8, -21, 35, 3, 3], [-8, -28.6, 34, 8, -28.6, 34, 3.4, 3.4]]];
+  [[0, 5, 36, 0, -9, 41.5, 4.7, 7.2], [-8, -21.8, 36.4, 8, -21.8, 36.4, 4.3, 4.3], [-7, -27, 36.4, 7, -27, 36.4, 4.8, 4.8], [0, -38, 27, 0, -38, 27.1, 8.6, 8.6]],
+  [[.5, 12, 35.2, .3, -4.6, 41.4, 4.2, 10.8], [-12, -23.2, 36, 12, -23.2, 36, 4, 4], [-10.5, -30, 36, 10.5, -30, 36, 5, 5], [-1.2, 20.4, 29.2, -17.4, 27.1, 24.1, 2.6, 2.6], [1.2, 20.4, 29.2, 17.4, 27.1, 24.1, 2.6, 2.6], [-1.5, 27.2, 26.7, -18, 32.8, 21.5, 2.5, 2.5], [1.5, 27.2, 26.7, 18, 32.8, 21.5, 2.5, 2.5]],
+  [[1, 11.6, 36, .2, -5.8, 41.8, 4.5, 11.3], [-9, -23.6, 36.4, 9, -23.6, 36.4, 4, 4], [-9, -29.6, 36.6, 9, -29.6, 36.6, 4.6, 4.6], [-1.2, 20.2, 28.9, -17, 25.8, 23.6, 2.6, 2.6], [1.2, 20.2, 28.9, 17, 25.8, 23.6, 2.6, 2.6], [-1.5, 27, 26.9, -17.4, 31.9, 21.6, 2.5, 2.5], [1.5, 27, 26.9, 17.4, 31.9, 21.6, 2.5, 2.5]],
+  [[.6, -5.4, 37, 2.4, -6.6, 50, 8.2, 8.2], [-8, -21, 36, 8, -21, 36, 3.8, 3.8], [-8, -28.6, 35, 8, -28.6, 35, 4, 4]]];
 class Walk {
   constructor() { this.p = V(0, 0, 60); this.n = V(0, 0, 1); this.h = V(0, 1, 0); this.b = V(0, 1, 0); this.v = V(); this.near = []; this.posts = []; this.k = 1; this.y = 0; this.vy = 0; this.air = false; this.gone = 0; this.moving = 0; this.thud = 0; this.foot = false; this.free = 9; this.slip = 0; this.tilt = 0; this.turned = 0; }
   // how far a point is from anything you could stand on
@@ -498,7 +499,7 @@ class Walk {
     if (sp > .5) { const u = w.copy(v).normalize(), r = (this.r2 ||= V()).crossVectors(this.b, n), e = atan2(u.dot(r), u.dot(this.b)), a = e * (1 - exp(-dt * 11)); this.turned = e; this.b.multiplyScalar(cos(a)).addScaledVector(r, sin(a)).normalize(); } else this.turned *= .9; return this; }
 }
 // ---------------------------------------------------------------- and all the rest of it
-const ROUND = { peach: .97, peachlet: .97, apple: .98, plum: .92, cherry: .95, pumpkin: .95, pear: 1, burr: .95, rose: .6 }, RADIUS = 43;
+const ROUND = { peach: .97, peachlet: .97, apple: .98, plum: .92, cherry: .95, pumpkin: .95, pear: 1, burr: .95, rose: .85, grapes: 0 }, RADIUS = 43;
 const ease = (a, b, k, dt) => a + (b - a) * (1 - exp(-dt * k));
 export function make(C, R, G) {
   const { U, u, hero } = C, low = !!C.Q.low, val = v => ({ value: v }), v4 = () => new THREE.Vector4(), bones = Array.from({ length: 24 }, () => new THREE.Matrix4()), poke = val(v4());
@@ -506,14 +507,14 @@ export function make(C, R, G) {
   const FACE = [0, 1, 2, 3].map(k => new THREE.Matrix4().makeRotationY((k - 1) * TURN).multiply(new THREE.Matrix4().makeTranslation(0, 0, OUT))), BACK = FACE.map(m => m.clone().invert());
 
   // ---- what he's made of. all: every piece of him, whichever drawing it's in
-  const CAST = new Set(['peach', 'apple', 'asparagus', 'vine', 'cabbage', 'branch', 'root', 'leaf', 'pear']), NEARCAST = new Set(['peach', 'apple', 'asparagus', 'root', 'branch', 'leaf']), crowd = [], all = [];
+  const CAST = new Set(['peach', 'apple', 'asparagus', 'vine', 'cabbage', 'branch', 'root', 'leaf']), FARCAST = new Set(['peach', 'asparagus', 'vine', 'cabbage', 'branch', 'leaf']), NEARCAST = new Set(['peach', 'apple', 'asparagus', 'root', 'branch', 'leaf']), crowd = [], all = [];
   const file = (k, A, i, o) => { const m = A.m, q = i * 16, sy = hypot(m[q + 4], m[q + 5], m[q + 6]), sx = hypot(m[q], m[q + 1], m[q + 2]); all.push(Object.assign(o, { k, x: m[q + 12], y: m[q + 13], z: m[q + 14], ux: m[q + 4] / sy, uy: m[q + 5] / sy, uz: m[q + 6] / sy, s: min(sx, sy), at: A.i[i * 4], l: A.i[i * 4 + 1], b: A.s[i * 3], season: A.s[i * 3 + 1], hid: A.s[i * 3 + 2], fall: A.j[i * 4], pick: 0 })); return all.at(-1); };
   for (const k in G) { const A = G['at_' + k]; if (!A || !G[k] || !A.i) continue; const n = A.n, m = R.many(G[k], { kinds, id: 3 + crowd.length * 2, vhead: RIG1, vobj: MANY + GROW, vworld: FALL, ...FP }, n, (i, M) => M.fromArray(A.m, i * 16), CAST.has(k) ? 0 : 1);
     const at = [['aI', 4, A.i], ['aJ', 4, A.j], ['aS', 3, A.s]].map(([a, s, v]) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(v), s); m.geometry.setAttribute(a, b); return b; }), c = { k, m, A, at, n, slot: new Int32Array(n).fill(-1) }; crowd.push(c); for (let i = 0; i < n; i++) file(k, A, i, { c, i }); }
   const og = geometry(G.odds); og.setAttribute('aP', new THREE.BufferAttribute(G.odds.aP, 1)); const otex = new THREE.DataTexture(G.odds.rows, 7, G.odds.n, THREE.RGBAFormat, THREE.FloatType); otex.needsUpdate = true;
   const odds = R.add(og, { kinds, id: 77, vhead: RIG2, vobj: ODDS + GROW, vworld: FALL, fhead: FH, uniforms: { ...uni, uOdds: val(otex) } }, 0);
   G.odds.who.forEach(([k, q], r) => file(k, G['at_' + k], q, { c: null, i: r }));
-  const lone = all.find(p => p.k === 'apple' && p.i === G.lone.n && p.c), balls = all.filter(p => ROUND[p.k] && p.hid !== 1);
+  const lone = all.find(p => p.k === 'apple' && p.i === G.lone.n && p.c), balls = all.filter(p => p.k in ROUND && p.hid !== 1);
   const core = R.add(G.core, { kinds: [1201], id: 60, vhead: RIG, vobj: EARTH, ...FP }, 0), hat = R.add(G.hat, { kinds: [1202], id: 41, vhead: RIG, ...FP }, 0), board = R.add(G.board, { kinds: [1207], id: 19, vhead: RIG, vobj: `p=mix(vec3(0.,${(HAT.top + 60).toFixed(1)},0.),p,.001+uBowl);`, ...FP, noShadow: 0 }, 1);
   const gullet = R.many(G.gullet, { kinds: [16], noShadow: 1 }, 4, (k, m) => m.copy(FACE[k]), 1), ground = R.add(G.ground, { kinds: [129], noShadow: 1, me: 1, id: 90 }, 1);
 
@@ -541,7 +542,7 @@ export function make(C, R, G) {
   // ---- which pieces are out, and which side of him they're on
   let sown = { W: -9, x: 0, y: 0, z: 0, n: -1, a: 0 };
   function sow(force) { const near = uni.uNear.value > .02, far = uni.uNear.value < .98, va = near && !far ? NaN : 0; const dir = near ? A.copy(me.p).setY(me.p.y * .6).normalize() : A.copy(cam0.p).normalize(); if (!force && abs(sown.W - S_.W) < .02 && hypot(dir.x - sown.x, dir.y - sown.y, dir.z - sown.z) < .05 && sown.n === near * 2 + far) return; sown = { W: S_.W, x: dir.x, y: dir.y, z: dir.z, n: near * 2 + far };
-    const lim = near && !far ? .22 : near ? 0 : -.36, W_ = season(); for (const c of crowd) { let j = 0; const { A, m, at: [a, b, d] } = c, I = m.instanceMatrix.array; for (let i = 0; i < c.n; i++) { c.slot[i] = -1; const q = i * 16, x = A.m[q + 12], y = A.m[q + 13], z = A.m[q + 14], hid = A.s[i * 3 + 2]; if (hid === 1 && !far || hid === 2 && !near) continue; if ((x * dir.x + y * dir.y + z * dir.z) / hypot(x, y, z) < lim) continue; const l = A.i[i * 4 + 1], tt = A.s[i * 3] + PULL * wrap4(W_ - A.i[i * 4]); if (l < 8 && (tt < -.05 || tt > l + .05)) continue; for (let k = 0; k < 16; k++) I[j * 16 + k] = A.m[q + k]; for (let k = 0; k < 4; k++) { a.array[j * 4 + k] = A.i[i * 4 + k]; b.array[j * 4 + k] = A.j[i * 4 + k]; } for (let k = 0; k < 3; k++) d.array[j * 3 + k] = A.s[i * 3 + k]; c.slot[i] = j++; } m.count = j; m.visible = j > 0; if (CAST.has(c.k)) m.layers.set(near && !far && !NEARCAST.has(c.k) ? 1 : 0); m.instanceMatrix.needsUpdate = a.needsUpdate = b.needsUpdate = d.needsUpdate = true; }
+    const lim = near && !far ? .22 : near ? 0 : -.36, W_ = season(); for (const c of crowd) { let j = 0; const { A, m, at: [a, b, d] } = c, I = m.instanceMatrix.array; for (let i = 0; i < c.n; i++) { c.slot[i] = -1; const q = i * 16, x = A.m[q + 12], y = A.m[q + 13], z = A.m[q + 14], hid = A.s[i * 3 + 2]; if (hid === 1 && !far || hid === 2 && !near) continue; if ((x * dir.x + y * dir.y + z * dir.z) / hypot(x, y, z) < lim) continue; const l = A.i[i * 4 + 1], tt = A.s[i * 3] + PULL * wrap4(W_ - A.i[i * 4]); if (l < 8 && (tt < -.05 || tt > l + .05)) continue; for (let k = 0; k < 16; k++) I[j * 16 + k] = A.m[q + k]; for (let k = 0; k < 4; k++) { a.array[j * 4 + k] = A.i[i * 4 + k]; b.array[j * 4 + k] = A.j[i * 4 + k]; } for (let k = 0; k < 3; k++) d.array[j * 3 + k] = A.s[i * 3 + k]; c.slot[i] = j++; } m.count = j; m.visible = j > 0; if (CAST.has(c.k)) m.layers.set((near && !far ? NEARCAST : FARCAST).has(c.k) ? 0 : 1); m.instanceMatrix.needsUpdate = a.needsUpdate = b.needsUpdate = d.needsUpdate = true; }
     const s = seasonAt(dir.x, dir.z), off = G.odds.off, w = near && !far ? .8 : 1.12, a0 = (floor((s - w) * 4) + 16) % 16, n = min(12, Math.ceil(w * 8) + 1); if (hypot(dir.x, dir.z) < .6) odds.geometry.setDrawRange(off[0], off[16]); else odds.geometry.setDrawRange(off[a0], off[a0 + n] - off[a0]); }
 
   // ---- his faces. There's only ever two you can see the most of
@@ -564,7 +565,7 @@ export function make(C, R, G) {
   const forest = []; for (let i = 0; i < TR.length; i += 8) forest.push({ p: V(TR[i], TR[i + 1], TR[i + 2]), n: V(TR[i + 3], TR[i + 4], TR[i + 5]).normalize(), s: TR[i + 6], luck: TR[i + 7], size: SC * (.82 + .36 * TR[i + 7]), id: i, f: null, d: 0, shake: 9 });
   function dig(force) { if (!force && dug.distanceToSquared(me.p) < 5) return; dug.copy(me.p); const p = me.p; grove.length = 0; for (const t of forest) { t.d = t.p.distanceTo(p); if (t.d < 58 && t.p.dot(p) > 0) grove.push(t); } for (const t of planted) { t.d = t.p.distanceTo(p); grove.push(t); } grove.sort((a, b) => a.d - b.d); grove.length = min(grove.length, NT);
     let j = 0; const I = tufts.M, a = tufts.a.iT.array; for (let i = 0; i < TU.length && j < NG; i += 8) { const x = TU[i] - p.x, y = TU[i + 1] - p.y, z = TU[i + 2] - p.z; if (x * x + y * y + z * z > 330) continue; A.set(TU[i], TU[i + 1], TU[i + 2]); N.set(TU[i + 3], TU[i + 4], TU[i + 5]).normalize(); B.set(sin(i * 7.1), cos(i * 3.3), sin(i * 1.7)); stand(I, j, A, N, B, 1); a[j * 3] = TU[i + 6]; a[j * 3 + 1] = TU[i + 7]; a[j * 3 + 2] = SC * (1 + .9 * TU[i + 7]); j++; } tufts.m.count = j; tufts.m.instanceMatrix.needsUpdate = tufts.a.iT.needsUpdate = true;
-    me.near.length = 0; for (const q of balls) { const r = q.s * ROUND[q.k], e = hypot(q.x - p.x, q.y - p.y, q.z - p.z); if (e > r + 8) continue; const g = grown(q); if (g > .3) { me.near.push({ x: q.x, y: q.y, z: q.z, r: r * g, q }); if (q.k === 'pear') me.near.push({ x: q.x + q.ux * q.s, y: q.y + q.uy * q.s, z: q.z + q.uz * q.s, r: r * g * .6, q }); } } me.posts = grove.filter(t => t.d < 12 && !t.own).map(t => ({ x: t.p.x, y: t.p.y, z: t.p.z, nx: t.n.x, ny: t.n.y, nz: t.n.z, r: .34 * t.size, t })); }
+    me.near.length = 0; for (const q of balls) { if (q.k === 'grapes') { if (hypot(q.x - p.x, q.y - p.y, q.z - p.z) < q.s * 2 + 9 && grown(q) > .3) for (const [h, r] of [[.35, .84], [1.15, .72], [1.9, .42]]) me.near.push({ x: q.x - q.ux * q.s * h, y: q.y - q.uy * q.s * h, z: q.z - q.uz * q.s * h, r: q.s * r, q }); continue; } const r = q.s * ROUND[q.k], e = hypot(q.x - p.x, q.y - p.y, q.z - p.z); if (e > r + 8) continue; const g = grown(q); if (g > .3) { me.near.push({ x: q.x, y: q.y, z: q.z, r: r * g, q }); if (q.k === 'pear') me.near.push({ x: q.x + q.ux * q.s, y: q.y + q.uy * q.s, z: q.z + q.uz * q.s, r: r * g * .6, q }); } } me.posts = grove.filter(t => t.d < 12 && !t.own).map(t => ({ x: t.p.x, y: t.p.y, z: t.p.z, nx: t.n.x, ny: t.n.y, nz: t.n.z, r: .34 * t.size, t })); }
   function plantAll(dt) { const I = trees.M, a = trees.a.iT.array, nr = ss(.05, .6, uni.uNear.value); let j = 0; for (const t of grove) { t.shake += dt; const g = t.own ? t.grow : nr; if (g < .02) continue; const w = t.shake < 1.4 ? .10 * exp(-t.shake * 3) * sin(t.shake * 26) : 0; N.copy(t.n); N.x += w; N.z += w * .6; stand(I, j, t.p, N, null, t.size * (t.own ? mix(1.8, 1, nr) : 1)); a[j * 3] = t.s; a[j * 3 + 1] = t.luck; a[j * 3 + 2] = g; j++; } trees.m.count = j; trees.m.visible = j > 0; trees.m.instanceMatrix.needsUpdate = trees.a.iT.needsUpdate = true; }
   // ---- people
   const body = (j, p, n, b, o) => { const { iP, iQ, iR } = folk.a; stand(folk.M, j, p, n, b, SC * (o.s ?? 1)); iP.array.set([o.ph || 0, o.stride || 0, o.up || 0, o.sit || 0], j * 4); iQ.array.set([o.who || 0, o.yaw || 0, o.nod || 0, (o.load || 0) + 16 * (o.kind || 0)], j * 4); iR.array.set([o.lean || 0, o.tip || 0, o.arm || 0, o.squash || 0], j * 4); };
@@ -659,7 +660,7 @@ export function make(C, R, G) {
       if (!S_.fly && !S_.in) me.step(dt, cam0.fwd, cam0.right, gx, gy, sp, grip);
       if (near0 && me.moving > .3 && me.free > .7) { A.copy(me.v).normalize(); const e = atan2(A.dot(cam0.right), A.dot(me.h)); me.turn(sin(e) * .9 * dt); }
       S_.W += wrap4(seasonAt(me.p.x, me.p.z) + S_.orb / TURN - S_.W) * (hypot(me.p.x, me.p.z) < 6 ? 0 : 1);
-      const nr = ss(.72, .30, S_.z); uni.uNear.value = nr; uni.uMe.value.copy(me.p); U.uTwist.value.set(me.n.x, me.n.y, me.n.z, S_.c * ss(.72, .10, S_.z)); U.uHole.value.set(me.p.x, me.p.y, me.p.z, RADIUS); U.uRoomT.value.set(season(), S_.W, 0, S_.blow); S_.blow = max(0, S_.blow - dt * .35); poke.value.w = abs(poke.value.w) < .02 ? 0 : poke.value.w * exp(-dt * 2.4);
+      const nr = ss(.72, .30, S_.z); uni.uNear.value = nr; uni.uMe.value.copy(me.p).addScaledVector(me.n, me.y + .55); U.uTwist.value.set(me.n.x, me.n.y, me.n.z, S_.c * ss(.72, .10, S_.z)); U.uHole.value.set(me.p.x, me.p.y, me.p.z, RADIUS); U.uRoomT.value.set(season(), S_.W, 0, S_.blow); S_.blow = max(0, S_.blow - dt * .35); poke.value.w = abs(poke.value.w) < .02 ? 0 : poke.value.w * exp(-dt * 2.4);
       pal(season()); sow(); dig(); plantAll(dt); pose(dt, t); ground.visible = nr < .5; tufts.m.visible = nr > .05; core.layers.set(nr > .98 ? 1 : 0); odds.layers.set(nr > .98 ? 1 : 0); hat.layers.set(nr > .98 ? 1 : 0);
       if (S_.thawT > 0) S_.thawT -= dt; S_.thaw = ease(S_.thaw, S_.thawT > 0 ? .95 : 0, 1.6, dt);
       // ---- the lake looks up
