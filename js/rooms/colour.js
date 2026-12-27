@@ -79,6 +79,23 @@ export const surf = {
   206: `vec2 q=(uv-.5)*2.;float d=length((q-vec2(0.,-.30))*vec2(1.,1.18)-vec2(0.,.10*cos(q.x*7.)))-.40;for(int i=0;i<4;i++){float k=float(i)-1.5;vec2 c=vec2(k*.40,.50-.17*k*k*.72);d=min(d,length((q-c)*vec2(1.18,.92))-.185);}float wb=(vn(q*4.+idv)-.5)*.07;if(d+wb>.0)discard;float cover=smoothstep(uRoomU.x*1.25-.1,uRoomU.x*1.25,vn(vP.xz*3.1)*.75+.25*vn(vP.xz*9.));if(cover<.5)discard;float tone=mix(.30,.62,smoothstep(-.02,-.17,d+q.y*.10-q.x*.06));pig=mix(vec3(.90,.52,.40),vec3(.97,.70,.52),step(.5,tone));hs=0.;lineS=0.;${two}`,
   // a bit of snow that got kicked up
   207: `vec2 q=(uv-.5)*2.;float r=length(q)+.30*(vn(q*2.1+idv*5.)-.5);if(r>.82)discard;float tone=1.02;pig=vec3(1.,.93,.86);hs=0.;lineS=.25;${two}`,
+  //<<SURF
+  // everything anybody made: one side lit, and snow wherever it could settle
+  208: `float a=dot(n,normalize(vec3(-.62,.35,.62)));float gr_=vn(vP.xz*2.1+vP.y*1.7)*.6+.4*vn(vP.xy*5.+idv);float lit=smoothstep(.02,.20,a+.36*(gr_-.5));float tone=mix(.24,.62,lit);tone=mix(tone,.80,step(.70,a)*step(.42,gr_));float sn=smoothstep(.50,.56,n.y+.22*(vn(vP.xz*1.3)-.5));tone=mix(tone,.98,sn);pig=mix(vec3(.62,.50,.42),vec3(1.,.76,.58),sn);hp=vP;hd=normalize(vec3(.4,1.,.3));hs=.5*(1.-sn);sp=4.;lineS=.9;${two}`,
+  209: `vec3 q_=vO;float a=dot(n,normalize(vec3(-.62,.35,.62)));float gn=vn(vec2(dot(q_,vec3(5.3,.18,5.3)),q_.y*.4+idv));float lit=smoothstep(.0,.16,a+.30*(gn-.5));float tone=mix(.15,.42,lit);tone=mix(tone,.62,step(.64,gn)*lit*.8);float sn=smoothstep(.62,.68,n.y+.2*(vn(vP.xz*1.3)-.5));tone=mix(tone,.98,sn);ink=line(abs(fract(dot(q_,vec3(.62,0.,.62)))-.5),.012)*.6*(1.-sn)*step(abs(n.y),.5);pig=mix(mix(vec3(.10,.26,.44),vec3(.20,.42,.60),lit),vec3(1.,.76,.58),sn);hs=0.;lineS=.8;${two}`,
+  210: `float a=dot(n,normalize(vec3(-.5,.75,.4)));float tone=mix(.74,1.,smoothstep(.02,.24,a+.16*(vn(vP.xz*1.1+vP.y)-.5)));pig=mix(vec3(.96,.70,.60),vec3(1.,.76,.58),step(.9,tone));hs=0.;lineS=.75;${two}`,
+  // paper with a light behind it, or not
+  211: `vec2 q=abs(uv-.5);float k_=vK.z;float gl=exp(-dot((uv-vec2(.5,.38))*vec2(2.2,1.8),(uv-vec2(.5,.38))*vec2(2.2,1.8)));float tone=mix(.40+.08*vn(uv*7.+idv),.90+.20*gl,k_);ink=max(line(abs(q.x),.012),0.)*.5*(1.-.5*k_);pig=mix(vec3(.55,.45,.62),vec3(.30,.45,1.),k_);hs=0.;lineS=.5;${two}`,
+  212: `float a=dot(n,normalize(vec3(-.62,.35,.62)));float tone=.10+.16*smoothstep(.42,.52,a+.1*vn(vO.xy*4.))+.30*smoothstep(.86,.90,a);ink=0.;pig=vec3(.86,.72,.58);hs=0.;lineS=.6;${two}`,
+  213: `vec2 g_=vec2(uv.x*4.,uv.y*6.);vec2 f_=abs(fract(g_)-.5);float fr=max(step(.46,f_.x),step(.46,f_.y));float bd=step(.485,max(abs(uv.x-.5),abs(uv.y-.5)));float k_=vK.z;float tone=mix(.86,1.05,k_);if(uv.y<.17)fr=1.;tone=mix(tone,.17,max(fr,bd));pig=mix(vec3(.95,.72,.62),vec3(.08,.22,.42),max(fr,bd));hs=0.;lineS=.8;${two}`,
+  // a pattern of circles, the way waves used to be drawn
+  214: `vec2 g_=vec2(uv.x*9.,uv.y*8.);float row=floor(g_.y);float w_=1.;for(int i=1;i>=0;i--){float r_=row+float(i);vec2 c_=vec2(floor(g_.x+.5*mod(r_,2.))+.5-.5*mod(r_,2.),r_+1.);float d_=length((g_-c_)*vec2(1.,1.));if(d_<.72){w_=step(.5,fract(d_*3.4+.12));}}float a=dot(n,normalize(vec3(-.62,.35,.62)));float tone=mix(.12,.86,w_*step(uv.y,.965))*mix(.82,1.,step(0.,a));pig=mix(vec3(.10,.14,.55),vec3(.85,.80,.98),w_);hs=0.;lineS=.9;${two}`,
+  // the gate's lacquered, so it's flat black with one long shine down it
+  216: `float a=dot(n,normalize(vec3(-.62,.25,.74)));float tone=.11+.16*smoothstep(.30,.38,a)+.42*smoothstep(.80,.84,a)*step(.35,vn(vec2(vO.y*1.3,idv)));float sn=smoothstep(.62,.68,n.y);tone=mix(tone,.98,sn);pig=mix(vec3(.05,.52,.60),vec3(1.,.76,.58),sn);hs=0.;lineS=.7;${two}`,
+  // you
+  217: `vec2 q=(uv-.5)*2.;q.x*=2.1;float d=length((q-vec2(.04,.38))*vec2(1.,.86))-.50;d=min(d,length((q-vec2(-.02,-.62))*vec2(1.15,1.))-.34);d=min(d,max(abs(q.x)-.26,abs(q.y+.15)-.45));float wb=(vn(q*3.+idv)-.5)*.09;if(d+wb>0.)discard;float bar=step(.40,abs(fract(q.y*4.2)-.5));float tone=mix(.40,.66,max(bar,smoothstep(-.02,-.16,d+q.y*.08)*.7));pig=mix(vec3(.90,.52,.40),vec3(.97,.70,.52),step(.5,tone));hs=0.;lineS=0.;${two}`,
+  218: `float cr_=line(abs(vn(vO.xy*.55+3.)-.5),.006)*step(.55,vn(vO.xy*.3+9.));float tone=.955-.05*step(.56,fbm(vO.xy*vec2(.35,.6)));ink=cr_*.45;pig=vec3(1.,.852,.70);hs=0.;lineS=.8;${two}`,
+  //SURF>>
 };
 export const cut = {};
 
@@ -100,7 +117,7 @@ uniform vec4 uCoShake; // how hard it's shaking, how long since the snow came of
 uniform float uCoCubA; uniform float uCoLit[12]; // each of the lights
 uniform sampler2D uCoCub; uniform vec4 uCoCubAt; // the small one: where its feet are, how big, and which drawing (minus if it's going left)
 uniform vec4 uCoBit; // a bit torn out of the page: where, how far up it's come, and how far it's gone
-uniform vec4 uCoGrove; uniform mat3 uVw; uniform vec3 uEye; uniform float uF; uniform sampler2D uMap; // are you up and about, how white it's gone
+uniform vec4 uCoGrove; uniform float uCoCubZ; uniform mat3 uVw; uniform vec3 uEye; uniform float uF; uniform sampler2D uMap; // are you up and about, how white it's gone
 uniform sampler2D uCoSpk; uniform vec4 uCoHush; // the still snow, how dark it is behind it, and how much of it there is
 ${LICK}
 ${lib}
@@ -134,12 +151,12 @@ void main(){
   if(gv){vec2 p_=(vUv-.5)*vec2(uAsp,1.)/min(1.,uAsp);dw=vec3(p_,-uF)*uVw/uF;float el=dw.y/length(dw);skyT=mix(.955,.80,smoothstep(.0,.85,el))-.022*gr;
     if(dw.y<-.001){float t=uEye.y/-dw.y;vec2 g_=uEye.xz+dw.xz*t;float R=length(dw)*t,fr=smoothstep(14.,80.,R);vec4 m=texture(uMap,g_/224.);float a=fwidth(m.g)*1.1+.003,dr=smoothstep(.5-a,.5+a,m.g),d2=smoothstep(.62-a,.62+a,m.g);float s_=.985-.050*dr-.045*d2;
       float lw=fwidth(m.g)+1e-4;gI=(smoothstep(1.7*lw,.6*lw,abs(m.g-.5))*.50+smoothstep(1.3*lw,.4*lw,abs(m.g-.62))*.32)*smoothstep(60.,12.,R)*smoothstep(.40,.60,vn(g_*.7))*step(m.b,.5);
-      float b=fwidth(m.b)*1.1+.01,ic=smoothstep(.72-b,.72+b,m.b);float ti=.30+.10*vn(g_*vec2(.10,.9))+.05*vn(g_*.35+9.);gI=max(gI,smoothstep(2.,.8,abs(m.b-.72)/(fwidth(m.b)+1e-4))*step(.2,m.b)*.8*smoothstep(70.,14.,R));s_=mix(s_,ti,ic);skyT=mix(s_,.945,fr*(1.-.35*ic));}
+      float b=fwidth(m.b)*1.1+.01,ic=smoothstep(.72-b,.72+b,m.b);float ti=mix(.30+.10*vn(g_*vec2(.10,.9))+.05*vn(g_*.35+9.),.90,uCoGrove.w);gI=max(gI,smoothstep(2.,.8,abs(m.b-.72)/(fwidth(m.b)+1e-4))*step(.2,m.b)*.8*smoothstep(70.,14.,R));s_=mix(s_,ti,ic);skyT=mix(s_,.945,fr*(1.-.35*ic));}
   }
   // the part of it that's sitting in front of the snow
   vec3 lapD=clamp((pl-${g3(DYE.mist)}*(1.-lap))/max(lap,.08),0.,1.);
   // four looks at the drawing, so the edges come out clean
-  vec3 D=vec3(0.);float T=0.,I=0.,K=0.,C=0.;vec2 e=.5/uRes;for(int i=0;i<4;i++){vec2 s=u1+e*vec2(i%2==0?-1.:1.,i<2?-1.:1.);float z=texture(tA,s).z;float on=step(1e-4,z);vec4 b=texture(tB,s),c=texelFetch(tC,ivec2(s*uRes),0);float fk=on*(1.-exp(-pow(max(0.,z-9.)*uCoAir.w,1.6)));if(gv){float hy=uEye.y+dw.y*z;fk=on*max(1.-exp(-pow(max(0.,z-20.)*.020,1.5)),smoothstep(8.,15.,z)*smoothstep(3.4,1.,hy));}fk=floor(fk*7.+.5+(pp.g-.5)*.4)/7.;fk*=step(.7,c.a)*mix(1.,step(19.,z),uCoFace.w);
+  vec3 D=vec3(0.);float T=0.,I=0.,K=0.,C=0.;vec2 e=.5/uRes;for(int i=0;i<4;i++){vec2 s=u1+e*vec2(i%2==0?-1.:1.,i<2?-1.:1.);float z=texture(tA,s).z;float on=step(1e-4,z);vec4 b=texture(tB,s),c=texelFetch(tC,ivec2(s*uRes),0);float fk=on*(1.-exp(-pow(max(0.,z-9.)*uCoAir.w,1.6)));if(gv){float hy=uEye.y+dw.y*z;fk=on*max(1.-exp(-pow(max(0.,z-20.)*.020,1.5)),max(smoothstep(8.,15.,z)*smoothstep(3.4,1.,hy),smoothstep(17.,27.,hy)));}fk=floor(fk*7.+.5+(pp.g-.5)*.4)/7.;fk*=step(.7,c.a)*mix(1.,step(19.,z),uCoFace.w);
     float keep=on*(1.-fk);C+=keep;T+=keep*b.g*2.;D+=keep*mix(c.rgb*b.a,lapD,lap*max(step(.99,c.r)*step(abs(c.g-.852),.045),step(.55,c.a)*step(c.a,.7)));I+=keep*(b.r-.5)*2.;K+=on*step(c.a,.8)*(c.a<.55?1.:.5);}C*=.25;T*=.25;D*=.25;I*=.25;K*=.25;I+=(1.-C)*gI;
   T+=(1.-C)*skyT;D+=(1.-C)*skyD;
   float ln=edge(u1,uBold*(.55+.8*vn(px*.013+7.)))*(.8+.4*pp.r);float w=T+(pp.r-.5)*.10+(pp.g-.5)*.05;
@@ -151,8 +168,7 @@ void main(){
   vec3 d=D*(.975+.05*pp.r);d=mix(d,d*.80,clamp(max(I,0.)*.35,0.,1.));
   vec3 col=mix(vec3(g),d,uCoFace.w);
   // everything small that's lying about, and everybody
-  if(gv){vec4 k=texture(uCoSpk,vUv)*(1.-C);float w_=k.r/max(k.a,.01);col=mix(col*(1.-k.a)+k.rgb*(.80+.45*pp.r),mix(col,mix(vec3(.992,.953,.863),vec3(.10,.42,.66),smoothstep(.3,.7,w_)),k.a),uCoFace.w);
-    if(uCoGrove.y>0.){float n_=.55*fbm(P*3.1+uSeed)+.30*vn(P*9.)+.15*pp.r,y_=uCoGrove.y*1.5-.25;col=mix(col,vec3(.915)*(.965+.07*pp.r),smoothstep(n_-.14,n_+.14,y_));}}
+  if(gv){vec4 k=texture(uCoSpk,vUv)*(1.-C);float w_=k.r/max(k.a,.01);col=mix(col*(1.-k.a)+k.rgb*(.80+.45*pp.r),mix(col,mix(vec3(.992,.953,.863),vec3(.10,.42,.66),smoothstep(.3,.7,w_)),k.a),uCoFace.w);if(uCoHush.z>0.)col=mix(col,vec3(.945)*(.965+.06*pp.r),licked(q_)*uCoHush.z*(1.-hasF));}
   // fog over everything but the flower
   float v=length((vUv-.5)*vec2(uAsp,1.)/min(1.,uAsp));float mk=uCoAir.x*(1.-hasF)*(1.-.16*smoothstep(uCoRing.z*1.25,uCoRing.z*2.1,v)*step(K,.2));col=mix(col,vec3(.690)*(1.-.10*smoothstep(.55,1.1,v)),mk);
   // twelve lights, no edges to them
@@ -166,7 +182,10 @@ void main(){
   // the bare page, with only the flower and the footprints left on it
   col=mix(col,vec3(.835)*(.975+.05*pp.r),uCoAir.z*(1.-step(.2,K)));
   // the small one. You can take as many pictures of this as you like
-  if(uCoCubAt.w!=0.){float w=abs(uCoCubAt.w)-1.,l=log2(max(1.,fwidth(q_.y)/uCoCubAt.z*${CUB.k}.));vec2 e=(q_-uCoCubAt.xy)/uCoCubAt.z*vec2(sign(uCoCubAt.w),1.)*vec2(${(CUB.k / CUB.w).toFixed(5)},${(CUB.k / CUB.h).toFixed(5)})+vec2(.5,${(.055 * CUB.k / CUB.h).toFixed(5)});if(e.x>0.&&e.x<1.&&e.y>0.&&e.y<1.){vec4 k=textureLod(uCoCub,(vec2(mod(w,4.),3.-floor(w/4.))+e)*.25,l);col=col*(1.-k.a*uCoCubA)+k.rgb*(.945+.09*pp.r)*uCoCubA;}}
+  if(uCoCubAt.w!=0.){float w=abs(uCoCubAt.w)-1.,l=log2(max(1.,fwidth(q_.y)/uCoCubAt.z*${CUB.k}.));vec2 e=(q_-uCoCubAt.xy)/uCoCubAt.z*vec2(sign(uCoCubAt.w),1.)*vec2(${(CUB.k / CUB.w).toFixed(5)},${(CUB.k / CUB.h).toFixed(5)})+vec2(.5,${(.055 * CUB.k / CUB.h).toFixed(5)});if(e.x>0.&&e.x<1.&&e.y>0.&&e.y<1.&&!(gv&&texture(tA,vUv).z>0.&&texture(tA,vUv).z<uCoCubZ)){vec4 k=textureLod(uCoCub,(vec2(mod(w,4.),3.-floor(w/4.))+e)*.25,l);col=col*(1.-k.a*uCoCubA)+k.rgb*(.945+.09*pp.r)*uCoCubA;}}
+  // it's later on the other side of the gate
+  if(uCoGrove.z>0.)col=mix(col,mix(col,(1.-col)*.97+.015,uCoGrove.z),1.-uCoFace.w);
+  if(uCoGrove.y>0.){float n_=.55*fbm(P*3.1+uSeed)+.30*vn(P*9.)+.15*pp.r,y_=uCoGrove.y*1.5-.25;col=mix(col,vec3(.915)*(.965+.07*pp.r),smoothstep(n_-.14,n_+.14,y_));}
   col*=1.-uCoLife;
   // and a bit of the paper, so you can see for yourself
   if(uCoBit.z>0.){float k=uCoBit.z,gz=uCoBit.w;vec2 c=uCoBit.xy,h=q_-c;float t1=.0085*(vn(q_*62.)-.5)+.0040*(vn(q_*190.)-.5),s=.058;
@@ -311,6 +330,54 @@ export function ghost(S) {
   return c;
 }
 
+//<<PROPS
+// ---- things people have left about in it. All in the same measure, 2.6 to a metre, and all of them with snow on
+export const HUT = { x: 68, z: -58, a: -.62, w: 11, d: 8, h: 6.6 }, hutAt = (x, y, z) => { const c = Math.cos(HUT.a), s = Math.sin(HUT.a); return V(HUT.x + x * c + z * s, y, HUT.z - x * s + z * c); };
+export function props(G, Q) {
+  const seg = Q.low ? 8 : 14, B3 = (f, more) => { const b = new Build(); f(b); return b.done(); }, box = (b, k, x, y, z, w, h, d, r) => { b.as(k); b.box(V(x, y, z), V(w, h, d), k, r && new THREE.Euler(...r)); };
+  const lumpy = (b, k, x, y, z, rx, ry, rz, s, n = 18, rough = .16) => b.as(k).sheet((u, v) => { const a = u * TAU, e = (v - .5) * PI * .999, X = Math.cos(e) * Math.cos(a), Y = Math.sin(e), Z = Math.cos(e) * Math.sin(a), q = 1 + rough * (Math.sin(X * 3.1 + s) * Math.cos(Z * 2.7 + s * 2) + .6 * Math.sin(Y * 4.3 + X * 2 + s * 3) + .35 * Math.sin(Z * 7 + Y * 5 + s)); return V(x + X * rx * q, y + Y * ry * q, z + Z * rz * q); }, n, Math.round(n * .7));
+  // the stone lantern
+  G.lantern = B3(b => { b.lathe([[0, 0], [1.35, 0], [1.35, .45], [1.05, .62], [.98, .9], [.50, 1.05], [.43, 1.5], [.41, 2.4], [.46, 2.55], [.52, 2.62], [.46, 2.7], [.44, 2.95], [.98, 3.35], [1.02, 3.6], [.72, 3.66], [0, 3.66]], 6, null, 208); b.lathe([[0, 4.82], [.60, 4.82], [.60, 3.64]].reverse(), 6, null, 208);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + PI / 6, c = Math.cos(a), s = Math.sin(a), R = .60 * Math.cos(PI / 6) + .02; b.as(211).sheet((u, v) => V(s * R + c * (u - .5) * .36, 3.92 + v * .62, c * R - s * (u - .5) * .36), 1, 1); }
+    b.as(208).sheet((u, v) => { const a = u * TAU, k = Math.pow(v, .8), c = 1 + .12 * Math.pow(Math.abs(Math.cos(a * 3)), 6) * k, r = mixn(.12, 1.42, k) * c; return V(Math.sin(a) * r, 5.72 - 1.05 * Math.pow(v, .62) + .22 * Math.pow(Math.abs(Math.cos(a * 3)), 8) * Math.pow(v, 6), Math.cos(a) * r); }, 48, 8); b.lathe([[0, 4.80], [1.32, 4.72], [1.44, 4.70]], 24, null, 208);
+    b.as(210).sheet((u, v) => { const a = u * TAU, r = mixn(.02, 1.30 + .07 * Math.sin(a * 5 + 1) + .05 * Math.sin(a * 3), Math.pow(v, .8)); return V(Math.sin(a) * r, 5.98 - .92 * Math.pow(v, .75) + (v > .92 ? -.14 : 0), Math.cos(a) * r); }, 40, 8); b.lathe([[0, 6.62], [.12, 6.5], [.27, 6.25], [.25, 6.0], [.14, 5.85]].reverse(), 12, null, 208); lumpy(b, 210, 0, 6.5, 0, .26, .2, .26, 2, 10); lumpy(b, 210, .2, .1, .9, 1.5, .42, .9, 5, 14); });
+  // two bits of cane and a stone. It would tip up and knock if it weren't frozen
+  G.spout = B3(b => { b.as(202).tube([V(-.75, 0, 0), V(-.75, 2.35, 0)], .15, { seg: 8 }); b.as(202).tube([V(.75, 0, 0), V(.75, 2.35, 0)], .15, { seg: 8 }); b.as(204).tube([V(-.95, 1.55, 0), V(.95, 1.55, 0)], .055, { seg: 6 }); b.as(202).tube([V(0, 0, 3.3), V(0, 4.0, 3.3)], .22, { seg: 9 }); b.as(202).tube([V(0, 3.35, 3.55), V(0, 2.95, 1.55)], .13, { seg: 8 }); lumpy(b, 208, 0, .12, -2.4, 1.15, .72, .85, 1, 18); lumpy(b, 208, 1.5, .1, -1.4, .75, .5, .7, 3, 14); lumpy(b, 208, -1.6, .05, -1.9, .6, .42, .8, 7, 14); lumpy(b, 210, 0, 4.02, 3.3, .32, .2, .32, 2, 8); lumpy(b, 208, -1.5, .1, 2.5, .9, .55, .8, 9, 14); });
+  G.tipper = B3(b => { b.as(202).tube([V(0, -.02, 1.75), V(0, 0, .6), V(0, 0, -.6), V(0, .02, -2.25)], .23, { seg: 10 }); b.as(212).tube([V(0, -.02, 1.72), V(0, 0, 1.50)], .17, { seg: 8 }); });
+  G.icicle = B3(b => { for (const [x, z, l, r] of [[0, 0, 1.15, .13], [.10, .12, .7, .08], [-.10, .06, .85, .09]]) b.lathe([[0, -l], [r * .35, -l * .7], [r * .8, -l * .3], [r, 0], [0, .05]], 7, new THREE.Matrix4().makeTranslation(x, 0, z), 210); });
+  // the house. One room, one door, one hook
+  G.hut = B3(b => { const { w, d, h } = HUT, W = w / 2, D = d / 2;
+    box(b, 209, 0, .35, 0, w + 1.6, .5, d + 2.6); for (const x of [-W, W]) for (const z of [-D, D]) box(b, 209, x, h / 2, z, .42, h, .42); for (const x of [-W + 6.1, W - .2]) box(b, 209, x, h / 2, D + .02, .34, h, .34);
+    box(b, 209, 0, h / 2, -D, w, h, .2); box(b, 209, -W, h / 2, 0, .2, h, d); box(b, 209, W, h / 2, 0, .2, h, d); box(b, 218, -W + 3.05, h / 2, D, 6.1, h, .2); box(b, 209, 0, h - .55, D + .02, w, 1.1, .26); box(b, 209, 0, .82, D + .06, w, .44, .3);
+    b.as(212).sheet((u, v) => V(-W + 6.1 + u * (w - 6.1), .6 + v * (h - 1.2), D - .5), 1, 1); // it's dark in there
+    // roof, with a foot of snow on it
+    const roof = (k, t, o, n) => { for (const s of [-1, 1]) b.as(k).sheet((u, v) => { const x = (u - .5) * (w + 3.2 + o), e = Math.pow(v, 1.15), z = s * e * (D + 2.3 + o * .5), wv = k === 210 ? .10 * Math.sin(x * 1.3 + s) + .07 * Math.sin(x * 2.9) : 0, end = 1 - .16 * Math.pow(Math.abs(u - .5) * 2, 6) * (k === 210 ? 1 : 0); return V(x, h - .55 + t * end + 4.6 * Math.pow(1 - v, .82) + wv * v - (v > .97 ? t * .9 : 0), z); }, n, 12); }; roof(209, .10, 0, 8); roof(210, .85, .35, 34);
+    for (const s of [-1, 1]) { b.as(209).sheet((u, v) => { const z = (u - .5) * d, top = h - .5 + 4.5 * Math.pow(Math.max(0, 1 - Math.abs(z) / (D + 2.3)), .9); return V(s * W, mixn(h - .3, top, v), z); }, 14, 1); }
+    box(b, 209, 0, h + 4.35, 0, w + 3.4, .45, .7); lumpy(b, 210, 0, h + 5.0, 0, (w + 3.0) / 2, .36, .62, 4, 22);
+    // drifts against the walls, a step, and somebody's broom
+    lumpy(b, 210, -W - .3, .1, 1, 1.3, 1.5, 3.8, 2, 18); lumpy(b, 210, W + .4, .1, -1.0, 1.4, 1.2, 4, 6, 18); lumpy(b, 210, -1, .0, -D - .7, 5.4, 1.9, 1.5, 8, 20); lumpy(b, 208, 2.7, .1, D + 2.4, 1.25, .38, .7, 3, 14);
+    b.as(204).tube([V(-W + .5, .7, D + .75), V(-W + .15, 4.4, D + .22)], .07, { seg: 6 }); for (let i = 0; i < 9; i++) b.as(204).tube([V(-W + .5, 1.75, D + .72), V(-W + .5 + (i - 4) * .10, .62, D + .80 + .06 * Math.sin(i * 2))], .035, { seg: 4, cap: false });
+    // the hook
+    b.as(204).tube(curve([V(-2.6, 5.25, D + .1), V(-2.6, 5.20, D + .5), V(-2.6, 5.34, D + .66), V(-2.6, 5.50, D + .62)], 8), .07, { seg: 6 }); box(b, 209, -2.6, 5.25, D + .13, .7, .5, .12); });
+  G.door = B3(b => { const w = 4.6, h = 5.0; b.as(213).sheet((u, v) => V((u - .5) * w, v * h, 0), 1, 1); });
+  // a coat, for when there is one
+  G.coat = B3(b => { b.as(214).sheet((u, v) => { const a = (u - .5) * TAU, r = mixn(.42, .92, ss(.04, .22, v)) * mixn(1, 1.25, ss(.3, 1, v)) * (1 + .07 * Math.sin(a * 5 + v * 4) * v), y = -3.4 * v + .22 * Math.pow(Math.cos(a) * .5 + .5, 2) * (1 - v); return V(Math.sin(a) * r * 1.12, y, Math.cos(a) * r * .52); }, 36, 14); for (const s of [-1, 1]) b.as(214).tube(curve([V(s * .62, -.30, 0), V(s * 1.15, -.85, .1), V(s * 1.38, -1.75, .22)], 8), t => .30 + .10 * t, { seg: 9, squash: 1, cap: false }); });
+  // paper lamps on posts
+  G.post = B3(b => { b.as(204).tube([V(0, 0, 0), V(0, 2.7, 0)], .09, { seg: 6 }); box(b, 209, 0, 2.66, 0, .95, .12, .95); box(b, 209, 0, 4.05, 0, 1.05, .12, 1.05); for (const x of [-.42, .42]) for (const z of [-.42, .42]) box(b, 209, x, 3.35, z, .08, 1.35, .08); lumpy(b, 210, 0, 4.18, 0, .60, .22, .60, 1, 12, .1); lumpy(b, 210, 0, .02, 0, .7, .25, .6, 3, 10); });
+  G.lampshade = B3(b => { for (let i = 0; i < 4; i++) { const a = i * PI / 2, c = Math.cos(a), s = Math.sin(a); b.as(211).sheet((u, v) => V(s * .40 + c * (u - .5) * .80, 2.75 + v * 1.24, c * .40 - s * (u - .5) * .80), 1, 1); } });
+  // the bell, and the frame it hangs in
+  G.frame = B3(b => { for (const x of [-3.6, 3.6]) for (const z of [-1.7, 1.7]) b.as(209).tube([V(x * 1.12, 0, z * 1.25), V(x, 8.4, z)], .30, { seg: 8 }); for (const z of [-1.7, 1.7]) box(b, 209, 0, 7.7, z, 8.6, .42, .34); for (const x of [-3.6, 3.6]) box(b, 209, x, 7.2, 0, .34, .42, 4.4); box(b, 209, 0, 8.2, 0, .5, .5, 4.4); for (const s of [-1, 1]) { b.as(209).sheet((u, v) => V((u - .5) * 11, 8.4 + 1.9 * Math.pow(1 - v, .8), s * v * 3.6), 6, 6); b.as(210).sheet((u, v) => V((u - .5) * 11.2, 8.4 + .5 * (1 - .2 * Math.pow(Math.abs(u - .5) * 2, 6)) + 1.95 * Math.pow(1 - v, .8) + .06 * Math.sin(u * 19) * v - (v > .96 ? .5 : 0), s * v * 3.75), 26, 9); } lumpy(b, 208, 0, .0, 0, 2.6, .24, 1.9, 5, 18, .08); });
+  G.bell = B3(b => { b.lathe([[1.42, -3.9], [1.62, -3.9], [1.66, -3.7], [1.55, -3.5], [1.46, -2.9], [1.42, -2.2], [1.32, -1.3], [1.18, -.8], [.85, -.42], [.4, -.25], [0, -.2]], seg * 2, null, 212); b.as(212).geo(new THREE.TorusGeometry(.32, .11, 7, 16), new THREE.Matrix4().makeTranslation(0, .05, 0), 212); });
+  G.log = B3(b => { b.as(209).tube([V(0, 0, -2.3), V(0, 0, 2.3)], .34, { seg: 10 }); for (const z of [-1.4, 1.4]) b.as(204).tube([V(0, .3, z), V(0, 5.2, z * .8)], .045, { seg: 5, cap: false }); });
+  // a gate with nothing on either side of it
+  G.gate = B3(b => { for (const s of [-1, 1]) { b.as(216).tube([V(s * 5.3, 0, 0), V(s * 4.7, 12.4, 0)], t => .62 - .10 * t, { seg: seg + 2 }); b.lathe([[.95, 0], [.95, .5], [.75, .8]], 12, new THREE.Matrix4().makeTranslation(s * 5.3, 0, 0), 212); lumpy(b, 210, s * 5.3, 0, .2, 1.5, .4, 1.3, s + 3, 14); } box(b, 216, 0, 9.5, 0, 12.4, .85, .55); box(b, 216, 0, 11.1, 0, .8, 2.4, .4); b.as(216).sheet((u, v) => { const x = (u - .5) * 17.5, y = 12.3 + .95 * Math.pow(Math.abs(u - .5) * 2, 2.4), a = v * TAU; return V(x, y + .55 * Math.sign(Math.sin(a)) * Math.pow(Math.abs(Math.sin(a)), .5), .62 * Math.sign(Math.cos(a)) * Math.pow(Math.abs(Math.cos(a)), .5)); }, 24, 16); b.as(210).sheet((u, v) => { const x = (u - .5) * 17.6, y = 12.85 + .95 * Math.pow(Math.abs(u - .5) * 2, 2.4), a = v * PI; return V(x, y + (.42 + .08 * Math.sin(x * 1.7)) * Math.sin(a), .72 * Math.cos(a)); }, 40, 6); lumpy(b, 210, 0, 9.98, 0, 5.4, .16, .3, 1, 16, .08); });
+  // the boulder, and a few that aren't as big
+  G.boulder = B3(b => { lumpy(b, 208, 0, 1.4, 0, 3.9, 3.0, 3.1, 1, Q.low ? 24 : 40, .13); lumpy(b, 208, 4.2, .4, 1.6, 1.5, 1.2, 1.4, 4, 18); lumpy(b, 208, -3.7, .2, 2.0, 1.2, .9, 1.1, 8, 16); });
+  G.stone = B3(b => lumpy(b, 208, 0, .1, 0, 1, .62, .85, 6, Q.low ? 12 : 20, .2));
+  G.stump = B3(b => { b.lathe([[1.5, 0], [1.15, .3], [1.0, .9], [1.02, 1.5], [.9, 1.55], [0, 1.55]], 14, null, 209); lumpy(b, 210, .1, 1.55, 0, .85, .28, .8, 3, 14, .1); });
+  G.ball = B3(b => lumpy(b, 210, 0, 0, 0, 1, 1, 1, 2, 10, .10));
+}
+//PROPS>>
 export function geo(art, Q) {
   const G = {};
   { const b = new Build(); STRIPES.forEach(([n, d, L, tw], i) => { twig(b, [n, ...tw], d, .06); L.forEach(([t, c, w]) => leaf(b, n, t, c, w, d, Q.low ? 14 : 20)); }); WILD.forEach((w, i) => spray(b, ...w, 11 + i * 13)); G.near = b.done(); }
@@ -319,6 +386,8 @@ export function geo(art, Q) {
   { const b = new Build(), pr = [], H = 26, step = 2.6; for (let y = 0; y < H; y += step) for (const [f, r] of [[.0, 1.0], [.014, 1.15], [.032, 1.15], [.046, .95], [.075, 1.04], [.5, .97], [.96, 1.03]]) pr.push([r, y + f * step]); b.lathe(pr, Q.low ? 11 : 18, null, 202); G.cane = b.done(); }
   { const b = new Build(), n = Math.round(150 * Q.tri); b.as(201).sheet((u, v) => { const x = -120 + u * 180, z = 24 - v * 90; return V(x, land(x, z), z); }, n, n); G.snow = b.done(); }
   { const b = new Build(), pr = [], step = 2.6, n = Q.low ? 7 : 10; for (let y = 0; y < 27; y += step) for (const [f, r] of [[.0, 1.0], [.016, 1.16], [.036, 1.12], [.055, .97], [.5, .97]]) pr.push([r, y + f * step]); b.lathe(pr, n, null, 202); G.reed = b.done(); }
+  { const b = new Build(); b.as(217).sheet((u, v) => V((u - .5) * 2, 0, (.5 - v) * 2), 1, 1); G.boot = b.done(); }
+  props(G, Q);
   { const P = grow(Q.low), N = 1024; G.chart = { canes: Float32Array.from(P.flat()), N, D: chart(N, P) }; }
   { const b = new Build(); b.as(205).sheet((u, v) => V((u - .5) * 2, (v - .5) * 2, 0), 1, 1); G.flower = b.done(); }
   { const b = new Build(); b.as(206).sheet((u, v) => V((u - .5) * 2, 0, (.5 - v) * 2), 1, 1); G.paw = b.done(); }
@@ -429,8 +498,8 @@ function flecks(C, R) {
 // Get up from the flower and you can walk about in it. It's SZ across and it joins up with itself, so if you walk far enough you come up behind your footprints.
 // It's in the same measure as the rest: 2.6 to a metre, and your eyes are EH up, because you're keeping low.
 const SZ = 224, EH = 3.4, MT = 2.6, RFAR = 95, F0 = .9, LV = 7, near_ = d => d - SZ * Math.round(d / SZ);
-export const SPOTS = { first: [0, -8, 7], lamp: [0, -34, 5], pond: [-68, -58, 0], hut: [62, -52, 17], rock: [9, -80, 8], ring: [-14, -122, 17], basin: [-90, -128, 9], sun: [84, -152, 34] };
-const TRACKS = [[[0, -8], [1, -20], [0, -34]], [[0, -34], [-16, -42], [-32, -43], [-46, -52]], [[0, -34], [16, -42], [32, -43], [46, -51]], [[0, -34], [-5, -56], [-3, -78], [-10, -98], [-14, -110]], [[-74, -76], [-88, -100], [-86, -122], [-66, -134], [-40, -128], [-26, -122]], [[60, -68], [74, -92], [70, -112], [80, -130]], [[-2, -126], [24, -138], [48, -147], [62, -150]], [[-14, -134], [-6, -160], [4, -188], [0, -214], [0, -232]], [[-96, -132], [-114, -142], [-132, -150]]];
+export const SPOTS = { first: [0, -8, 7], lamp: [0, -34, 5], pond: [-68, -58, 0], hut: [66, -55, 21], rock: [10, -81, 9], ring: [-14, -122, 17], basin: [-90, -128, 12], bed: [-58, -186, 13], sun: [84, -152, 34] };
+const TRACKS = [[[0, -8], [1, -20], [0, -34]], [[0, -34], [-16, -42], [-32, -43], [-46, -52]], [[0, -34], [16, -42], [32, -43], [46, -51]], [[0, -34], [-5, -56], [-3, -78], [-10, -98], [-14, -110]], [[-74, -76], [-88, -100], [-86, -122], [-66, -134], [-40, -128], [-26, -122]], [[60, -68], [74, -92], [70, -112], [80, -130]], [[-2, -126], [24, -138], [48, -147], [62, -150]], [[-14, -134], [-6, -160], [4, -188], [0, -214], [0, -232]], [[-94, -134], [-94, -156], [-78, -176], [-60, -184]], [[-2, -190], [-28, -196], [-54, -188]]];
 const segD = (x, z, a, b) => { const px = near_(x - a[0]), pz = near_(z - a[1]), dx = b[0] - a[0], dz = b[1] - a[1], k = clamp((px * dx + pz * dz) / (dx * dx + dz * dz)); return Math.hypot(px - dx * k, pz - dz * k); };
 const trackD = (x, z) => { let d = 99; for (const T of TRACKS) for (let i = 1; i < T.length; i++) d = Math.min(d, segD(x, z, T[i - 1], T[i])); return d; };
 // the pond. Under 1 is ice
@@ -470,7 +539,7 @@ export function thicket(C, R, fl, low) {
   const map = new THREE.DataTexture(new Uint8Array(4), 1, 1), uVw = u.uVw = { value: new THREE.Matrix3() }, uEye = u.uEye = { value: V(0, EH, 0) }, uF = u.uF = { value: F0 }, uMap = u.uMap = { value: map }, half = fl.uf.uHalf, base = { uVw, uEye, uF, uMap, uThk: { value: THK }, uHalf: half, uPix: fl.uf.uPix, uId: fl.uf.uId };
   // how far off each lot of marks is still wanted. The thin ones first, and finer and finer as you get close
   const need = R => Math.min(R * 560, 19000) * THK * F0 * F0 * EH / (R * R * R), DEN = 4 / (7 * 7), CUM = l => (Math.pow(4, l) - 1) / 3 * DEN, FARL = Array.from({ length: LV }, (_, l) => { if (need(RFAR) >= CUM(l)) return RFAR; let a = 1, b = RFAR; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (need(m) > CUM(l)) a = m; else b = m; } return b; });
-  const lv = { value: Array.from({ length: LV }, () => new THREE.Vector4()) }, at = { value: new Float32Array(LV + 2) }, WL = .0085 / Math.sqrt(THK), WN = Math.round(TAU / WL), wb = { value: new THREE.Vector4() };
+  const lv = { value: Array.from({ length: LV }, () => new THREE.Vector4()) }, at = { value: new Float32Array(LV + 2) }, WL = .0085 / Math.sqrt(THK), WN = Math.round(TAU / WL), wb = { value: new THREE.Vector4() }, wave = { value: new THREE.Vector4() };
   const blend = { transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
   const PEN = `in vec2 c;in float R,tn,al,sd;flat in int n;out vec4 o;
     float leaf(vec2 q,float a,float l,float w){float s=sin(a),k=cos(a);q=vec2(q.x*k-q.y*s,q.x*s+q.y*k);q.x+=.10*sin(q.y*1.5+a*3.)*l;float t=clamp(-q.y/l,0.,1.),e=w*1.9*pow(t+.02,.55)*(1.-t);return max(abs(q.x)-e,max(q.y,-q.y-l));}
@@ -478,14 +547,14 @@ export function thicket(C, R, fl, low) {
       float m=clamp(.5-d*R,0.,1.)*al;if(m<.004)discard;o=vec4(vec3(tn),1.)*m;}`;
   const HERE = `uniform sampler2D uId;float who(vec2 p){ivec2 sz=textureSize(uId,0);return floor(texelFetch(uId,clamp(ivec2((p/uHalf*.5+.5)*vec2(sz)),ivec2(0),sz-1),0).r*255.+.5);}`;
   // the ground and what's behind it. Nobody keeps a list of these: each one's worked out from where it is
-  const mG = raw(`in vec3 position;uniform float uAt[${LV + 2}];uniform vec4 uLv[${LV}],uWb;${FIELD}${MARK}${HERE}
+  const mG = raw(`in vec3 position;uniform float uAt[${LV + 2}];uniform vec4 uLv[${LV}],uWb,uWv;${FIELD}${MARK}${HERE}
     uvec3 pcg(uvec3 v){v=v*1664525u+1013904223u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;v^=v>>16u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;return v;}
     void main(){gl_Position=vec4(9.,9.,9.,1.);c=vec2(0.);R=tn=al=sd=0.;n=0;int i=gl_InstanceID,l=0;for(;l<${LV};l++)if(float(i)<uAt[l+1])break;vec3 q;float rk,nd,h;
       if(l<${LV}){i-=int(uAt[l]);ivec4 L=ivec4(uLv[l]);ivec2 k=L.xy+ivec2(i%L.z,i/L.z);int N=64<<l;uvec3 r=pcg(uvec3(uint(k.x&(N-1)),uint(k.y&(N-1)),uint(l+7)));vec3 w=vec3(r&0xffffffu)/16777216.;vec2 g=(vec2(k)+w.xy)*(SZ_/float(N));vec3 P=vec3(g.x,0.,g.y)-uEye;float D=length(P);if(D>RF_)return;
-        float e=exp2(2.*float(l));rk=((e-1.)/3.+w.z*e)*${DEN.toFixed(6)};nd=textureLod(uMap,g/SZ_,0.).r*lam0(D)*F0_*F0_*uEye.y/(D*D*D);h=float((r.x^r.z)>>8u)/16777216.*97.;q=uVw*P;}
+        float e=exp2(2.*float(l));rk=((e-1.)/3.+w.z*e)*${DEN.toFixed(6)};nd=textureLod(uMap,g/SZ_,0.).r*lam0(D)*F0_*F0_*uEye.y/(D*D*D);if(uWv.w>0.){vec2 e_=g-uWv.xy;e_-=SZ_*floor(e_/SZ_+.5);float d_=length(e_),f_=(d_-uWv.z)/4.5;P.xz+=e_/max(d_,.1)*uWv.w*1.1*exp(-f_*f_);}h=float((r.x^r.z)>>8u)/16777216.*97.;q=uVw*P;}
       else{i-=int(uAt[${LV}]);ivec4 L=ivec4(uWb);ivec2 k=L.xy+ivec2(i%L.z,i/L.z);int N=${WN};uvec3 r=pcg(uvec3(uint(((k.x%N)+N)%N),uint(k.y+500),77u));vec3 w=vec3(r&0xffffffu)/16777216.;float az=(float(k.x)+w.x)*6.2831853/float(N),el=(float(k.y)+w.y)*${WL.toFixed(6)};vec3 d=vec3(sin(az)*cos(el),sin(el),-cos(az)*cos(el));if(el<-uEye.y/RF_)return;
         rk=w.z/(${(WL * TAU / WN).toFixed(9)}*cos(el));nd=19000.*uThk*wall(d)*F0_*F0_;h=float((r.x^r.z)>>8u)/16777216.*97.;q=uVw*d*1000.;}
-      if(rk>nd||q.z>-.5)return;vec2 p=uF*q.xy/-q.z;if(abs(p.x)>uHalf.x+.04||abs(p.y)>uHalf.y+.04||who(p)>.5)return;mark(p,h,1.-rk/nd,back(p));}`, PEN, { ...base, uAt: at, uLv: lv, uWb: wb }, blend);
+      if(rk>nd||q.z>-.5)return;vec2 p=uF*q.xy/-q.z;if(abs(p.x)>uHalf.x+.04||abs(p.y)>uHalf.y+.04||who(p)>.5)return;mark(p,h,1.-rk/nd,back(p));}`, PEN, { ...base, uAt: at, uLv: lv, uWb: wb, uWv: wave }, blend);
   // and the ones that belong to somebody. f: where on the page, how far down the list it is, and whose
   const mB = raw(`in vec3 position;in vec4 f;${FIELD}${MARK}${HERE}void main(){gl_Position=vec4(9.,9.,9.,1.);c=vec2(0.);R=tn=al=sd=0.;n=0;float g=floor(f.w);if(who(f.xy)!=g)return;Bk b=back(f.xy);if(f.z>b.lam)return;mark(f.xy,fract(f.w)*97.,1.-f.z/b.lam,b);}`, PEN, base, blend);
   const quad = g => { g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; }, S = new THREE.Scene(), eye = new THREE.Camera(), gG = quad(new THREE.InstancedBufferGeometry()), gB = quad(new THREE.InstancedBufferGeometry()), MAX = 60000, F = new Float32Array(MAX * 4), fa = new THREE.InstancedBufferAttribute(F, 4).setUsage(THREE.DynamicDrawUsage); gB.setAttribute('f', fa); for (const [g, m] of [[gG, mG], [gB, mB]]) { const o = new THREE.Mesh(g, m); o.frustumCulled = false; S.add(o); }
@@ -494,10 +563,12 @@ export function thicket(C, R, fl, low) {
   const mI = raw(`in vec3 position;in vec4 a0,a1,a2;in float who;flat out float w;uniform vec2 uHalf;uniform float uF;uniform mat3 uVw;uniform vec3 uEye;void main(){vec3 p=uVw*(position.x*a0.xyz+position.y*a1.xyz+position.z*a2.xyz+vec3(a0.w,a1.w,a2.w)-uEye);float z=-p.z;w=who;gl_Position=vec4(uF*p.xy/uHalf,(z-.5)*1.002-.5,z);}`, `flat in float w;out vec4 o;void main(){o=vec4(w/255.,0.,0.,1.);}`, { uHalf: half, uF, uVw, uEye }, { side: THREE.DoubleSide }), sI = new THREE.Scene(), body = new THREE.Mesh(lumps, mI); body.frustumCulled = false; sI.add(body);
   R.bin.push(map, gG, gB, mG, mB, mI, lumps, ball);
   const T_ = fl.T, NT = T_.length / 3, first = new Int16Array(NG), box = new Float32Array(NG * 4), rad = new Float32Array(NG), sight = { x: 0, y: 0, z: 0 };
-  const G_ = { map, uMap, beasts: [], n: 0, ground: 0, need,
+  const G_ = { map, uMap, wave, beasts: [], n: 0, ground: 0, need,
     paint(D, N) { const t = new THREE.DataTexture(D, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; uMap.value = t; R.bin.push(t); },
     // somebody to hide. B: their bones, k: how big, and RG and so on so the marks stay stuck to them
     hide(B, k, poses) { const o = { B, k, x: 0, z: 0, on: false, ng: 0, R: null, th: null, ox: null, oy: null, ax: null, had: null }; let ng = 0; const RG = []; for (const pose of poses) { pose(B); for (let i = 0, j = 0, g = 0; i < B.n; i++) { if (B.g[i] !== g) { g = B.g[i]; j = i; } const a = i * 12, p = j * 12, m = B.m; ng = Math.max(ng, g); RG[g] = Math.max(RG[g] || 0, 1.05 * (Math.hypot(m[a + 3] - m[p + 3], m[a + 7] - m[p + 7], m[a + 11] - m[p + 11]) + Math.max(Math.hypot(m[a], m[a + 1], m[a + 2]), Math.hypot(m[a + 4], m[a + 5], m[a + 6]), Math.hypot(m[a + 8], m[a + 9], m[a + 10])))); } } o.ng = ng; o.R = Float32Array.from(RG, x => (x || 0) * k); for (const q of ['th', 'ox', 'oy']) o[q] = new Float32Array(ng + 1); o.ax = new Float32Array((ng + 1) * 9); o.had = new Uint8Array(ng + 1); G_.beasts.push(o); return o; },
+    // is there anybody that way? Only a snowball gets told
+    hit(o, d) { let best = null; for (const b of G_.beasts) { if (!b.on) continue; const m = b.B.m, k = b.k, sx = o.x + near_(b.x - o.x) - b.x, sz = o.z + near_(b.z - o.z) - b.z; for (let i = 0; i < b.B.n; i++) { const e = i * 12, q = [o.x - sx - m[e + 3] * k, o.y - m[e + 7] * k, o.z - sz - m[e + 11] * k]; let A = 0, B = 0, c = -1; for (let j = 0; j < 3; j++) { const x = m[e + j] * k, y = m[e + 4 + j] * k, z = m[e + 8 + j] * k, l = x * x + y * y + z * z, u = (x * d.x + y * d.y + z * d.z) / l, v = (x * q[0] + y * q[1] + z * q[2]) / l; A += u * u; B += u * v; c += v * v; } const D = B * B - A * c; if (D > 0) { const t = (-B - Math.sqrt(D)) / A; if (t > .3 && (!best || t < best.z)) best = { b, i, z: t, sx, sz }; } } } return best; },
     // look at it all from here
     prep(cam) {
       const as = cam.aspect, sm = Math.min(1, as), e = cam.position, H = half.value; H.set(.5 * as / sm, .5 / sm); const f = uF.value = .5 / (sm * Math.tan(cam.fov * PI / 360)); uEye.value.copy(e); uVw.value.setFromMatrix4(cam.matrixWorldInverse); const W = uVw.value.elements, dir = (x, y) => [W[0] * x + W[1] * y - W[2] * f, W[3] * x + W[4] * y - W[5] * f, W[6] * x + W[7] * y - W[8] * f];
@@ -530,7 +601,47 @@ export function thicket(C, R, fl, low) {
   };
   return G_;
 }
+// ---- the other flowers. Each of these is painted where the real thing would be, in every colour it isn't
+const PLATES = (() => {
+  const sheet_ = (S, st) => { const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), k = S / (EXT * 2), [sa, ca, stl, ctl] = [Math.sin(st.a), Math.cos(st.a), Math.sin(st.t), Math.cos(st.t)], at = (X, Y, Z) => { const v = [X - st.e[0], Y - st.h, Z - st.e[1]], z = Math.max(.2, v[0] * sa * ctl + v[1] * stl - v[2] * ca * ctl), r = v[0] * ca + v[2] * sa, u = -v[0] * sa * stl + v[1] * ctl + v[2] * ca * stl; return [S / 2 + 5 * r / z * k, S / 2 - 5 * u / z * k]; }, page = (a, b) => [S / 2 + a * k, S / 2 - b * k], fill = (P, col) => { x.fillStyle = css(col); x.beginPath(); P.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p[0], p[1])); x.closePath(); x.fill(); }, all = col => { x.fillStyle = css(col); x.fillRect(0, 0, S, S); }; return { c, x, k, at, page, fill, all }; };
+  const SNOW = [1, .80, .62], P = {};
+  // goldfish, going round
+  P.fish = (S, st) => {
+    const { c, k, at, fill, all, x } = sheet_(S, st), W1 = [.96, .60, .52], W2 = [.90, .50, .47], W3 = [.99, .70, .60], [px, pz] = SPOTS.pond, B = [.02, .43, .80], Bd = [.10, .28, .62], CY_ = [.0, .60, .60], PL = [.26, .24, .34]; all(SNOW);
+    const rim = (s, col) => fill(Array.from({ length: 90 }, (_, i) => { const a = i / 90 * TAU, q = s * (1 + .07 * Math.sin(a * 3 + 1) + .05 * Math.sin(a * 5 + 4)); return at(px + Math.cos(a) * 27 * q, 0, pz + Math.sin(a) * 19 * q); }), col); rim(1.04, [.70, .42, .50]); rim(1, W1);
+    const spot = (X, Z, r, col, n = 30, f = () => 1) => fill(Array.from({ length: n }, (_, i) => { const a = i / n * TAU; return at(X + Math.cos(a) * r * f(a), 0, Z + Math.sin(a) * r * f(a)); }), col);
+    // where the light goes in, and leaves on the top
+    for (let i = 0; i < 26; i++) { const X = px + 22 * (rnd(i * 3 + 2) - .5) * 2, Z = pz + 15 * (rnd(i * 5 + 7) - .5) * 2, r = 1.2 + 2.6 * rnd(i); spot(X, Z, r, i % 2 ? W2 : W3, 30, a => 1 + .25 * Math.sin(a * 2 + i)); }
+    const fish = (X, Z, h, L, kind, cv) => { const loc = (u, v) => { const b = cv * u * u, X_ = u * L, Z_ = (v + b) * L; return at(X + Math.sin(h) * X_ + Math.cos(h) * Z_, 0, Z - Math.cos(h) * X_ + Math.sin(h) * Z_); }, base = kind === 1 ? PL : B, two_ = kind === 1 ? CY_ : kind === 2 ? PL : Bd, sh = (P, col) => fill(spline(P, 8).map(p => loc(p[0], p[1])), col);
+      spot(X + .5, Z + .9, L * .42, W2, 24, a => .75 + .25 * Math.abs(Math.cos(a - h + PI / 2))); for (const s of [-1, 1]) { sh([[.20, s * .12], [.10, s * .34], [-.06, s * .36], [.04, s * .15]], [.42, .55, .72]); sh([[-.20, s * .08], [-.32, s * .20], [-.38, s * .17], [-.28, s * .05]], [.42, .55, .72]); }
+      sh([[-.42, .0], [-.66, .20], [-.98, .27], [-.80, .06], [-.76, -.03], [-.95, -.22], [-.64, -.17]], [.30, .52, .76]); sh([[.52, 0], [.42, .115], [.20, .172], [-.10, .145], [-.36, .060], [-.50, .02], [-.50, -.02], [-.36, -.060], [-.10, -.145], [.20, -.172], [.42, -.115]], base);
+      sh([[.40, .06], [.24, .12], [.14, .05], [.20, -.08], [.36, -.07]], two_); sh([[.02, .10], [-.12, .12], [-.20, .0], [-.10, -.09], [.04, -.04]], two_); for (let i = 0; i < 4; i++) sh([[.12 - i * .13, .015], [.05 - i * .13, .03], [.0 - i * .13, 0], [.05 - i * .13, -.03]], kind ? base : [.0, .60, .85]); for (const s of [-1, 1]) sh([[.45, s * .075], [.42, s * .10], [.385, s * .085], [.41, s * .06]], [1, .97, .9]); };
+    [[-59.8, -62.2, .45, 5.0, 0, .12], [-58.6, -53.6, 2.7, 4.6, 1, -.14], [-63.8, -58.2, -.35, 5.8, 0, -.12], [-54.9, -60.6, 3.5, 3.4, 2, .16], [-67.5, -64.6, 2.8, 6.4, 1, .12], [-67.2, -52.0, .3, 6.2, 0, .12], [-73, -58.0, 3.4, 7.2, 2, -.12], [-54.6, -55.4, .5, 3.1, 0, .14], [-77, -66, .1, 7.4, 0, .1], [-79, -51, 2.9, 7.6, 1, -.1], [-86, -59, -.2, 8, 0, .1]].sort((a, b) => a[0] - b[0]).forEach(f => fish(...f));
+    for (const [X, Z, r] of [[-62.5, -50.6, 2.0], [-65.4, -49.8, 1.5], [-61.0, -65.6, 1.8], [-58, -66.8, 1.2], [-72, -70, 2.6]]) { spot(X, Z, r, [.80, .22, .52], 40, a => (Math.abs(near2(a - 2 + X)) < .28 ? .25 : 1)); spot(X, Z, r * .55, [.88, .34, .60], 30, a => (Math.abs(near2(a - 2 + X)) < .3 ? .3 : 1)); }
+    return c;
+  };
+  // the sun, coming up through a gate
+  P.sun = (S, st) => {
+    const { c, x, k, page, fill, all } = sheet_(S, st), g = x.createLinearGradient(0, 0, 0, S / 2); g.addColorStop(0, css([.98, .62, .22])); g.addColorStop(.55, css([1, .76, .40])); g.addColorStop(1, css([1, .88, .62])); all(SNOW); x.fillStyle = g; x.fillRect(0, 0, S, S / 2 + 2);
+    const disc = r => Array.from({ length: 120 }, (_, i) => page(Math.cos(i / 120 * TAU) * r, .10 + Math.sin(i / 120 * TAU) * r)); fill(disc(1.06), [.42, .78, .66]); fill(disc(.98), [.0, .60, .62]);
+    // bars of cloud, as if they'd been cut out
+    for (const [y, a, b, h] of [[.74, -1.9, .10, .035], [.62, .2, 2.0, .035], [.36, -2.4, -.45, .045], [-.14, -2.7, 2.7, .05]]) fill([page(a, y + h), page(b, y + h), page(b + .06, y), page(b, y - h), page(a, y - h), page(a - .06, y)], y < 0 ? SNOW : [1, .84, .54]); x.fillStyle = css(SNOW); { const [, y0] = page(0, -.16); x.fillRect(0, y0, S, S - y0); }
+    for (let i = 0; i < 9; i++) { const y = -.30 - i * .13, w = .95 - .06 * i; fill([page(-w + .2 * Math.sin(i * 4), y + .024), page(w + .2 * Math.sin(i * 7), y + .024), page(w + .2 * Math.sin(i * 7) + .1, y), page(w + .2 * Math.sin(i * 7), y - .024), page(-w + .2 * Math.sin(i * 4), y - .024)], [.30, .72, .64]); }
+    return c;
+  };
+  // a coat, on a hook that hasn't got one
+  P.coat = (S, st) => {
+    const { c, x, k, page, fill, all } = sheet_(S, st), V_ = [.13, .18, .82], Vd = [.08, .10, .58], L = [.0, .62, .60], cr_ = [.90, .86, 1], pg = P => P.map(p => page(p[0], p[1])); all([.99, .86, .74]);
+    const body = [[-.16, .80], [-.40, .72], [-.98, .52], [-1.06, .10], [-1.05, -.34], [-.62, -.36], [-.55, -.05], [-.50, -.10], [-.56, -.80], [-.60, -1.42], [.60, -1.42], [.56, -.80], [.50, -.10], [.55, -.05], [.62, -.36], [1.05, -.34], [1.06, .10], [.98, .52], [.40, .72], [.16, .80]]; fill(pg([[-.10, .86], [-.14, .5], [0, .1], [.14, .5], [.10, .86]]), L); fill(pg(body), V_);
+    x.save(); x.beginPath(); pg(body).forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p[0], p[1])); x.clip(); // waves on it
+    const w = .235, ring = (X, Y, r, col) => { const [a, b] = page(X, Y); x.fillStyle = css(col); x.beginPath(); x.arc(a, b, r * k, 0, TAU); x.fill(); }; for (let j = 12; j >= -14; j--) for (let i = -6; i <= 6; i++) { const X = (i + (j & 1) * .5) * w, Y = j * w * .5 - .4; if (Y > .3 && Math.abs(X) < .3) continue; if (Y < -.62 || Math.abs(X) > .58) { ring(X, Y, w * .5, V_); ring(X, Y, w * .42, cr_); ring(X, Y, w * .33, V_); ring(X, Y, w * .22, cr_); ring(X, Y, w * .12, V_); } } x.restore();
+    for (const s of [-1, 1]) { fill(pg([[s * .10, .86], [s * .20, .80], [s * .10, .30], [s * -.02, -.02], [s * -.07, .10], [s * .04, .42]]), L); fill(pg([[s * .53, -.06], [s * .505, -.12], [s * .50, .40], [s * .515, .40]]), Vd); fill(pg([[s * 1.05, -.34], [s * .62, -.36], [s * .62, -.29], [s * 1.05, -.27]]), L); } fill(pg([[-.60, -1.42], [.60, -1.42], [.595, -1.34], [-.595, -1.34]]), L); fill(pg([[-.012, .0], [.012, .0], [.02, -1.34], [-.02, -1.34]]), Vd);
+    return c;
+  };
+  return P;
+})();
 // ---- somebody walking about, going wherever they like. Where she's been stays put behind her, and where she's going is settled a metre and a half ahead
+const near2 = a => Math.atan2(Math.sin(a), Math.cos(a)), toward2 = (v, to, r) => v < to ? Math.min(to, v + r) : Math.max(to, v - r);
 export function trail(x, z, a) {
   const N = 4096, G = .05, X = new Float32Array(N), Z = new Float32Array(N), T = { s: 0, x: x, z: z, a, n: 0, turn: 0 }, add = () => { X[T.n % N] = T.x; Z[T.n % N] = T.z; T.n++; T.x += Math.sin(T.a) * G; T.z -= Math.cos(T.a) * G; };
   T.start = (x, z, a) => { T.x = x - Math.sin(a) * 3; T.z = z + Math.cos(a) * 3; T.a = a; T.n = 0; T.s = 3; T.turn = 0; while (T.n * G < T.s + 1.7) add(); };
@@ -539,35 +650,256 @@ export function trail(x, z, a) {
   T.path = d => { const e = clamp((T.s + d) / G, Math.max(1, T.n - N + 4), T.n - 3), i = Math.floor(e), k = e - i, g = (A, j) => A[j % N], x0 = g(X, i), x1 = g(X, i + 1), z0 = g(Z, i), z1 = g(Z, i + 1), tx = mixn(x1 - g(X, i - 1), g(X, i + 2) - x0, k), tz = mixn(z1 - g(Z, i - 1), g(Z, i + 2) - z0, k), l = Math.hypot(tx, tz) || 1; return [mixn(x0, x1, k), mixn(z0, z1, k), tx / l, tz / l]; };
   T.start(x, z, a); return T;
 }
-const near2 = a => Math.atan2(Math.sin(a), Math.cos(a));
+// ---- everybody else's bones. Forwards, up, and to the right, in metres, from wherever they're standing
+function frame(max) {
+  const { sub, add, mid, crs, nrm } = V3, m = new Float32Array(max * 12), g = new Uint8Array(max), B = { m, g, n: 0, at: 0 }; let ox = 0, oy = 0, oz = 0, c = 1, s = 0, k = 1;
+  B.from = (x, y, z, a, size = 1) => { B.n = B.at = 0; ox = x; oy = y; oz = z; c = Math.cos(a); s = Math.sin(a); k = size; }; B.part = () => { B.at++; };
+  B.blob = (p, x, y, a, b, d) => { x = nrm(x); const r = nrm(crs(x, y)), u = crs(r, x), o = B.n * 12; [[x, a], [u, b], [r, d]].forEach(([v, l], i) => { l *= k; m[o + i] = (s * v[0] + c * v[2]) * l; m[o + 4 + i] = v[1] * l; m[o + 8 + i] = (-c * v[0] + s * v[2]) * l; }); m[o + 3] = ox + k * (s * p[0] + c * p[2]); m[o + 7] = oy + k * p[1]; m[o + 11] = oz + k * (-c * p[0] + s * p[2]); g[B.n++] = B.at; };
+  B.bone = (p, q, more, a, b) => { const d = sub(q, p), l = Math.hypot(...d) || 1e-4; B.part(); B.blob(mid(p, q), d, Math.abs(d[1]) / l > .95 ? [1, 0, 0] : [0, 1, 0], l / 2 + more, a, b); };
+  return B;
+}
+const lp = (a, b, k) => [mixn(a[0], b[0], k), mixn(a[1], b[1], k), mixn(a[2], b[2], k)];
+// a crane. fly: how far off the ground it's thinking, flap: where the wings have got to, neck: 0 is up and 1 is looking for something in the ice
+export function crane(B, o) {
+  B.from(o.x, o.y, o.z, o.a, 1.12); const f = o.fly, up = [0, 1, 0], q = o.neck * (1 - f), S = p => lp(p[0], p[1], f);
+  B.part(); B.blob(S([[0, .93, 0], [0, .30, 0]]), S([[.95, .28 - .5 * q, 0], [1, .04, 0]]), up, .31, .165, .15); B.blob(S([[-.26, .84, 0], [-.30, .29, 0]]), S([[.8, .55, 0], [1, .1, 0]]), up, .19, .12, .13);
+  const N = [S([lp([.22, 1.02, 0], [.26, .88, 0], q), [.27, .33, 0]]), S([lp([.36, 1.20, 0], [.45, .74, 0], q), [.44, .37, 0]]), S([lp([.31, 1.40, 0], [.55, .50, 0], q), [.62, .40, 0]]), S([lp([.36, 1.56, 0], [.60, .28, 0], q), [.80, .40, 0]])]; for (let i = 0; i < 3; i++) B.bone(N[i], N[i + 1], .03, .058 - .008 * i, .055 - .008 * i);
+  const hd = S([lp([Math.cos(o.look), -.18, Math.sin(o.look)], [.35, -1, 0], q), [1, -.05, 0]]), H = N[3]; B.part(); B.blob(H, hd, up, .080, .052, .046); { const n = V3.nrm(hd); B.bone(V3.add(H, n, .05), V3.add(H, n, .27), .01, .022, .020); }
+  for (const s of [-1, 1]) { const lift = s > 0 ? o.lift * (1 - f) : 0, hip = S([[-.03, .80, s * .07], [-.30, .26, s * .05]]), kn = S([[-.07 + .16 * lift, .46 + .16 * lift, s * .07], [-.62, .24, s * .04]]), ft = S([[-.02 + .03 * lift, .02 + .34 * lift, s * .07], [-.98, .20, s * .04]]); B.bone(hip, kn, .02, .034, .034); B.bone(kn, ft, .02, .026, .026); }
+  // wings. Folded, they're most of its back
+  for (const s of [-1, 1]) { const a1 = .50 * Math.sin(o.flap) + .14, a2 = a1 * .5 + .62 * Math.sin(o.flap - 1.0), sh = S([[.12, 1.02, s * .11], [.13, .38, s * .10]]), el = S([[-.18, .95, s * .16], [.12, .38 + .58 * Math.sin(a1), s * (.10 + .58 * Math.cos(a1))]]), tp = S([[-.44, .80, s * .12], [-.06, .38 + .58 * Math.sin(a1) + .66 * Math.sin(a2), s * (.10 + .58 * Math.cos(a1) + .66 * Math.cos(a2))]]); const w = mixn(.10, .19, f), d1 = V3.sub(el, sh), d2 = V3.sub(tp, el), fw = [1, 0, 0]; for (const [p, q_, d, ww] of [[sh, el, d1, w], [el, tp, d2, w * .92]]) { const x = V3.nrm(d), r = V3.nrm(V3.crs(x, S([[0, 0, s], fw]))); B.part(); B.blob(V3.mid(p, q_), x, r, Math.hypot(...d) / 2 + .06, .040, ww); } }
+}
+export function hare(B, o) {
+  B.from(o.x, o.y, o.z, o.a, 1.55); const h = Math.sin(o.hop * PI), st = Math.sin(o.hop * TAU), U_ = [0, 1, 0], y = o.up;
+  B.part(); B.blob([0, .165 + .05 * y, 0], [1, .15 + .8 * y - .5 * st * .4, 0], U_, .185, .098, .085); B.part(); B.blob([-.12, .125, 0], [1, .3, 0], U_, .115, .110, .100); const H = [.17 - .05 * y, .245 + .15 * y, 0]; B.part(); B.blob(H, [Math.cos(o.look), -.18, Math.sin(o.look)], U_, .085, .060, .055);
+  for (const s of [-1, 1]) { const e = o.ear * (s > 0 ? 1 : .3); B.bone([H[0] - .03, H[1] + .04, s * .025], [H[0] - .09 - .10 * h - .06 * e, H[1] + .215 - .08 * h - .10 * e, s * (.055 + .05 * e)], .015, .030, .024); B.bone([.10, .13 + .05 * y, s * .05], [.15 + .10 * st, .015 + .06 * h + .1 * y, s * .05], .02, .026, .026); B.bone([-.12, .09, s * .07], [-.05 - .24 * h, .02 + .02 * h, s * .075], .03, .032, .034); }
+  B.part(); B.blob([-.235, .15, 0], [1, 0, 0], U_, .045, .045, .04);
+}
+// somebody's grandmother. w: how many steps she's taken
+export function gran(B, o) {
+  const s = Math.sin(o.w * PI), b = o.bow, U_ = [0, 1, 0]; B.from(o.x, 0, o.z, o.a + .06 * s, 1); B.part(); B.blob([0, .36, .012 * s], U_, [1, 0, 0], .40, .205, .225); B.blob([-.01, .66, .01 * s], U_, [1, 0, 0], .26, .165, .20);
+  const hp = [-.02, .74, .01 * s], ch = [.13 + .30 * b, 1.10 - .16 * b, .015 * s], nk = [.21 + .46 * b, 1.24 - .28 * b, .018 * s], hd = [.29 + .50 * b, 1.36 - .40 * b, .02 * s]; B.bone(hp, ch, .06, .155, .205); B.part(); B.blob(lp(ch, nk, .3), V3.sub(nk, hp), [1, 0, 0], .11, .13, .215); B.part(); B.blob(hd, [Math.cos(o.look), -.1 - .9 * b, Math.sin(o.look)], U_, .108, .122, .098); B.blob([hd[0] - .115, hd[1] + .075, hd[2]], U_, [1, 0, 0], .055, .060, .062);
+  const hand = [.36, .74 + .02 * s, .20], st = [.40 + .07 * Math.sin(o.w * PI * .5), 0, .22]; for (const z of [1, -1]) { const sh = [ch[0] + .03, ch[1] + .06, z * .20], h = z > 0 ? hand : [.20 + .06 * s, .72, -.22], el = [mixn(sh[0], h[0], .4) - .08, mixn(sh[1], h[1], .55) - .03, z * .26]; B.bone(sh, el, .04, .072, .078); B.bone(el, h, .04, .066, .082); } B.bone([hand[0] + .02, .92, hand[2]], st, .01, .020, .020); for (const z of [1, -1]) { B.part(); B.blob([.07 + .10 * s * z, .035, z * .08], [1, 0, 0], U_, .11, .035, .05); }
+}
+// what's in the pond. You saw them, so there they are
+function koi(B, t) { B.from(0, 0, 0, 0, 1); for (let i = 0; i < 7; i++) { const sp = .30 + .16 * rnd(i * 3), R = 1.6 + 1.5 * rnd(i * 5 + 1), a = (i % 2 ? 1 : -1) * (t * sp / R + i * 1.7), cx = SPOTS.pond[0] / MT + 4.6 * (rnd(i * 7 + 2) - .5), cz = SPOTS.pond[1] / MT + 3.4 * (rnd(i * 9 + 4) - .5), dir = i % 2 ? 1 : -1, x = cx + R * Math.cos(a), z = cz + R * .72 * Math.sin(a), fx = -Math.sin(a) * dir, fz = Math.cos(a) * dir, L = .42 + .22 * rnd(i * 11), wg = .35 * Math.sin(t * 5 * sp / .3 + i * 2); B.from(x, .012, z, Math.atan2(fx, -fz), L / .5); B.at = i * 2; B.part(); B.blob([.06, 0, 0], [1, 0, -.25 * wg], [0, 1, 0], .27, .02, .095); B.part(); B.blob([-.27, 0, .10 * wg], [1, 0, -wg], [0, 1, 0], .13, .02, .07); B.n = (i + 1) * 2; } }
+const koiB = max => { const B = frame(max), from = B.from; B.from = (...a) => { const n = B.n; from(...a); B.n = n; }; return B; };
+
+// what the band's been told. It never gets told where she is
+export const MUS = { up: 0, area: '', move: 0, near: 0, neg: 0, find: 9, who: '', coat: 0, sun: 0, fish: 0, t: 0 };
+const BED = [-58, -186], F_ = (x, y, z) => V(x, y, z);
 function grove(K) {
-  const { C, R, G, fl, prints: footmark, flower, stem } = K, { U, u } = C, low = C.Q.low, M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), E3 = new THREE.Euler(), a = V(), b = V(), UP = V(0, 1, 0), th = thicket(C, R, fl, low), state = u.uCoGrove = { value: new THREE.Vector4(0, 0, 0, 0) };
-  const CANES = G.chart.canes, near3 = { value: new THREE.Vector4(.05, 0, 0, 1) }, tug = { value: new THREE.Vector4(0, 0, 0, 0) }, wrap = `M[3].xz+=${SZ}.*floor((uFlap.yz-M[3].xz)/${SZ}.+.5);`, stir = K.stir, un = { uMorph: tug, uFlap: near3 }, set = []; th.paint(G.chart.D, G.chart.N);
-  const many = (g, o, n, f) => { const m = R.many(g, { noShadow: 1, uniforms: un, ...o, vobj: wrap + (o.vobj || '') }, n, f); m.frustumCulled = false; set.push(m); return m; };
-  many(G.reed, { kinds: [202] }, CANES.length / 4, (k, m) => { const [x, z, r, s] = CANES.subarray(k * 4, k * 4 + 4); Qn.setFromEuler(E3.set((rnd(s) - .5) * .09, rnd(s + 2) * 6, (rnd(s + 4) - .5) * .13)); m.compose(a.set(x, -.3 - 2 * rnd(s + 5), z), Qn, b.set(r, 1, r)); });
-  for (let k = 0; k < 3; k++) many(G['spray' + k], { kinds: [203, 204], vobj: stir }, low ? 150 : 260, (j, m) => { const o = (j * 7 + k * 3) % (CANES.length / 4) * 4, s = j * 3 + k + .5, h = j % 5 ? 11 + 13 * rnd(s) : 6.5 + 3 * rnd(s), sd = rnd(s + 1) * TAU, q = .9 + .9 * rnd(s + 2); Qn.setFromEuler(E3.set(0, sd, 0)); m.compose(a.set(CANES[o] + Math.cos(sd) * 2.5 * q, h, CANES[o + 1] - Math.sin(sd) * 2.5 * q), Qn, b.set(q, q, q)); });
+  const { C, R, G, fl, flower, stem, say, bell, chuff, rustle, soft, face, cubAt, cubA } = K, { U, u } = C, low = C.Q.low, M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), E3 = new THREE.Euler(), a = V(), b = V(), UP = V(0, 1, 0), S1 = V(1, 1, 1), th = thicket(C, R, fl, low), state = u.uCoGrove = { value: new THREE.Vector4(0, 0, 0, 0) }, cubZ = u.uCoCubZ = { value: 0 };
+  const snd = f => { const s = C.sound; if (s?.on && s.c) f(s, s.c.currentTime); }, R_ = () => C.rng();
+  const CANES = G.chart.canes, NCN = CANES.length / 4, near3 = { value: new THREE.Vector4(.05, 0, 0, 1) }, tug = { value: new THREE.Vector4(0, 0, 0, 0) }, wrap = `M[3].xz+=${SZ}.*floor((uFlap.yz-M[3].xz)/${SZ}.+.5);{float y_=(M*vec4(p,1.)).y;if(y_<0.)p.y-=y_/max(M[1].y,.1);}`, un = { uMorph: tug, uFlap: near3 }, set = []; th.paint(G.chart.D, G.chart.N);
+  const many = (g, o, n, f) => { const m = R.many(g, { noShadow: 1, ...o, uniforms: { ...un, ...o.uniforms }, vobj: wrap + (o.vobj || '') }, n, f); m.frustumCulled = false; set.push(m); return m; }, at = (g, kinds, x, y, z, ry = 0, s = 1, o = {}) => many(g, { kinds, ...o }, 1, (i, m) => m.compose(a.set(x, y, z), Qn.setFromAxisAngle(UP, ry), b.set(s, s, s))), pose_ = (o, i, x, y, z, rx, ry, rz, sx = 1, sy = sx, sz = sx) => { M.compose(a.set(x, y, z), Qn.setFromEuler(E3.set(rx, ry, rz, 'YXZ')), b.set(sx, sy, sz)); o.setMatrixAt(i, M); o.instanceMatrix.needsUpdate = true; };
+  many(G.reed, { kinds: [202] }, NCN, (k, m) => { const [x, z, r, s] = CANES.subarray(k * 4, k * 4 + 4); Qn.setFromEuler(E3.set((rnd(s) - .5) * .09, rnd(s + 2) * 6, (rnd(s + 4) - .5) * .13)); m.compose(a.set(x, -.3 - 2 * rnd(s + 5), z), Qn, b.set(r, 1, r)); });
+  for (let k = 0; k < 3; k++) many(G['spray' + k], { kinds: [203, 204], vobj: K.stir }, low ? 170 : 330, (j, m) => { const o = (j * 7 + k * 3) % NCN * 4, s = j * 3 + k + .5, h = j % 5 ? 10 + 15 * rnd(s) : 6.5 + 3 * rnd(s), sd = rnd(s + 1) * TAU, q = .9 + .9 * rnd(s + 2); Qn.setFromEuler(E3.set(0, sd, 0)); m.compose(a.set(CANES[o] + Math.cos(sd) * 2.5 * q, h, CANES[o + 1] - Math.sin(sd) * 2.5 * q), Qn, b.set(q, q, q)); });
+  // ---- what's where
+  const LIT = `uniform float uLit[12];`, glow = n => { const v = { value: new Float32Array(12) }; return { uniforms: { uLit: v }, vhead: LIT, vobj: 'vK.z=uLit[gl_InstanceID];', v }; }, LAN = [2.7, -36.5], SP = [-44.5, -67], BL = [-90, -129], RG = [-14, -122], GT = [84, -181], RK = [13, -84], ST_ = [6.2, -79.5];
+  const lanG = glow(1); at(G.lantern, [208, 210, 211], LAN[0], 0, LAN[1], .3, 1, lanG); at(G.spout, [202, 204, 208, 210], SP[0], 0, SP[1], .9); const tip = at(G.tipper, [202, 212], SP[0], 1.55, SP[1], .9), ice = at(G.icicle, [210], 0, 0, 0, 0, 0);
+  at(G.hut, [204, 208, 209, 210, 212, 218], HUT.x, 0, HUT.z, HUT.a); const dG = glow(1), door = at(G.door, [213], 0, 0, 0, HUT.a, 0, dG), coat = at(G.coat, [214], 0, 0, 0, 0, 0), flap_ = { t: 0 };
+  const PO = Array.from({ length: 12 }, (_, i) => { const t = i / 12 * TAU + .13; return [RG[0] + Math.sin(t) * 12.5, RG[1] - Math.cos(t) * 12.5, -t]; }), rG = glow(12); many(G.post, { kinds: [204, 209, 210] }, 12, (i, m) => m.compose(a.set(PO[i][0], 0, PO[i][1]), Qn.setFromAxisAngle(UP, PO[i][2]), S1)); many(G.lampshade, { kinds: [211], ...rG, fog: .35 }, 12, (i, m) => m.compose(a.set(PO[i][0], 0, PO[i][1]), Qn.setFromAxisAngle(UP, PO[i][2]), S1));
+  at(G.frame, [208, 209, 210], BL[0], 0, BL[1], .5); const bel = at(G.bell, [212], BL[0], 7.6, BL[1], .5), log = at(G.log, [204, 209], 0, 0, 0, 0, 0); at(G.gate, [210, 212, 216], GT[0], 0, GT[1]); at(G.boulder, [208], RK[0], 0, RK[1], .4); at(G.stump, [209, 210], ST_[0], 0, ST_[1], 1);
+  const ROCKS = [[-7.5, -27, .9], [22, -47, 1.3], [-31, -39, 1.0], [-97, -48, 1.8], [-85, -77, 1.3], [-52, -80, 1.0], [41, -66, 1.2], [-3, -100, 1.1], [108, -138, 1.6], [58, -158, 1.2], [-66, -177, 1.9], [-70.5, -186, 2.6], [-67, -196, 2.1], [-56, -198.5, 1.6], [28, -141, 1.3], [-9, -168, 1.2], [6, -199, 1.8], [-60, -138, 1.1]]; many(G.stone, { kinds: [208] }, ROCKS.length, (i, m) => m.compose(a.set(ROCKS[i][0], -.1, ROCKS[i][1]), Qn.setFromAxisAngle(UP, i * 1.7), b.set(ROCKS[i][2], ROCKS[i][2] * (.8 + .4 * rnd(i)), ROCKS[i][2])));
+  // prints. Hers and yours
+  const NPW = 320, NBT = 200, paws = many(G.paw, { kinds: [206], fog: .3 }, NPW, (i, m) => m.makeScale(0, 0, 0)), boots = many(G.boot, { kinds: [217], fog: .3 }, NBT, (i, m) => m.makeScale(0, 0, 0)); let ipw = 0, ibt = 0, foot = 0; const paw = (x, z, ang, s = .36) => { if (pondK(x, z) < 1) return; pose_(paws, ipw, x, .05, z, 0, -ang, 0, s, 1, s); ipw = (ipw + 1) % NPW; };
+  // bits of snow: thrown, dropped, or stuck to somebody
+  const NB_ = 46, balls = many(G.ball, { kinds: [210] }, NB_, (i, m) => m.makeScale(0, 0, 0)), bits = Array.from({ length: NB_ }, () => ({ on: 0, t: 0, p: V(), v: V(), s: 0, hit: null, to: 0, squash: 1 })); let ib = 0; const bit = (x, y, z, vx, vy, vz, s) => { const o = bits[ib]; ib = (ib + 1) % NB_; Object.assign(o, { on: 1, t: 0, s, hit: null, to: 0, squash: 1 }); o.p.set(x, y, z); o.v.set(vx, vy, vz); return o; }, burst = (x, y, z, n, k = 1) => { for (let i = 0; i < n; i++) { const q = R_() * TAU; bit(x + Math.sin(q) * .3 * k, y, z + Math.cos(q) * .3 * k, Math.sin(q) * (2 + 4 * R_()) * k, (3 + 5 * R_()) * k, Math.cos(q) * (2 + 4 * R_()) * k, (.07 + .12 * R_()) * k); } }, dump = (x, z, y0, n, w) => { for (let i = 0; i < n; i++) bit(x + (R_() - .5) * w, y0 + 5 * R_(), z + (R_() - .5) * w, 0, -R_() * 3, 0, .10 + .24 * R_()); };
   // ---- you
-  const W = new Walker({ p: [0, 0], speed: 5.8, run: 1.75, accel: 7, turning: 1.7, sense: 1.25, r: .7, stride: 1.75, tilts: [-.95, .95] }), solids = []; for (let i = 0; i < CANES.length; i += 4) solids.push([CANES[i], CANES[i + 1], CANES[i + 2] + .25]);
-  const wrapTo = (p, x, z) => { p[0] = x + near_(p[0] - x); p[1] = z + near_(p[1] - z); };
+  const W = new Walker({ p: [0, 0], speed: 5.8, run: 1.75, accel: 7, turning: 1.7, sense: 1.25, r: .7, stride: 1.75, tilts: [-.95, .95] }), solids = [[LAN[0], LAN[1], 1.2], [SP[0], SP[1], 2.0], [ST_[0], ST_[1], 1.4], [RK[0], RK[1], 3.6], [RK[0] - 3.6, RK[1] + 2.6, 1.3], [RK[0] + 4.2, RK[1] - .6, 1.5], [GT[0] - 5.3, GT[1], .9], [GT[0] + 5.3, GT[1], .9], [BL[0], BL[1], 1.5]]; for (const p of PO) solids.push([p[0], p[1], .45]); for (const r of ROCKS) solids.push([r[0], r[1], r[2] * .85]); for (const x of [-3.9, 3.9]) for (const z of [-2, 2]) solids.push([BL[0] + x * Math.cos(.5) + z * Math.sin(.5), BL[1] - x * Math.sin(.5) + z * Math.cos(.5), .4]);
+  const NST = solids.length; for (let i = 0; i < CANES.length; i += 4) solids.push([CANES[i], CANES[i + 1], CANES[i + 2] + .25]);
+  W.bounds = p => { const c = Math.cos(HUT.a), s = Math.sin(HUT.a), dx = near_(p[0] - HUT.x), dz = near_(p[1] - HUT.z); let x = dx * c - dz * s, z = dx * s + dz * c; const X = HUT.w / 2 + 1.3, Z0 = -HUT.d / 2 - 1.6, Z1 = HUT.d / 2 + 1.6; if (Math.abs(x) < X && z > Z0 && z < Z1) { const q = [x + X, X - x, z - Z0, Z1 - z], i = q.indexOf(Math.min(...q)); if (i === 0) x = -X; else if (i === 1) x = X; else if (i === 2) z = Z0; else z = Z1; p[0] += x * c + z * s - dx; p[1] += -x * s + z * c - dz; } };
+  const from = (x, z) => Math.hypot(near_(x - W.p[0]), near_(z - W.p[1])), panOf = (x, z) => { const dx = near_(x - W.p[0]), dz = near_(z - W.p[1]), l = Math.hypot(dx, dz) || 1; return clamp((dx * Math.cos(W.face) + dz * Math.sin(W.face)) / l * Math.min(1, l / 6), -.95, .95); };
   // ---- her
-  const tb = bones(), nil = { low: 0, air: 0, look: 0, roll: 0, nod: 0, up: 0, jaw: 0, ear: 0, lid: 0, tail: 0, beat: 0, sniff: 0 }; tb.fell = [];
+  const SM = SZ / MT, nr = d => d - SM * Math.round(d / SM), tb = bones(), nil = { low: 0, air: 0, look: 0, roll: 0, nod: 0, up: 0, jaw: 0, ear: 0, lid: 0, tail: 0, beat: 0, sniff: 0 }; tb.fell = [];
   const her = th.hide(tb, MT, Array.from({ length: 40 }, (_, k) => B => B.pose(k / 20, d => [d, 0, 1, 0], { ...nil, low: k % 2, air: 1, jaw: 1, tail: 1, beat: k })));
-  const T = trail(0, 0, 0), cat = { v: 0, want: 0, beat: 0, still: 0, m: { ...nil }, d: 99, a: 0 };
-  function tiger(dt) {
-    const c = cat, m = c.m, px = W.p[0] / MT, pz = W.p[1] / MT, sz = SZ / MT, nr = d => d - sz * Math.round(d / sz); if (dt > 0) c.beat += dt;
-    const R0 = 5.2; T.ahead((x, z) => { const dx = nr(px - x), dz = nr(pz - z), d = Math.hypot(dx, dz), to = Math.atan2(dx, -dz); return to + (PI / 2) * clamp(1 + (R0 - d) * .35, 0, 1.7); }, 1.1);
-    T.s += c.v * dt; m.air = Math.sin(c.beat * 2.1); m.beat = c.beat * 1.9; m.tail = .4; m.low = .35; const p = T.path(.6), dx = nr(px - p[0]), dz = nr(pz - p[1]); m.look = clamp(Math.atan2(dx * -p[3] + dz * p[2], dx * p[2] + dz * p[3]), -1.15, 1.15) * .8;
-    tb.fell.length = 0; tb.pose(T.s, d => T.path(d - T.s), m); const q = T.path(0); her.x = q[0] * MT; her.z = q[1] * MT; c.d = Math.hypot(nr(px - q[0]), nr(pz - q[1]));
+  const cb = frame(20), hb = frame(14), gb = frame(16), kb = koiB(16), cr = { x: 0, y: 0, z: 0, a: 0, fly: 0, flap: 0, neck: 0, look: 0, lift: 0 }, hr = { x: 0, y: 0, z: 0, a: 0, hop: 0, up: 0, look: 0, ear: 0 }, gn = { x: 0, z: 0, a: 0, w: 0, bow: 0, look: 0 }, birdO = th.hide(cb, MT, Array.from({ length: 24 }, (_, k) => B => crane(B, { x: 0, y: 0, z: 0, a: 0, fly: k % 3 / 2, flap: k * .7, neck: k % 2, look: .5, lift: k % 2 }))), hareO = th.hide(hb, MT, Array.from({ length: 12 }, (_, k) => B => hare(B, { x: 0, y: 0, z: 0, a: 0, hop: k / 12, up: k % 2, look: 0, ear: k % 3 / 2 }))), granO = th.hide(gb, MT, Array.from({ length: 12 }, (_, k) => B => gran(B, { x: 0, z: 0, a: 0, w: k / 6, bow: k % 2, look: 0 }))), koiO = th.hide(kb, MT, Array.from({ length: 12 }, (_, k) => B => { B.n = 0; koi(B, k); }));
+  // posts and canes, sorted into squares so she can see the ones in front of her
+  const CELL = 8, GN = SZ / CELL, grid = Array.from({ length: GN * GN }, () => []), cellOf = (x, z) => { const i = ((Math.floor(x / CELL) % GN) + GN) % GN, j = ((Math.floor(z / CELL) % GN) + GN) % GN; return j * GN + i; }; for (const s of [...solids, [HUT.x, HUT.z, 8]]) { const n = Math.ceil(s[2] / CELL); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const c = grid[cellOf(s[0] + i * CELL, s[1] + j * CELL)]; if (!c.includes(s)) c.push(s); } }
+  // bend away from anything in the way. x and z in metres
+  const dodge = (x, z, a0) => { let e = 0; for (const [o, k] of [[.55, 1], [1.4, .6]]) { const X = (x + Math.sin(a0) * o) * MT, Z = (z - Math.cos(a0) * o) * MT; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const s of grid[cellOf(X + i * CELL, Z + j * CELL)]) { const dx = near_(s[0] - X), dz = near_(s[1] - Z), d = Math.hypot(dx, dz) - s[2]; if (d < 1.9) { const side = Math.sin(a0) * dz + Math.cos(a0) * dx; e -= (side >= 0 ? 1 : -1) * k * 1.5 * (1 - Math.max(0, d) / 1.9); } } } return clamp(e, -1.7, 1.7); };
+  const T = trail(0, 0, 0), cat = { v: 0, beat: 0, mv: 0, st: 0, m: { ...nil }, d: 99, dir: 1, flee: 0, near: 0, ear: 9, blink: 9, follow: 0, fw: 12, lure: null, bed: 0, lk: 0, seen: 0, jolt: 0, spook: 0, note: 0, close: 0 }, past = []; // where you've been
+  function tiger(dt, s) {
+    const c = cat, m = c.m, px = W.p[0] / MT, pz = W.p[1] / MT, moving = W.moving > .20, sp = Math.hypot(...W.v) / MT; c.beat += dt; c.ear += dt; c.blink += dt; c.jolt = Math.max(0, c.jolt - dt); c.spook = Math.max(0, c.spook - dt);
+    if (moving) { c.mv += dt; if (c.mv > .3) c.st = 0; } else { c.st += dt; if (c.st > .25) c.mv = 0; } if (sr) { c.st = Math.min(c.st, 1); }
+    const q0 = T.path(0), q6 = T.path(.6), dx0 = nr(px - q6[0]), dz0 = nr(pz - q6[1]), d = c.d = Math.hypot(dx0, dz0); let want = 0, aim, tight = 1.05;
+    const to = (tx, tz) => (x, z, a0) => { const h = Math.atan2(nr(tx - x), -nr(tz - z)); return h + dodge(x, z, a0); };
+    if (c.bed) { const e = Math.hypot(nr(BED[0] / MT - q0[0]), nr(BED[1] / MT - q0[1])); aim = to(BED[0] / MT, BED[1] / MT); if (e > 1.1 && c.bed < 2) want = e > 14 ? 4.2 : 1.9; else if (c.bed < 2) c.bed = 2; if (c.bed === 2) want = 0; }
+    else if (c.flee > 0) { c.flee -= dt; want = 4.6; tight = .8; aim = (x, z, a0) => Math.atan2(-nr(px - x), nr(pz - z)) + dodge(x, z, a0); if (c.d > 15) c.flee = 0; }
+    else if (c.lure) { c.lure.t -= dt; const L = c.lure, e = Math.hypot(nr(L.x - q0[0]), nr(L.z - q0[1])); aim = to(L.x, L.z); want = e > 2.2 ? (e > 9 ? 3 : 1.5) : 0; if (L.t < 0) c.lure = null; }
+    else if (moving || c.st < .35) { // you move, so she does
+      c.near = 0; c.fw -= dt; if (c.fw < 0) { c.follow = !c.follow; c.fw = c.follow ? 9 : 15; c.dir = R_() < .5 ? -1 : 1; }
+      if (c.mv > .32 || c.st < .35 && c.v > .1) want = clamp(sp * (d > 11 ? 1.9 : d > 8 ? 1.3 : .95), d > 9 ? 2.4 : 1.1, 5);
+      if (c.follow && past.length > 14) { const p = past[Math.max(0, past.length - 14)]; aim = to(p[0], p[1]); if (Math.hypot(nr(p[0] - q0[0]), nr(p[1] - q0[1])) < 1.2) want = Math.min(want, sp * .8); }
+      else { const R0 = c.trust ? 3.2 : 5.4, ang = near2(Math.atan2(-dx0, dz0) - W.face); if (Math.abs(ang) > .75 && Math.abs(ang) < 2.4) { const s_ = ang > 0 ? 1 : -1; if (c.dir !== s_) c.dir = s_; } // she likes to cross in front
+        aim = (x, z, a0) => { const X = nr(px - x), Z = nr(pz - z), D = Math.hypot(X, Z), h = Math.atan2(X, -Z); return h + c.dir * (PI / 2) * clamp(1 + (R0 - D) * .32, .05, 1.75) + dodge(x, z, a0); }; }
+      if (s.go?.run && sp > 2.9 && d < 6.5) c.run = (c.run || 0) + dt; else c.run = 0; if (c.run > .8) { c.flee = 2.6; c.run = 0; }
+    } else if (!sr && c.st > 2.6 && !c.spook) { // you don't, so she comes to see why
+      const stop = c.lk || c.st > 13 ? .95 : 1.75; aim = to(px, pz); const k = (c.st - 2.6) % 3.4; if (d > stop) want = c.lk ? .6 : k < 2.3 ? (d > 7 ? 2.6 : d > 4 ? 1.35 : .72) : 0; else c.near += dt;
+    }
+    const g = c.v; c.v = toward2(c.v, want, dt * (want > c.v ? 3.6 : want === 0 ? 14 : 6)); if (aim) c.aim = aim; T.ahead(c.aim || ((x, z, a0) => a0), tight); T.s += c.v * dt;
+    // what her head's doing. If she's standing still, so is everything else
+    const awake_ = c.v > .05 || c.near > 0 || c.bed === 2 || c.jolt > 0 || c.lure && c.v === 0, e = awake_ ? dt : 0; c.live = (c.live || 0) + e; const tx = c.bed === 2 ? nr(cubS.x / MT - q6[0]) : c.lure ? nr(c.lure.x - q6[0]) : dx0, tz = c.bed === 2 ? nr(cubS.z / MT - q6[1]) : c.lure ? nr(c.lure.z - q6[1]) : dz0, lk = clamp(Math.atan2(-tx * q6[3] + tz * q6[2], tx * q6[2] + tz * q6[3]), -1.2, 1.2), kk = 1 - Math.exp(-e * 5);
+    m.look += (lk * (d < 9 || c.lure || c.bed ? .95 : .3) - m.look) * kk; m.low += ((c.near ? .12 : c.st > 2.6 ? 1 : c.flee > 0 ? .2 : .55) - m.low) * kk; m.up += ((c.near > .5 ? .30 : c.bed === 2 ? -.14 : 0) - m.up) * kk; m.air = Math.sin(c.live * 2.1); m.beat = c.live * 2.0; m.tail = .35 + .55 * (c.near > 0 ? 1 : 0); m.ear = -.62 * Math.sin(c.ear * 21) * Math.exp(-c.ear * 4.6); m.lid = there2(c.blink, .12, .10, .18); m.roll = c.near > 1 ? .22 * Math.sin(c.live * .9) : m.roll * (1 - kk);
+    m.nod = c.bed === 2 ? -.35 + .22 * Math.sin(c.live * 4.2) : c.near > .5 ? -.10 + .04 * Math.sin(c.live * 2) : m.nod * (1 - kk); m.sniff = c.near > 1.2 && c.near < 2 ? Math.max(0, Math.sin((c.near - 1.2) * 29)) : 0; m.jaw = 0;
+    lick(dt); tb.fell.length = 0; tb.pose(T.s, x => T.path(x - T.s), m); for (const f of tb.fell) { const p = T.path(0); paw(f[0] * MT, f[2] * MT, Math.atan2(p[2], -p[3])); if (d < 12) snd((S, t) => { S.drum(t, .05 * (1 - d / 14), 58); S.hiss(t, .10, .018 * (1 - d / 13), 620, 'lowpass', .8, .02); }); }
+    her.x = q0[0] * MT; her.z = q0[1] * MT;
+    // one low note, always. It's coming from wherever she really is
+    c.note -= dt; if (c.note < 0) { c.note = 1.5; snd((S, t) => { const w = clamp(1.25 - d / 26, .22, 1), q = WASH[on_][0] - 12, m_ = q < 34 ? q + 12 : q; S.play('contra', m_, t, 2.3, .30 * w * w + .05, { pan: panOf(her.x, her.z), attack: .7, release: .9 }); if (d < 5.5) S.play('cello', m_, t, 2.3, .12 * (1 - d / 6), { pan: panOf(her.x, her.z), attack: .8, release: .9 }); }); }
+    if (c.near > 0 && c.near - dt <= 0) { chuff(.05); c.blink = 0; c.ear = 0; }
   }
+  const there2 = (t, a, b, c) => ss(0, a, t) * (1 - ss(a + b, a + b + c, t));
+  // if you've stood still long enough she'll come right up and clean you
+  const LK = C.calm ? [[1.4, .02, .23, -.40, .33, 2.6]] : [[1.4, -.15, .15, -.36, .27, .95], [2.75, .17, .155, -.33, .33, .95], [4.1, .0, .20, -.46, .36, 1.15]];
+  function lick(dt) { const c = cat, m = c.m; if (!c.lk) { if (c.near > 0 && c.st > 13 && c.d < 1.15 && !sr) { c.lk = 1e-3; K.sniff(); } return; } const was = c.lk; if (c.lk < 90) c.lk += dt; if (W.moving > .3 && !thru) { c.wipe = (c.wipe || 1) - dt * 1.4; } LK.forEach(([t0, x, w, y0, y1, d], i) => { const k = (c.lk - t0) / d; if (k <= 0) return; if (was <= t0) K.rasp(d); const y = ss(0, 1, k); fl.lick.value[i].set(x, w, y0, y0 + (y1 - y0) * y + .02); const b_ = there2(k, .2, .5, .5); m.nod += b_ * (-.22 + .55 * y); m.roll += b_ * x * -1.1; m.jaw = Math.max(m.jaw, b_); m.lid = Math.max(m.lid, b_ * .7); }); fl.hush.value.set(0, 0, c.wipe === undefined ? 1 : Math.max(0, c.wipe), 0);
+    if (was < 5.6 && c.lk >= 5.6) { chuff(.05); say('thru', "She doesn't mind if you walk through her.", 5); } if (c.lk > 7.5 && auto_) go_(); if (c.wipe !== undefined && c.wipe <= 0) { c.lk = 0; c.wipe = undefined; c.st = 0; for (const l of fl.lick.value) l.set(0, .1, 0, -9); fl.hush.value.z = 0; } }
+  let thru = 0, push = 0, auto_ = false, neg = 0, negTo = 0, white = 0; const go_ = () => { if (thru) return; thru = 1e-3; chuff(.05, .2); bell(74, .05, 5); };
+  // something made a noise. Everybody looks up, and that's how you find out who's here
+  const startle = (x, z, k) => { const e = Math.hypot(near_(x - her.x), near_(z - her.z)); if (e < 70 * k && !cat.bed) { cat.ear = 0; cat.jolt = .7; if (k > .9 && cat.st < 3) cat.spook = 1.5; } cr.jolt = k; hr.jolt = k; gn.jolt = k; wee.jolt = k; };
+  // ---- the crane
+  const PERCH = [[-79, -50], [-64, -67], [-74, -61], [100, -132], [-83, -57]], perch = i => [PERCH[i][0] / MT, PERCH[i][1] / MT];
+  function bird(dt) {
+    const c = cr, d = from(c.x * MT, c.z * MT); c.t -= dt; c.jolt = Math.max(0, (c.jolt || 0) - dt * .7);
+    if (c.mode !== 'fly') { if (c.t < 0) { c.act = c.act ? 0 : 1; c.t = c.act ? 1.3 + R_() : 2.5 + 3 * R_(); if (c.act) { c.nk = R_() < .5 ? 1 : 0; c.lo = (R_() - .5) * 2; c.li = R_() < .4 ? 1 : 0; } } if (c.jolt > .1) { c.nk = 0; c.act = 1; c.t = Math.max(c.t, .6); } if (c.act) { const k = 1 - Math.exp(-dt * 4.5); c.neck += (c.nk - c.neck) * k; c.look += (c.lo - c.look) * k; c.lift += (c.li - c.lift) * k; }
+      if (d < 11 && W.moving > .3 || c.go) { c.go = 0; c.mode = 'fly'; c.k = 0; let j; do j = Math.floor(R_() * PERCH.length); while (j === c.i); if (!c.flew) j = 0 === c.i ? 4 : 0; c.i = j; const [x, z] = perch(j); c.x0 = c.x; c.z0 = c.z; c.x1 = c.x + nr(x - c.x); c.z1 = c.z + nr(z - c.z); c.far = Math.hypot(c.x1 - c.x0, c.z1 - c.z0); c.T = 5.5 + c.far / 5; c.bx = (c.z1 - c.z0) * .5 + 5 * Math.sin(W.face); c.bz = -(c.x1 - c.x0) * .5 - 5 * Math.cos(W.face); c.flew = 1; MUS.find = 0; MUS.who = 'crane'; snd((S, t) => { for (let i = 0; i < 7; i++) S.hiss(t + .05 + i * .26, .16, .10 * (1 - i * .1), 420, 'lowpass', .8, .05, 900); S.play('flute', 86, t + .15, .5, .20, { attack: .03, release: .2, pan: panOf(c.x * MT, c.z * MT) }); S.play('flute', 83, t + .75, .9, .17, { attack: .03, release: .5, pan: panOf(c.x * MT, c.z * MT) }); }); } }
+    else { c.k = Math.min(1, c.k + dt / c.T); const k = c.k * c.k * (3 - 2 * c.k), w = Math.sin(PI * k), ox = c.x, oz = c.z; c.x = mixn(c.x0, c.x1, k) + c.bx * w; c.z = mixn(c.z0, c.z1, k) + c.bz * w; c.y = 2.5 * Math.pow(w, .7); c.fly = ss(0, .10, c.k) * (1 - ss(.90, 1, c.k)); c.flap += dt * mixn(9.5, 5.5, ss(.05, .4, c.k)); const vx = c.x - ox, vz = c.z - oz; if (Math.hypot(vx, vz) > 1e-4) c.a += near2(Math.atan2(vx, -vz) - c.a) * (1 - Math.exp(-dt * 4)); c.neck *= Math.exp(-dt * 4); c.lift = 0; if (c.k >= 1) { c.mode = 'stand'; c.y = c.fly = 0; c.t = 2; c.act = 0; } }
+    birdO.on = d < 80; if (birdO.on) { crane(cb, c); birdO.x = c.x * MT; birdO.z = c.z * MT; }
+  }
+  // ---- the hare. It'd like you to come and see something
+  const RUN = [[66, -92], [73, -106], [81, -121], [92, -129], [77, -135], [89, -141], [101, -131], [92, -116], [76, -103]];
+  function hop(dt) {
+    const c = hr, d = from(c.x * MT, c.z * MT); c.jolt = Math.max(0, (c.jolt || 0) - dt); c.t -= dt; if (c.mode !== 'run') { if (c.t < 0) { c.act = !c.act; c.t = c.act ? .8 : 3 + 3 * R_(); c.uu = R_() < .5 ? 1 : 0; c.lo = (R_() - .5) * 1.6; } if (c.jolt > .3) { c.act = 1; c.uu = 1; c.t = .5; } if (c.act) { const k = 1 - Math.exp(-dt * 8); c.up += (c.uu - c.up) * k; c.look += (c.lo - c.look) * k; c.ear = Math.abs(Math.sin(c.t * 9)) * .6; }
+      if (d < 12.5 && W.moving > .3 || c.go) { c.go = 0; c.i = (c.i + 1) % RUN.length; c.mode = 'run'; c.k = 0; c.x0 = c.x; c.z0 = c.z; c.dx = nr(RUN[c.i][0] / MT - c.x); c.dz = nr(RUN[c.i][1] / MT - c.z); c.n = Math.max(2, Math.round(Math.hypot(c.dx, c.dz) / 1.25)); c.was = 0; if (!c.met) { c.met = 1; MUS.find = 0; MUS.who = 'hare'; } } }
+    else { c.k += dt / .27; const n = Math.floor(c.k), f = c.k - n; if (n > c.was) { c.was = n; paw((c.x) * MT, (c.z) * MT, c.a, .15); paw((c.x) * MT + .5, (c.z) * MT + .2, c.a, .12); snd((S, t) => { S.drum(t, .10 * (1 - Math.min(1, d / 60)), 96); S.hiss(t, .06, .03 * (1 - Math.min(1, d / 60)), 1100, 'bandpass', .8, .01); }); } c.up *= Math.exp(-dt * 12); c.look *= .8; c.ear = 0; if (n >= c.n) { c.mode = 'sit'; c.hop = c.y = 0; c.t = 1.5; c.act = 0; } else { const e = (n + ss(.12, .88, f)) / c.n, zig = Math.sin(e * PI * Math.min(4, c.n * .5)) * .7, L = Math.hypot(c.dx, c.dz); const x = c.x0 + c.dx * e - c.dz / L * zig, z = c.z0 + c.dz * e + c.dx / L * zig; if (Math.hypot(x - c.x, z - c.z) > 1e-3) c.a += near2(Math.atan2(x - c.x, -(z - c.z)) - c.a) * .4; c.x = x; c.z = z; c.hop = f; c.y = .34 * Math.sin(f * PI); } }
+    hareO.on = d < 70; if (hareO.on) { hare(hb, c); hareO.x = c.x * MT; hareO.z = c.z * MT; }
+  }
+  // ---- somebody's grandmother
+  const GR0 = [[-1.2, 8.2], [4.6, 9.4], [7.6, 13], [2.4, 14.5], [-3.6, 11.5]].map(([x, z]) => { const p = hutAt(x, 0, z); return [p.x, p.z]; }), GR1 = [[47, -50], [28, -42], [6, -39], [-3, -56], [-1, -78], [-8, -99], [-17, -112], [-24, -120], [-15, -130], [-6, -121], [-10, -108], [-3, -90], [-4, -58], [8, -40], [30, -43], [47, -49], ...GR0.slice(0, 2)];
+  const ct = { on: '', k: 0 }; // '' nobody's seen it, hook, arm, her
+  function nan(dt) {
+    const c = gn, d = from(c.x * MT, c.z * MT), P = ct.on === 'her' ? GR1 : GR0; c.jolt = Math.max(0, (c.jolt || 0) - dt); c.rest -= dt; let v = 0; if (c.i >= P.length) c.i = 0; const [tx, tz] = P[c.i], dx = nr(tx / MT - c.x), dz = nr(tz / MT - c.z), l = Math.hypot(dx, dz), meet = d < 6.2;
+    if (meet && c.bt === undefined) { c.bt = 0; if (!c.met) { c.met = 1; MUS.find = 0; MUS.who = 'gran'; say('gran', "That's somebody's grandmother.", 3.4); } } if (!meet && d > 9) c.bt = undefined; if (c.bt !== undefined) c.bt += dt; const bw = c.bt === undefined ? 0 : there2(c.bt - .3, .7, .5, .9);
+    if (c.bt !== undefined && c.bt < 3) { const h = Math.atan2(near_(W.p[0] - c.x * MT), -near_(W.p[1] - c.z * MT)); c.a += clamp(near2(h - c.a), -1.6 * dt, 1.6 * dt); if (ct.on === 'arm' && c.bt > .5) give(); } else if (c.rest < 0) { if (l < .35) { c.i = (c.i + 1) % P.length; c.rest = ct.on === 'her' ? (c.i % 4 ? .1 : 2.5) : 3 + 3 * R_(); } else { const h = Math.atan2(dx, -dz); c.a += clamp(near2(h - c.a), -1.5 * dt, 1.5 * dt); v = Math.abs(near2(h - c.a)) < .6 ? (ct.on === 'her' ? .85 : .5) : 0; } }
+    c.v = toward2(c.v || 0, v, dt * 2); c.x += Math.sin(c.a) * c.v * dt; c.z -= Math.cos(c.a) * c.v * dt; c.w += c.v * dt / .27; c.bow = bw; if (c.jolt > 0) c.look = .7 * Math.sin(c.jolt * 5); else c.look *= Math.exp(-dt * 6 * (c.v > .05 ? 1 : 0)); granO.on = d < 85; if (granO.on) { gran(gb, c); granO.x = c.x * MT; granO.z = c.z * MT; }
+    // she puts them back on as she goes by
+    if (ct.on === 'her') for (let i = 0; i < 12; i++) if (lit[i] < 0 && Math.hypot(near_(PO[i][0] - c.x * MT), near_(PO[i][1] - c.z * MT)) < 7) { lit[i] = 1; bell(NT[i], .05, 2.6); }
+  }
+  const give = () => { ct.on = 'her'; ct.k = 0; gn.i = 0; gn.rest = 2.4; gn.bt = .3; MUS.coat = 1; MUS.find = 0; MUS.who = 'coat'; dG.v.value[0] = 1; bell(74, .05, 3); snd((S, t) => { [62, 66, 69, 74].forEach((m, i) => S.play('vibes', m, t + i * .16, 2, .30)); }); C.later?.(3.2, () => say('coat2', "Now you can tell which one's her.", 4)); };
+  // ---- the small one, that somebody did draw
+  const wee = { x: 0, z: 0, v: 0, ph: 0, way: 1, idle: 0, mode: 'sit', jolt: 0, on: 0, turn: 0 }, cubS = wee;
+  function cub(dt, cam) {
+    const w = wee, d = from(w.x, w.z), fx = Math.sin(W.face), fz = -Math.cos(W.face); let tx = w.x, tz = w.z, sp = 0; w.jolt = Math.max(0, w.jolt - dt); w.hold = Math.max(0, (w.hold || 0) - dt);
+    if (w.mode === 'sit' && d < 9) { w.mode = 'with'; say('cub', "He's lost. He won't say so.", 3.6); MUS.find = 0; MUS.who = 'cub'; K.mew(); }
+    if (w.mode === 'with') { const s_ = w.side || 1, D = 7.5; tx = W.p[0] + fx * D - fz * s_ * 2.6; tz = W.p[1] + fz * D + fx * s_ * 2.6; if (from(BED[0], BED[1]) < 32) { w.mode = 'home'; cat.bed = 1; cat.lk = 0; cat.near = 0; } }
+    if (w.mode === 'home') { tx = BED[0] + 2.6; tz = BED[1] + 3.2; }
+    const dx = near_(tx - w.x), dz = near_(tz - w.z), l = Math.hypot(dx, dz); if (w.mode !== 'sit' && (l > 3.4 || w.v > .3 && l > .8) && !w.hold) sp = Math.min(8.5, l * 1.3 + 1); w.v += (sp - w.v) * (1 - Math.exp(-dt * 5)); if (l > 58 && w.mode === 'with') { w.x = tx - fx * 30; w.z = tz - fz * 30; } const st = Math.min(l, w.v * dt); if (l > .01) { w.x += dx / l * st; w.z += dz / l * st; } w.gone = (w.gone || 0) + st; if (w.gone > .7) { w.gone = 0; w.alt = !w.alt; paw(w.x + (w.alt ? .14 : -.14), w.z, Math.atan2(dx, -dz), .16); }
+    const lat = (dx * -fz + dz * fx) / (l || 1); if (w.v > 1 && Math.abs(lat) > .15 && Math.sign(lat) !== w.way) { w.turn += dt; if (w.turn > .12) { w.way = Math.sign(lat); w.turn = 0; } } else w.turn = 0; w.ph += w.v * dt / 1.25; w.idle = w.v < .4 ? w.idle + dt : 0;
+    if (w.mode === 'home' && l < 1 && cat.bed === 2 && !w.home) { w.home = 1; cat.trust = 1; MUS.find = 0; MUS.who = 'home'; say('home', "She'd been looking everywhere.", 4); chuff(.06); K.mew(); } if (w.home) { w.home += dt; if (w.home > 16 && from(BED[0], BED[1]) > 22) { cat.bed = 0; w.home = 0; w.mode = 'with'; w.side = -1; w.done = 1; } } if (w.done && w.mode === 'with') { /* she'll keep an eye on you both */ }
+    // onto the page
+    a.set(W.p[0] + near_(w.x - W.p[0]), .02, W.p[1] + near_(w.z - W.p[1])).applyMatrix4(cam.matrixWorldInverse); const z = -a.z; if (z < 1.2 || z > 62 || dress < 1) { cubAt.value.w = 0; cubA.value = 0; return; } const f = u.uF.value, i = w.idle, c = (i - .5) % 3.6, fr = i < .08 ? Math.floor(w.ph * 12) % 12 : i < .5 ? 12 : c < 1.9 ? (c > 1 && c < 1.13 ? 14 : 13) : c < 2.8 ? 12 : 15; cubAt.value.set(f * a.x / z, f * a.y / z, f * 2.15 / z, (fr + 1) * w.way); cubA.value = 1 - ss(40, 60, z); cubZ.value = z;
+  }
+  // ---- lamps, spout, bell, door
+  const NT = [62, 65, 69, 72, 74, 77, 81, 77, 74, 72, 69, 65], lit = new Float32Array(12).fill(1), lamp = { on: 0, k: 0 }, sp_ = { ice: 1, t: 0, a: 0, n: 0 }, bl = { t: 99, hit: 0 }, dr = { n: 0, k: 0, t: 99, open: 0 }, wave = th.wave; let gapT = 0;
+  function things(dt, t) {
+    lamp.k = toward2(lamp.k, lamp.on, dt * 3); const nk = neg > .5 ? 1 : 0; lanG.v.value[0] = nk ? 1 - lamp.k : lamp.k; const rd = from(RG[0], RG[1]); gapT += dt * (C.calm ? 1.4 : 2.6); const gap = Math.floor(gapT) % 12, all = lit.every(x => x > 0); for (let i = 0; i < 12; i++) { const on = lit[i] > 0 && !(rd < 60 && all && i === gap) ? 1 : 0, v = rG.v.value[i], w = nk ? 1 - on : on; rG.v.value[i] = toward2(v, w, dt * 7); }
+    // the spout. It fills up, it tips, it knocks
+    const s = sp_; if (!s.ice) { s.t += dt; const T0 = 8.5; if (s.t > T0 + 1.75) s.t = 0; const k = s.t - T0; const was = s.a; s.a = k < 0 ? 0 : k < .32 ? .52 * k * k / .1 : k < 1.05 ? .52 : k < 1.42 ? .52 * (1 - Math.pow((k - 1.05) / .37, 2)) : 0; if (was > 0 && s.a === 0) { s.n++; if (from(SP[0], SP[1]) < 90) { const g = 1 - from(SP[0], SP[1]) / 100, p = panOf(SP[0], SP[1]); snd((S, t) => { S.hit('wood', t, .55 * g, { pan: p }); S.tone(392, t, .22, .10 * g, 'sine', S.master, .002, .2); S.tone(815, t, .10, .04 * g, 'sine', S.master, .002, .09); }); startle(SP[0], SP[1], .8); } } if (k > .1 && k < .9 && R_() < dt * 26) { const q = .9; bit(SP[0] - Math.sin(q) * 1.9 * -1, .7, SP[1] + Math.cos(q) * 1.9, (R_() - .5) * 1.5, .5, (R_() - .5) * 1.5, .07); } if (R_() < dt * 5) bit(SP[0] + Math.sin(.9) * 1.5, 2.8, SP[1] + Math.cos(.9) * 1.5, 0, -1, 0, .045); }
+    pose_(tip, 0, SP[0], 1.55, SP[1], -.20 + s.a * 1.15, .9, 0); pose_(ice, 0, SP[0] + Math.sin(.9) * 1.55, 2.95, SP[1] + Math.cos(.9) * 1.55, 0, 0, 0, s.ice ? 1 : 0);
+    // the bell
+    bl.t += dt; const c5 = Math.cos(.5), s5 = Math.sin(.5), sw = bl.t < .55 ? -1.5 * Math.sin(bl.t / .55 * PI * .5) : bl.t < .80 ? -1.5 + 2.35 * Math.pow((bl.t - .55) / .25, 2) : .85 * Math.exp(-(bl.t - .8) * 1.4) * Math.cos((bl.t - .8) * 3.4); const Lz = 4.9 - (bl.t < 12 ? sw : 0); pose_(log, 0, BL[0] + s5 * Lz, 5.0, BL[1] + c5 * Lz, 0, .5, 0); const bs = bl.t > .8 && bl.t < 9 ? .055 * Math.exp(-(bl.t - .8) * .7) * Math.sin((bl.t - .8) * 5) : 0; pose_(bel, 0, BL[0], 7.6, BL[1], bs, .5, 0);
+    if (bl.t >= .8 && !bl.hit) { bl.hit = 1; wave.value.set(BL[0], BL[1], 0, 1); snd((S, t) => { const p = panOf(BL[0], BL[1]); S.hit('gongbig', t, .8, { pan: p }); for (const [f, v, l] of [[73.4, .20, 9], [110.6, .09, 7], [176, .06, 5], [233, .035, 3.5], [311, .02, 2.4]]) S.tone(f, t, l, v, 'sine', S.master, .006, l * .95); }); startle(BL[0], BL[1], 3); say('bell', "Everybody heard that.", 3.4); MUS.find = 0; MUS.who = 'bell'; dump(BL[0], BL[1], 8, 12, 9); } if (wave.value.w > 0) { wave.value.z += dt * 24; wave.value.w = Math.max(0, 1 - wave.value.z / 110) * (C.calm ? .45 : 1); if (wave.value.z > 110) wave.value.w = 0; }
+    // the door
+    dr.t += dt; dr.k = toward2(dr.k, dr.open, dt * 1.7); const e = dr.k * dr.k * (3 - 2 * dr.k), p = hutAt(3.0 - 4.4 * e + (dr.t < .3 ? .03 * Math.sin(dr.t * 70) : 0), .6, HUT.d / 2 - .22); pose_(door, 0, p.x, p.y, p.z, 0, HUT.a, 0); dG.v.value[0] = ct.on === 'her' ? (nk ? 0 : 1) : 0;
+    // and the coat, whoever's got it
+    ct.k += dt; if (ct.on === 'hook') { const q = hutAt(-2.6, 5.22, HUT.d / 2 + .72); pose_(coat, 0, q.x, q.y, q.z, 0, HUT.a, .03 * Math.sin(t * .9), .98); } else if (ct.on === 'arm') { const f = [Math.sin(W.face), -Math.cos(W.face)], k = ss(0, .6, ct.k), sw_ = .05 * Math.sin(W.gone * 1.8); pose_(coat, 0, W.p[0] + f[0] * 2.7 - f[1] * 1.35, EH - 3.4 + 1.72 * k, W.p[1] + f[1] * 2.7 + f[0] * 1.35, .25 + sw_, -W.face + .5, .35 + sw_, .62); } else if (ct.on === 'her') { const k = ss(0, .5, ct.k), w = gn.w * PI; pose_(coat, 0, (gn.x + Math.sin(gn.a) * (.10 + .22 * gn.bow)) * MT, (1.24 - .16 * gn.bow) * MT * k, (gn.z - Math.cos(gn.a) * (.10 + .22 * gn.bow)) * MT, -.10 - .42 * gn.bow, -gn.a + .06 * Math.sin(w), .04 * Math.sin(w), .86, .82, .98); } else pose_(coat, 0, 0, 0, 0, 0, 0, 0, 0);
+    // snow in the air, on the ground and on people
+    let any = 0; for (let i = 0; i < NB_; i++) { const o = bits[i]; if (!o.on) continue; any = 1; o.t += dt; if (o.hit) { const { B, k } = o.hit.b, j = o.hit.i * 12, m = B.m, [x, y, z] = o.hit.l; if (!o.hit.b.on || o.t > o.hit.off) { o.hit = null; o.v.set((R_() - .5) * 5, 2 + 3 * R_(), (R_() - .5) * 5); if (!o.hush) burst(o.p.x, o.p.y, o.p.z, 2, .5); } else o.p.set((m[j] * x + m[j + 4] * 0 + m[j + 1] * y + m[j + 2] * z + m[j + 3]) * k, (m[j + 4] * x + m[j + 5] * y + m[j + 6] * z + m[j + 7]) * k, (m[j + 8] * x + m[j + 9] * y + m[j + 10] * z + m[j + 11]) * k); }
+      else if (o.to) { const k = Math.min(1, o.t / o.to.T); o.p.lerpVectors(o.to.a, o.to.b, k); o.p.y += o.to.h * 4 * k * (1 - k); if (k >= 1) { const q = o.to; o.to = 0; q.f(o); } } else if (o.squash === 1) { o.v.y -= 24 * dt; o.p.addScaledVector(o.v, dt); if (o.p.y < .04 && o.v.y < 0) { o.p.y = .02; o.squash = .5; o.t = 0; if (o.s > .24) soft(.05); } } else if (o.t > 14) o.on = 0;
+      const e_ = !o.on ? 0 : o.s * (o.squash < 1 ? 1 - ss(9, 14, o.t) : 1); pose_(balls, i, o.p.x, o.p.y, o.p.z, 0, i, 0, e_, e_ * o.squash, e_); }
+  }
+  // ---- snowballs. If there's nobody there it goes a long way. If there is, it stops in the middle of the air
+  const throw_ = h => {
+    const o = h.o, d = h.d, hit = th.hit(o, d); let D = h.sky ? 46 : h.z, land_ = null; if (d.y < -.015) D = Math.min(D || 99, o.y / -d.y); D = Math.min(D || 46, 60); if (hit && hit.z < D + 2) { D = hit.z; land_ = hit; } const to = o.clone().addScaledVector(d, D), r = V(-W.f[1], 0, W.f[0]), B0 = bit(0, 0, 0, 0, 0, 0, .27), T_ = .14 + D / 62; B0.to = { a: o.clone().addScaledVector(d, .9).addScaledVector(r, .45).add(V(0, -.75, 0)), b: to, T: T_, h: D * .035 }; B0.to.f = q => { if (land_) { q.on = 1; q.t = 0; q.s = .30; const k = q.p, L = land_, B = L.b.B, j = L.i * 12, m = B.m, kk = L.b.k, v = [k.x / kk - m[j + 3], k.y / kk - m[j + 7], k.z / kk - m[j + 11]], ax = [0, 1, 2].map(n => { const A = [m[j + n], m[j + 4 + n], m[j + 8 + n]], l2 = A[0] * A[0] + A[1] * A[1] + A[2] * A[2]; const s0 = L.sx || 0, s1 = L.sz || 0; return ((v[0] - s0 / kk) * A[0] + v[1] * A[1] + (v[2] - s1 / kk) * A[2]) / l2; }); q.hit = { b: L.b, i: L.i, l: ax, off: 5.5 + 2 * R_() }; burst(k.x, k.y, k.z, 4, .5); got(L.b); } else { if (to.y < .3) { q.p.y = .02; q.squash = .5; q.t = 0; } else { q.on = 0; } burst(q.p.x, Math.max(.05, q.p.y), q.p.z, 5, .55); snd((S, t) => { S.hiss(t, .12, .06 * (1 - D / 80), 800, 'lowpass', .7, .008); S.drum(t, .06 * (1 - D / 80), 80); }); if (from(to.x, to.z) > 8) startle(to.x, to.z, .4); } }; snd((S, t) => S.hiss(t, .20, .05, 700, 'bandpass', .8, .03, 1500));
+  };
+  const got = o => { snd((S, t) => { S.hiss(t, .10, .10, 900, 'lowpass', .8, .006); S.drum(t, .12, 90); }); if (o === her) { cat.jolt = 1.6; cat.ear = 0; cat.blink = 0; chuff(.05, .25); cat.st = Math.min(cat.st, 2.2); cat.hits = (cat.hits || 0) + 1; if (cat.hits === 1) { MUS.find = 0; MUS.who = 'hit'; say('hit', "That didn't hit nothing.", 3.4); } if (cat.hits % 4 === 0) cat.flee = 2.4; } else if (o === birdO) cr.go = 1; else if (o === hareO) hr.go = 1; else if (o === granO) { gn.bt = 0; gn.jolt = 1; say('gsnow', "Don't throw snow at her.", 3); } };
+  // ---- the flowers. Stand by one and it'll do the rest
+  const hk = hutAt(-2.6, 3.9, HUT.d / 2 + 1.3), hke = hutAt(-2.6, 0, HUT.d / 2 + 9.3), STARE = [{ k: 'first', f: F_(0, 3.4, -8), e: [0, 0], h: EH, old: 1 }, { k: 'fish', f: F_(-57, 2.3, -58.5), e: [-48.6, -57.5], h: 5.7, hold: 13, pale: 1 }, { k: 'coat', f: hk, e: [hke.x, hke.z], h: 3.9, hold: 13, wall: 1 }, { k: 'ring', f: F_(RG[0], 3.4, RG[1]), e: [RG[0], RG[1] + 8], h: EH, old: 4 }, { k: 'sun', f: F_(84, 3.9, -150), e: [84, -142], h: 3.9, hold: 13 }];
+  for (const s of STARE) { const dx = s.f.x - s.e[0], dz = s.f.z - s.e[1], l = Math.hypot(dx, dz); s.a = Math.atan2(dx, -dz); s.t = Math.atan2(s.f.y - s.h, l); s.d = Math.hypot(l, s.f.y - s.h); s.done = 0; s.off = 0; } const stareOf = k => STARE.find(s => s.k === k);
+  let sr = null, dy = 0, sharp = 0, open = .1, petal = 0, hgt = EH, tanK = 0, dress = 0, bloom = 0;
+  const plate_ = (k, wall) => K.paint('pl_' + k, () => PLATES[k](low ? 1024 : 2048, stareOf(k)));
+  const begin = S => { if (sr || white > .3 || thru) return; sr = { S, t: 0, ph: 0, a0: W.face, t0: W.tilt, p0: [...W.p], h0: hgt }; W.v = [0, 0]; petal = 0; if (!S.old) { K.sheet.value = plate_(S.k); K.ghost.value = S.wall ? K.paint('allred', () => { const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d'); x.fillStyle = '#f00'; x.fillRect(0, 0, 8, 8); return c; }) : K.paint('nored', () => { const c = document.createElement('canvas'); c.width = c.height = 8; return c; }); } }, end = () => { if (!sr) return; const S = sr.S; S.off = 1; sr = null; };
+  function stare(dt, s) {
+    const g = s.go || { x: 0, y: 0 }, pushing = Math.hypot(g.x, g.y) > .25 && s.auto < .5; let wd = 0;
+    if (!sr) { sharp = 0; bloom = 0; for (const S of STARE) { const d = Math.hypot(near_(S.e[0] - W.p[0]), near_(S.e[1] - W.p[1])), fd = from(S.f.x, S.f.z); if (S.off && fd > 17) S.off = 0; if (d < 9 && fd < 13 && fd > 2) { if (!S.told && !S.done) { S.told = 1; say('stand', "Stop by the flower a minute. Look at it.", 4.2); } const ang = Math.abs(near2(Math.atan2(near_(S.f.x - W.p[0]), -near_(S.f.z - W.p[1])) - W.face)); if (!S.off && !pushing && W.moving < .08 && ang < .8 && !Math.hypot(s.look?.x || 0, s.look?.y || 0)) { S.w = (S.w || 0) + dt; if (S.w > 1.1) { S.w = 0; begin(S); } } else S.w = 0; } } }
+    if (sr) { const r = sr, S = r.S; r.t += dt; if (pushing) { end(); } else { const k = ss(0, 1.7, r.t); if (r.t < 1.8) { W.p[0] = r.p0[0] + near_(S.e[0] - r.p0[0]) * k; W.p[1] = r.p0[1] + near_(S.e[1] - r.p0[1]) * k; W.face = r.a0 + near2(S.a - r.a0) * k; W.tilt = mixn(r.t0, S.t, k); } W.v = [0, 0];
+        if (S.old) { if (r.t > 1.75) { sr = null; S.off = 1; S.done = 1; K.old(S.old); return; } } else { const q = r.t - 1.7, H = S.hold; if (q > 0 && q < H) { wd = 1; sharp = .14 * ss(0, 3, q) + .86 * ss(2.6, 6, q); bloom = clamp(q / (H - 1.2)); const n = Math.floor(bloom * 16); if (n > petal && n <= 16) bell(NT16[n - 1], .035, 3.2); petal = n; } else if (q >= H) { sharp = 1; bloom = 1; if (!r.b) { r.b = 1; S.done++; if (S.k === 'coat' && !ct.on) ct.next = 1; if (S.k === 'fish') MUS.fish = 1; if (S.k === 'sun') MUS.sun = 1; MUS.find = 0; MUS.who = S.k; } if (S.k === 'fish' && q > H + 1.2) say('f1', "You can't feed them.", 3.6); if (S.k === 'sun' && q > H + 1.2) say('f2', "It isn't very warm.", 3.4); if (S.k === 'coat' && q > H + 1.2) say('f3', "Somebody's left their coat.", 3.4); if (q > H + 11) end(); } } } }
+    dy = toward2(dy, wd, dt / (wd ? 1.6 : .38)); const kk = 1 - Math.exp(-dt * 4); hgt += ((sr ? sr.S.h : EH) - hgt) * (sr ? 1 - Math.exp(-dt * 3) : kk); tanK = toward2(tanK, sr ? 1 : 0, dt / (sr ? 1.6 : .8)); open += ((sr ? .10 + .90 * bloom : .16) - open) * (1 - Math.exp(-dt * (sr ? 12 : 1.5)));
+    // it wasn't there till you'd looked at it, and now it is
+    if (ct.next && !sr && dy < .01) { ct.next = 0; ct.on = 'hook'; }
+  }
+  const NT16 = [62, 65, 69, 72, 74, 77, 81, 77, 74, 72, 69, 65, 74, 77, 81, 86];
+  // ---- things you can press
+  const P_ = (x, y, z) => () => V(W.p[0] + near_(x - W.p[0]), y, W.p[1] + near_(z - W.p[1])), nearBy = (x, z, d) => () => from(x, z) < d, dv = hutAt(3, 3, HUT.d / 2), hv = hutAt(-2.6, 3.8, HUT.d / 2 + .7);
+  const aims = [
+    { on: nearBy(...LAN, 60), p: P_(LAN[0], 4.2, LAN[1]), r: 1.5, f() { lamp.on = lamp.on ? 0 : 1; if (lamp.on) { C.sound.strike?.(); bell(81, .04, 3); if (!cat.bed) cat.lure = { x: (LAN[0] - 3) / MT, z: (LAN[1] + 1.5) / MT, t: 11 }; } else C.sound.snuff?.(); if (!lamp.shed) { lamp.shed = 1; } dump(LAN[0], LAN[1], 4.6, 6, 2.6); } },
+    { on: nearBy(...SP, 40), p: P_(SP[0], 2.0, SP[1]), r: 2.2, f() { const s = sp_; if (s.ice) { s.ice = 0; s.t = 4.5; snd((S, t) => { [0, .05, .09, .16].forEach((d, i) => { S.tone(2300 + 700 * i, t + d, .10, .05, 'sine', S.master, .001, .09); S.hiss(t + d, .04, .07, 3800, 'bandpass', 2, .002); }); }); burst(SP[0] + 1.2, 2.4, SP[1] + 1, 9, .7); MUS.find = 0; MUS.who = 'spout'; } else if (s.t < 8) s.t = 8.45; } },
+    { on: nearBy(...BL, 46), p: P_(BL[0], 5.4, BL[1]), r: 2.6, f() { if (bl.t < 2.4) return; bl.t = bl.hit = 0; snd((S, t) => S.hiss(t, .5, .04, 300, 'lowpass', .8, .2)); } },
+    { on: () => nearBy(dv.x, dv.z, 40)() && ct.on !== 'arm', p: P_(dv.x, 3.2, dv.z), r: 2.3, f() { dr.n++; const kn = (S, t, v, f) => { for (const d of [0, .21, .42]) { S.drum(t + d, v, f); S.hit('wood2', t + d, v * .9); } }; if (dr.n === 1) { dr.t = 0; snd((S, t) => { kn(S, t, .2, 120); kn(S, t + 1.9, .10, 104); }); C.later?.(3.0, () => say('door', "Somebody knocked back.", 3.2)); startle(HUT.x, HUT.z, .5); } else { dr.open = dr.open ? 0 : 1; snd((S, t) => { for (let i = 0; i < 7; i++) S.hiss(t + i * .07, .09, .06, 480 + 40 * i, 'bandpass', 1.4, .02); S.drum(t + .58, .16, 84); }); if (dr.open) C.later?.(1.2, () => say('in', ct.on === 'her' ? "She's out. She's got her coat on." : "There's nobody in.", 3)); } } },
+    { on: () => ct.on === 'hook' && nearBy(hv.x, hv.z, 40)(), p: P_(hv.x, 3.6, hv.z), r: 1.7, f() { ct.on = 'arm'; ct.k = 0; rustle(.05); bell(78, .04, 2); say('coat', "It's cold. Somebody will be wanting it.", 3.8); } },
+    { on: () => ct.on === '' && nearBy(hv.x, hv.z, 26)(), p: P_(hv.x, 5.3, hv.z), r: .8, f() { say('hook', "It's a good hook. There's nothing on it.", 3.4); snd((S, t) => { S.tone(1240, t, .5, .03, 'sine', S.band, .002, .48); S.tone(3100, t, .2, .012, 'sine', S.band, .002, .19); }); } },
+    ...PO.map((p, i) => ({ on: nearBy(p[0], p[1], 46), p: P_(p[0], 3.4, p[1]), r: .9, f() { lit[i] = lit[i] > 0 ? -1 : 1; bell(NT[i], .055, 2.8); if (lit.every(x => x < 0)) { snd((S, t) => { NT.forEach((m, j) => S.play('glasses', Math.min(74, m), t + .8 + j * .11, 1.6, .10)); }); C.later?.(1.8, () => { for (let j = 0; j < 12; j++) C.later(j * .11, () => { lit[j] = 1; }); }); MUS.find = 0; MUS.who = 'ring'; } } })),
+    { on: nearBy(...RK, 40), p: P_(RK[0], 3.0, RK[1]), r: 3.4, last: 1, f() { dump(RK[0] - 1.5, RK[1] + 3, 3.6, 10, 5); snd((S, t) => { S.hiss(t, .7, .10, 420, 'lowpass', .7, .12); S.drum(t + .45, .16, 60); }); startle(...RK, .5); } },
+    { on: () => cubA.value > .5 && from(wee.x, wee.z) < 30, p: () => P_(wee.x, .7, wee.z)(), r: 1.0, f() { K.mew(); wee.side = -(wee.side || 1); wee.hold = .4; wee.idle = 0; burst(wee.x, .3, wee.z, 4, .5); if (wee.mode === 'sit') wee.mode = 'with'; } },
+    { on: () => !sr && flower.visible, p: () => flower.position, r: 1.1, f() { const S = spotNow(); bell(86, .04, 1.4); if (from(S.f.x, S.f.z) < 15) begin(S); } },
+  ], live = [], spotNow = () => STARE.reduce((m, s) => from(s.f.x, s.f.z) < from(m.f.x, m.f.z) ? s : m);
+  const tok = (x, z) => { snd((S, t) => { const f = 260 + 140 * rnd(x), p = panOf(x, z); S.hit('wood', t, .34, { pan: p }); S.tone(f, t, .20, .10, 'sine', S.master, .002, .19); S.tone(f * .5, t, .26, .05, 'sine', S.master, .002, .25); }); tug.value.set(W.p[0] + near_(x - W.p[0]), 13, W.p[1] + near_(z - W.p[1]), C.calm ? .5 : 1.3); near3.value.x = .012; rustle(.05); dump(x, z, 9, 9, 4.6); startle(x, z, .55); };
+  function poke(h) {
+    if (sr) { if (sr.t > 5 && sr.t - 1.7 < (sr.S.hold || 0)) sr.t = 1.7 + sr.S.hold; else if (!sr.b || sr.t > 20) end(); return true; }
+    if (!h.sky && h.z < 60) { const X = h.p.x, Z = h.p.z; let best = null, bd = .9; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const s of grid[cellOf(X + i * CELL, Z + j * CELL)]) if (s[2] < .8) { const d = Math.hypot(near_(s[0] - X), near_(s[1] - Z)) - s[2] - .05 * h.p.y; if (d < bd) { bd = d; best = s; } } if (best && h.p.y > .5) { tok(best[0], best[1]); return true; } }
+    throw_(h); return true;
+  }
+  // ---- how the band knows where you are
+  const AREA = [['pond', SPOTS.pond, 34], ['hut', SPOTS.hut, 24], ['ring', SPOTS.ring, 24], ['bell', SPOTS.basin, 24], ['sun', SPOTS.sun, 42], ['bed', BED, 20], ['rock', SPOTS.rock, 18]];
+  const WAY = [[0, -9, 2], [0, -31, 3], [-16, -41, 3], [-31, -43, 3], [-42, -51, 2.5]];
+  let clock = 0, wi = 0, still_ = 0, first = 1, zoom = 1, prevZ = 0, seenT = 0;
   const X = {
-    on: false, W, T, cat, her, th, state, set,
-    show(v) { X.on = v; state.value.x = v ? 1 : 0; for (const o of set) o.visible = v; her.on = v; },
+    on: false, W, T, cat, her, cr, hr, gn, wee, ct, dr, sp_, bl, lit, lamp, th, state, set, aims, STARE, poke, get sr() { return sr; }, get neg() { return neg; }, begin, hits: 0,
+    show(v) { X.on = v; state.value.x = v ? 1 : 0; for (const o of set) o.visible = v; if (!v) { for (const o of th.beasts) o.on = false; cubAt.value.w = 0; cubA.value = 0; state.value.z = state.value.w = 0; } },
+    // where you get up
+    start(x, z, face, ms) { W.p = [x, z]; W.face = face; W.tilt = -.10; W.v = [0, 0]; W.i = 0; W.moving = 0; hgt = EH; tanK = 0; sr = null; dy = 0; past.length = 0; her.on = true; cat.st = 0; cat.mv = 0; cat.near = 0; prevZ = near_(z - GT[1]); },
+    fresh() { // everything back how it was
+      Object.assign(cat, { v: 0, beat: 0, mv: 0, st: 0, flee: 0, near: 0, ear: 9, blink: 9, follow: 0, fw: 15, lure: null, bed: 0, lk: 0, jolt: 0, spook: 0, note: 0, trust: 0, hits: 0, run: 0, wipe: undefined, live: 0, dir: 1, aim: null }); Object.assign(cat.m, nil); T.start(5 / MT, -15 / MT, -1.2); Object.assign(cr, { x: PERCH[0][0] / MT, z: PERCH[0][1] / MT, y: 0, a: 1.4, fly: 0, flap: 0, neck: 0, look: 0, lift: 0, mode: 'stand', t: 1, act: 0, i: 0, flew: 0, go: 0, nk: 0, lo: 0, li: 0 }); Object.assign(hr, { x: RUN[0][0] / MT, z: RUN[0][1] / MT, y: 0, a: 2.6, hop: 0, up: 0, look: 0, ear: 0, mode: 'sit', t: 1, act: 0, i: 0, met: 0, go: 0, uu: 0, lo: 0 }); Object.assign(gn, { x: GR0[1][0] / MT, z: GR0[1][1] / MT, a: 0, w: 0, bow: 0, look: 0, i: 2, rest: 1, bt: undefined, met: 0, v: 0 });
+      Object.assign(wee, { x: ST_[0] - 2.6, z: ST_[1] + 1.4, v: 0, ph: 0, way: -1, idle: 1, mode: 'sit', side: 1, home: 0, done: 0, hold: 0 }); ct.on = ''; ct.k = 0; ct.next = 0; lit.fill(1); Object.assign(lamp, { on: 0, k: 0, shed: 0 }); Object.assign(sp_, { ice: 1, t: 0, a: 0, n: 0 }); bl.t = 99; bl.hit = 1; Object.assign(dr, { n: 0, k: 0, t: 99, open: 0 }); wave.value.set(0, 0, 0, 0); neg = negTo = white = thru = push = clock = wi = still_ = 0; zoom = 1; for (const S of STARE) { S.done = S.off = S.told = 0; S.w = 0; } for (const o of bits) { o.on = 0; o.hit = null; } for (let i = 0; i < NB_; i++) balls.setMatrixAt(i, M.makeScale(0, 0, 0)); for (let i = 0; i < NPW; i++) paws.setMatrixAt(i, M.makeScale(0, 0, 0)); for (let i = 0; i < NBT; i++) boots.setMatrixAt(i, M.makeScale(0, 0, 0)); balls.instanceMatrix.needsUpdate = paws.instanceMatrix.needsUpdate = boots.instanceMatrix.needsUpdate = true; ipw = ibt = 0;
+      Object.assign(MUS, { up: 0, area: '', move: 0, near: 0, neg: 0, find: 9, who: '', coat: 0, sun: 0, fish: 0 }); for (const l of fl.lick.value) l.set(0, .1, 0, -9); fl.hush.value.set(0, 0, 0, 0);
+      // she's been round already. You can see where
+      const walk = (P, j) => { let d = 0, n = 0; for (let i = 1; i < P.length; i++) { const [x0, z0] = P[i - 1], [x1, z1] = P[i], l = Math.hypot(x1 - x0, z1 - z0), a0 = Math.atan2(x1 - x0, -(z1 - z0)); for (; d < l; d += 1.12) { const o = (n % 2 ? .24 : -.24) + .5 * Math.sin((n + j) * .23); paw(x0 + (x1 - x0) * d / l + Math.cos(a0) * o, z0 + (z1 - z0) * d / l + Math.sin(a0) * o, a0); n++; } d -= l; } }; walk([[-1.2, -10], [.6, -20], [-1.4, -31], [-14, -40.5], [-30, -42.5], [-43, -49]], 3); { let t = 0; for (let i = 0; i < 40; i++) { t += .19; const r = 4.4 + .7 * Math.sin(i * 1.3); paw(BED[0] + Math.sin(t) * r, BED[1] - Math.cos(t) * r, t + PI / 2); } }
+      K.sheet.value; },
+    dressed(v) { dress = v; },
+    touch() { live.length = 0; if (sr) return live; for (const t of aims) if (t.on()) live.push(t); return live; },
     step(dt, s, t) {
-      const run = s.go?.run; W.solids = solids.reduce((L, c) => { const dx = near_(c[0] - W.p[0]), dz = near_(c[1] - W.p[1]); if (dx * dx + dz * dz < 16) L.push([W.p[0] + dx, W.p[1] + dz, c[2]]); return L; }, []); W.step(dt, s); tiger(dt);
+      auto_ = s.auto > .5; clock += dt; MUS.t = t; state.value.y = white; if (thru) { thru += dt; const k = ss(0, 1.5, thru); W.v = [0, 0]; const f = W.f; W.p[0] += f[0] * dt * 4.5 * k; W.p[1] += f[1] * dt * 4.5 * k; white = ss(.3, 1.9, thru); W.tilt *= Math.exp(-dt * 2); if (thru > 2.1 && !X.left) { X.left = 1; C.go(null, { x: .5, y: .5 }); } if (thru > 7) { X.left = 0; C.go(null, { x: .5, y: .5 }); thru = 2.2; } } else if (!K.busy()) white = toward2(white, 0, dt * 1.1);
+      const S_ = { ...s }; if (sr || thru) { S_.go = { x: 0, y: 0 }; S_.look = { x: 0, y: 0 }; S_.turn = 0; } zoom = clamp(zoom + (s.zoom || 0) * .5, 1, 2.4); const icy = pondK(W.p[0], W.p[1]) < .97; W.accel = icy ? 1.7 : 7; W.drag = 1 / zoom; if (icy && cat.near > 0) W.accel = 3;
+      W.solids = solids.reduce((L, c) => { const dx = near_(c[0] - W.p[0]), dz = near_(c[1] - W.p[1]); if (dx * dx + dz * dz < 26) L.push([W.p[0] + dx, W.p[1] + dz, c[2]]); return L; }, []); if (!thru) { stare(dt, s); if (!X.on) return; W.step(dt, sr ? S_ : S_, auto_ && !sr && cat.lk === 0 && wi < 1 ? WAY : null); if (auto_ && W.i >= WAY.length) wi = 1; }
+      if (!auto_ && wi && W.i >= WAY.length) { /* somebody's back */ wi = 0; W.i = WAY.length; }
+      if (W.foot) { foot = 1 - foot; if (!icy) { pose_(boots, ibt, W.p[0] - W.f[1] * (foot ? .42 : -.42), .055, W.p[1] + W.f[0] * (foot ? .42 : -.42), 0, -Math.atan2(W.v[0], -W.v[1]) + (foot ? -.08 : .08), 0, .52, 1, .52); ibt = (ibt + 1) % NBT; } past.push([W.p[0] / MT, W.p[1] / MT]); if (past.length > 90) past.shift(); snd((S, t) => { if (icy) { S.tone(180 + 60 * R_(), t, .14, .03, 'sine', S.master, .004, .13); S.hiss(t, .10, .02, 2400, 'bandpass', 1.5, .02); } else { S.hiss(t, .15, .075, 1500, 'bandpass', .7, .02); S.hiss(t + .05, .12, .05, 700, 'bandpass', .8, .02); } }); if (icy && !X.creak && R_() < .3) { X.creak = 1; C.later?.(6, () => { X.creak = 0; }); snd((S, t) => { S.tone(70, t, 1.4, .10, 'sine', S.master, .02, 1.3); S.tone(1500, t, .5, .02, 'sine', S.master, .002, .5); }); } }
+      // the gate. Whatever's on the other side of it, it's later there
+      { const z = near_(W.p[1] - GT[1]), x = Math.abs(near_(W.p[0] - GT[0])); if (x < 4.8 && prevZ * z <= 0 && Math.abs(z) < 3 && prevZ !== z && Math.abs(prevZ) < 3) { negTo = z < 0 ? 1 : 0; MUS.neg = negTo; MUS.find = 0; MUS.who = 'gate'; snd((S, t) => { S.hit('gong', t, .4); for (const m of negTo ? [57, 60, 64] : [62, 66, 69]) S.play('bowvibes', m, t, 5, .18, { attack: .8, release: 2 }); }); say('gate', "It's later on this side.", 3.6); startle(...GT, .6); } prevZ = z; neg = toward2(neg, negTo, dt / (C.calm ? 1.6 : .55)); state.value.z = neg * neg * (3 - 2 * neg); }
+      // walking into her, if she's let you get that close
+      const g = s.go || { x: 0, y: 0 }; if (cat.lk > 5.6 && g.y > .3 && !thru) { push += dt; if (push > .35) go_(); } else push = 0; if (cat.lk > 1 && !thru) { W.v[0] *= .2; W.v[1] *= .2; }
+      if (s.jump) { chuff(.05); cat.jolt = 1; C.later?.(1.1, () => { cat.ear = 0; snd((S, t) => { for (let k = 0; k < 2; k++) for (let i = 0; i < 9; i++) S.hiss(t + k * .62 + i * .042, .05, .055 * clamp(1.2 - cat.d / 20, .2, 1) * Math.sin((i + 1) / 10 * PI), 300 + 40 * i, 'lowpass', 1.2, .012); }); say('ans', "She said it back.", 3); }); if (wee.mode === 'with') C.later?.(1.6, () => K.mew()); }
+      tiger(dt, s); bird(dt); hop(dt); nan(dt); things(dt, t); if (MUS.fish && from(...SPOTS.pond) < 90) { kb.n = 0; koi(kb, t); koiO.on = true; koiO.x = SPOTS.pond[0]; koiO.z = SPOTS.pond[1]; } else koiO.on = false; tug.value.w = tug.value.w < .004 ? 0 : tug.value.w * Math.exp(-dt * 2.2);
+      // the band
+      let ar = ''; for (const [k, p, d] of AREA) if (from(p[0], p[1]) < d) { ar = k; break; } MUS.area = ar; MUS.move += ((W.moving > .2 ? 1 : 0) - MUS.move) * (1 - Math.exp(-dt * .9)); MUS.near = clamp(1.15 - cat.d / 7) * (cat.bed ? .3 : 1); MUS.find += dt; MUS.up = 1;
+      if (W.moving > .5 && cat.d < 9 && Math.abs(near2(Math.atan2(near_(her.x - W.p[0]), -near_(her.z - W.p[1])) - W.face)) < .5 && !sr) { seenT += dt; if (seenT > 1.1) say('there', "There's a tiger. Stop, and there isn't.", 4.4); } if (cat.follow && clock > 25 && Math.abs(near2(Math.atan2(near_(her.x - W.p[0]), -near_(her.z - W.p[1])) - W.face)) < .6 && cat.d < 6 && !sr) say('foll', "She's been walking in your footprints.", 4);
+      if (sr && C.cue) C.cue.t = Math.min(C.cue.t, 1);
+      // pictures
+      const as = C.cam.aspect, sf = Math.min(.29, .37 * as); face.value.set(sf / as, sf, sharp, dy * dy * (3 - 2 * dy)); state.value.w = toward2(state.value.w, sr && sr.S.pale ? 1 : 0, dt / .9); U.uRoomT.value.set(open, C.calm ? 0 : t * 1.1, 0, 0); U.uRoomU.value.x = 0; U.uRoomU.value.y = toward2(U.uRoomU.value.y, C.calm || sr ? 0 : 1, dt * .8); R.light(0, a.set(0, 50, 0), [1, 1, 1], 0, 10, 0);
     },
     view(cam, dt) {
-      const as = cam.aspect, sm = Math.min(1, as), tan = as > 1 ? .54 : .74; W.eyes(cam, EH, C.calm); cam.fov = 2 * Math.atan(tan) * 180 / PI; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); near3.value.y = cam.position.x; near3.value.z = cam.position.z;
-      flower.visible = stem.visible = false; X.stale = 1; X.cam = cam;
+      const as = cam.aspect, sf = Math.min(.29, .37 * as), k = tanK * tanK * (3 - 2 * tanK), tan = mixn((as > 1 ? .54 : .74) / zoom, .1 / sf, k); W.eyes(cam, hgt, C.calm || sr); cam.fov = 2 * Math.atan(tan) * 180 / PI; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); near3.value.y = cam.position.x; near3.value.z = cam.position.z;
+      const S = sr ? sr.S : spotNow(), d = from(S.f.x, S.f.z), hid = 1 - ss(48, 62, d), r = .30 * U0 * S.d / D0 * hid; flower.visible = stem.visible = hid > .01; flower.position.set(W.p[0] + near_(S.f.x - W.p[0]), S.f.y, W.p[1] + near_(S.f.z - W.p[1])); flower.quaternion.copy(cam.quaternion); flower.scale.setScalar(Math.max(.001, r)); stem.position.copy(flower.position); stem.position.y -= .02; stem.scale.set(hid, S.f.y / 4.4, hid);
+      cub(dt || 0, cam); X.stale = 1; X.cam = cam;
     },
     // only when there's a picture to be made
     draw() { if (!X.on || !X.stale) return; X.stale = 0; th.prep(X.cam); th.draw(); },
@@ -581,7 +913,7 @@ export function make(C, R, G) {
   const { U, u } = C, M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), UP = V(0, 1, 0), a = V(), b = V(), S1 = V(1, 1, 1);
   const sit = u.uCoSit = { value: 2.02 }, face = u.uCoFace = { value: new THREE.Vector4(.3, .3, 0, 0) }, air = u.uCoAir = { value: new THREE.Vector4(0, 0, 0, .03) }, ring = u.uCoRing = { value: new THREE.Vector4(0, 0, .36, .038) }, snow = u.uCoSnow = { value: new THREE.Vector4(0, 0, 0, 0) };
   const paint = (k, f) => { if (kept[k]) return kept[k]; const t = kept[k] = new THREE.CanvasTexture(f()); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t; }, big = C.Q.low ? 1024 : 2048, dozy = been++ % 2 === 1;
-  const awake = paint('awake', () => plate(big)), asleep = dozy ? paint('asleep', () => plate(big, true)) : awake, sheet = u.uCoPlate = { value: awake }, life = u.uCoLife = { value: 0 }; u.uCoGhost = { value: paint('ghost', () => ghost(1024)) };
+  const awake = paint('awake', () => plate(big)), asleep = dozy ? paint('asleep', () => plate(big, true)) : awake, sheet = u.uCoPlate = { value: awake }, life = u.uCoLife = { value: 0 }, lapT = paint('ghost', () => ghost(1024)); u.uCoGhost = { value: lapT };
   const cubAt = u.uCoCubAt = { value: new THREE.Vector4(0, 0, .15, 0) }, cubA = u.uCoCubA = { value: 0 }, bit = u.uCoBit = { value: new THREE.Vector4(0, 0, 0, 0) }; u.uCoCub = { value: paint('runt', () => { const c = document.createElement('canvas'); c.width = CUB.w * 4; c.height = CUB.h * 4; c.did = 0; return c; }) }; u.uCoCub.value.premultiplyAlpha = true;
   // it gets drawn while you're staring at the flower, one pose at a time, because nothing else is moving then
   const draw1 = () => { const c = u.uCoCub.value.image; if (c.did < CUB.n) { pose(c.getContext('2d'), c.did++); if (c.did === CUB.n) u.uCoCub.value.needsUpdate = true; } };
@@ -672,6 +1004,7 @@ export function make(C, R, G) {
   const HOLD = 17.6, back = () => C.calm ? 0 : 1;
   // ---- what it does when you poke it
   // ate: something has already answered this click, so it doesn't move things along as well
+  let draw2 = 0; const veiled = () => veil.t < .75 ? ss(0, .7, veil.t) : 1 - ss(.85, 2.1, veil.t);
   let ate = 0, fold = 99, peep = 99, way = 1, stay = 0, shk = 99, bald = 0, gust = 0, jolt = 0, leap = { t: 99, x: 0, z: 0, a: 0, next: 0, nx: 0, nz: 0 }; const lids = [99, 99], slow = [0, 0], ears = [99, 99], dark = new Float32Array(12).fill(99); let tail = 99;
   const there = (t, a, b, c) => ss(0, a, t) * (1 - ss(a + b, a + b + c, t)), head = HEAD(), body = BODY(), tailE = TAIL().edge, within = (P, x, y) => { let k = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > y !== P[j][1] > y && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) k = !k; return k; };
   const onIt = (x, y) => y > -.95 && (within(head, x, y) || within(body, x, y) || within(tailE, x, y) || Math.hypot(Math.abs(x) - .86, y - 1) < .3);
@@ -702,6 +1035,7 @@ export function make(C, R, G) {
   ], live = [];
   const bulb = i => { const n = i * TAU / 12, m = Math.min(1, C.cam.aspect), r = ring.value.z * m * 2; return a.set(Math.sin(n) * r / C.cam.aspect, Math.cos(n) * r, .5).unproject(C.cam).sub(C.cam.position).normalize().multiplyScalar(7).add(C.cam.position); };
   function poke(h) {
+    if (gv.on) return gv.poke(h);
     const X = h.x * .5 / face.value.x, Y = h.y * .5 / face.value.y, it = onIt(X, Y), low = !h.sky && h.p.y < land(h.p.x, h.p.z) + .6;
     if (bare() && it && !within(head, X, Y)) { ate = 1; tear(h); } // go on then, what colour is it?
     else if (st === 6.5) { ate = 1; if (!wee.gone && q > 3.4) lost(); }
@@ -726,19 +1060,26 @@ export function make(C, R, G) {
     let any = 0; for (let i = 0; i < NC; i++) { const c = bits[i]; if (c.t > 9) continue; any = 1; c.t += dt; c.v.y -= 15 * dt; c.p.addScaledVector(c.v, dt); if (c.v.y < 0 && c.p.y < land(c.p.x, c.p.z)) c.t = 99; const e = c.t > 9 ? 0 : c.s * (1 + .12 * Math.sin(c.t * 14 + i)); M.compose(c.p, C.cam.quaternion, b.set(e, e, e)); clods.setMatrixAt(i, M); } if (any) clods.instanceMatrix.needsUpdate = true;
   }
   // ---- and then you get up
-  const gv = grove({ C, R, G, fl, flower, stem, stir }); early.push(drift, near);
-  const rise = v => { gv.show(v); for (const o of early) o.visible = !v; };
+  const mew = () => { const s = C.sound; if (!s?.on || !s.c) return; const t = s.c.currentTime; [[690, 0, .10], [840, .07, .16], [760, .19, .12], [610, .28, .12]].forEach(([f, d, l]) => { s.tone(f, t + d, l, .035, 'triangle', s.master, .02, .07); s.tone(f * 2, t + d, l, .012, 'sine', s.master, .02, .07); }); };
+  let veil = null, lean = 0; const through = f => { if (!veil) veil = { t: 0, f }; };
+  const gv = grove({ C, R, G, fl, flower, stem, stir, say, bell: (...a) => bell(...a), chuff: (...a) => chuff(...a), rustle: v => rustle(v), soft: v => soft(v), sniff, rasp, mew, face, cubAt, cubA, sheet, ghost: u.uCoGhost, paint, busy: () => !!veil, old: k => through(() => back_(k)) }); early.push(drift, near, clods, prints);
+  const rise = v => { gv.show(v); for (const o of early) o.visible = !v; if (v) { mist = dusk = thick = lit = dye = 0; air.value.set(0, 0, 0, .042); ring.value.x = snow.value.x = life.value = 0; face.value.w = 0; tug.value.w = 0; bit.value.z = 0; cubAt.value.w = cubA.value = 0; fl.on = false; fl.hush.value.set(0, 0, 0, 0); eye.value.set(0, 0, 0, 0); ear.value.set(0, 0, 0, 0); shake.value.set(0, 0, 0, 0); swatch.t = 99; } else { sheet.value = asleep; u.uCoGhost.value = lapT; } };
+  const up = (x, z, f, k) => through(() => { rise(true); gv.start(x, z, f); for (const S of gv.STARE) if (S.k === k) { S.off = S.done = 1; } if (k === 'ring') { still0(); } });
+  // sit down again. 1 is the first flower, 4 is the one with the lights round it
+  const back_ = k => { rise(false); st = k; q = 0; wipe(); walk.c = null; wee.on = wee.gone = wee.n = 0; wee.spot = null; wee.moved = 0; wee.px = 9; kit.w = 0; place_ = k === 4 ? 1 : 0; sharp = settle = slip = cover = vel = petal = lean = 0; open = .1; said.sit = said.pic = said.eye = said.stop = said.still = 0; if (k === 4) still0(); };
   R.scene.onBeforeRender = () => gv.draw();
   return {
     gv, rise,
-    own: true, show: 1e9, stage: () => st, touch: () => { live.length = 0; for (const t of aims) if (t.on()) live.push(t); return live; }, poke,
+    own: true, show: 1e9, feet: { word: 'Walk', look: 'Look round' }, stage: () => st, touch: () => { if (gv.on) return gv.touch(); live.length = 0; for (const t of aims) if (t.on()) live.push(t); return live; }, poke,
     enter() {
       ate = shk = gust = jolt = bald = stay = 0; way = 1; fold = peep = tail = shk = leap.t = 99; leap.next = 0; lids.fill(99); slow.fill(0); ears.fill(99); dark.fill(99); lamp.value.fill(1); tug.value.w = 0; eye.value.set(0, 0, 0, 0); ear.value.set(0, 0, 0, 0); shake.value.set(0, 0, 0, 0); for (let i = 0; i < NC; i++) { bits[i].t = 99; clods.setMatrixAt(i, M.makeScale(0, 0, 0)); } clods.instanceMatrix.needsUpdate = true;
-      still0(); Object.assign(wee, { x: 0, v: 0, ph: 0, way: 1, turn: 0, idle: 0, on: 0, gone: 0, spot: null, moved: 0, px: 9, n: 0, k: 0, hop: 0 }); cubAt.value.w = 0; cubA.value = 0; pan = 0; swatch.t = 99; bit.value.set(0, 0, 0, 0); sheet.value = asleep; life.value = 0; st = 0; q = 0; dye = blank = mist = dusk = sharp = open = fall = thick = lit = gap = vel = place_ = tilt = lookX = lookY = settle = slip = cover = held = play = petal = 0; zoom = 1; said = {}; sat = ''; nap = 0; kit.w = walk.w = walk.o = 0; wipe(); go_(COME, 13);
+      still0(); Object.assign(wee, { x: 0, v: 0, ph: 0, way: 1, turn: 0, idle: 0, on: 0, gone: 0, spot: null, moved: 0, px: 9, n: 0, k: 0, hop: 0 }); cubAt.value.w = 0; cubA.value = 0; pan = 0; swatch.t = 99; bit.value.set(0, 0, 0, 0); sheet.value = asleep; life.value = 0; st = 0; q = 0; dye = blank = mist = dusk = sharp = open = fall = thick = lit = gap = vel = place_ = tilt = lookX = lookY = settle = slip = cover = held = play = petal = 0; zoom = 1; said = {}; sat = ''; nap = 0; kit.w = 0; veil = null; lean = 0; gv.fresh(); rise(false); gv.state.value.y = 0; wipe(); go_(COME, 13);
       U.uAmb.value = 1; U.uAmbC.value.set(1, 1, 1); u.uWob.value = 1.2; u.uBold.value = 1.5; U.uExp.value = 2;
     },
     step(dt, hero, t, s) {
-      if (gv.on) return gv.step(dt, s, t);
+      if (veil) { veil.t += dt; if (veil.t >= .75 && veil.f) { veil.f(); veil.f = null; } if (veil.t > 2.1) veil = null; }
+      if (gv.on) { gv.step(dt, s, t); draw2 -= dt; if (draw2 < 0) { draw2 = .12; draw1(); } if (veil) gv.state.value.y = veiled(); return; } gv.state.value.y = veil ? veiled() : 0; if (C.cue) C.cue.t = Math.min(C.cue.t, 1);
+      if (Math.hypot(s.go?.x || 0, s.go?.y || 0) > .25 && !veil && s.auto < .5) st < 4 ? up(0, 0, 0, 'first') : up(-14, -113, 0, 'ring'); if (veil?.f && st < 4) lean = Math.min(1, lean + dt * 1.4);
       q += dt; U.uBoil.value = 0; const tap = s.tap && !ate && !(st === 2 && held > .25), calm = C.calm;
       held = s.held ? held + dt : 0; const px = s.auto > .5 ? 0 : clamp(s.px, -1, 1), py = s.auto > .5 ? 0 : clamp(s.py, -1, 1);
       let free = 0, wantDye = 0;
@@ -747,9 +1088,7 @@ export function make(C, R, G) {
       } else if (st === 1 || st === 10) { // look at the flower. The colours are all wrong
         wantDye = 1; if (st === 1 && q > 1) { nap -= dt; if (nap < 0) { nap = .6; draw1(); } } sharp = st === 1 ? .16 * ss(1.5, 6, q) + .84 * ss(6.2, 11, q) : ss(.6, 3, q); open = .10 + .90 * clamp((q - 1.2) / (HOLD - 1.8)); petals((open - .1) / .9); if (q > HOLD || (tap && q > 6)) { chuff(.05); if (st === 10) { wipe(); walk.c = null; } next(); }
       } else if (st === 2) { // and now there's no colour at all
-        open = 1; if (held > .25) { wantDye = 1; q = Math.min(q, 6); } if (q > 3.8) say('sit', SAT, 4.6); if (q > 10.4) say('pic', dozy ? "Shh. It's asleep." : "Take a picture of it, if you like.", 4.4); free = ss(8, 11, q) * (held ? 0 : .5); if (q > 16.4 || (tap && q > 1.5)) { next(); go_(AWAY); }
-      } else if (st === 3) { // it's gone. You can see which way
-        free = .6; stride(dt * 6.2, 0); open = 1 - .92 * ss(.2, 2.2, q); place_ = ss(1.6, 8.2, q); if (q > 5.2) say('again', "Look at the flower again.", 3.4); if (q > 8.4) { next(); wipe(); walk.c = null; petal = 0; }
+        open = 1; if (held > .25) { wantDye = 1; q = Math.min(q, 6); } if (q > 3.8) say('sit', SAT, 4.6); if (q > 10.4) say('pic', dozy ? "Shh. It's asleep." : "Take a picture of it, if you like.", 4.4); free = ss(8, 11, q) * (held ? 0 : .5); if ((q > 16.4 || (tap && q > 1.5)) && !veil) { up(0, 0, 0, 'first'); if (s.auto < .5) C.later?.(1.8, () => say('up', "You can get up now.", 3.6)); }
       } else if (st === 4) { // twelve lights, and one that isn't there
         place_ = 1; mist = toward(mist, 1, 1.6, dt); lit = toward(lit, q > 1.4 ? 1 : 0, 1.6, dt); if (stay > 0) stay -= dt; else if (q > 3) gap = (gap + way * dt * (calm ? 5 : 8) + 12) % 12; else gap = 0; open = .08 + .92 * clamp((q - 2) / 17); petals((open - .08) / .92); if (q > 20 || (tap && q > 8)) next();
       } else if (st === 5) { lit = toward(lit, 0, .3, dt); open = 1; if (q > 4.6) { next(); go_(RINGP, 400); } } else if (st === 6) { // it saw it too
@@ -765,10 +1104,8 @@ export function make(C, R, G) {
         vel = toward(vel, 0, .35, dt); if (q > 2.4) say('stop', "It's stopped snowing.", 3.4); if (q > 8.6) { st = 8.5; q = 0; }
       } else if (st === 8.5) { // it starts again, properly this time. Then it stops again, and something's in it
         const G = fl.uf.uGo.value, f = calm ? 0 : .52 * ss(0, .8, q) * (1 - ss(3.3, 3.75, q)); fl.on = true; dusk = toward(dusk, 1, 3, dt); mist = toward(mist, 0, 2.2, dt); thick = toward(thick, 0, 1.6, dt); vel = toward(vel, 1, 1, dt); slip = q * q * .4; if (q > 1.6) settle = 0; open = toward(open, .1, 2, dt); G.x += f * dt; G.y = ss(0, 3, q); cat.hush = ss(.2, 3.4, q);
-        if (q > (calm ? 3.6 : 4.9)) stalk(dt, s); else { cat.x = s.px; cat.y = s.py; } if (q > 48 && !cat.pay) loose(); if (cat.drop > .5) { st = 9; q = 0; settle = 0; vel = 0; }
-      } else if (st === 9) { if (!walk.w) { walk.w = 1; sheet.value = awake; wipe(); cover = 0; go_(HOME); } stride(dt * 6.4, 0); free = .5; slip = q * q * .55; if (q < .1) say('last', "One more time. When it goes white, look at the wall.", 5.6); vel = toward(vel, .5, 1, dt); thick = toward(thick, 0, 2.2, dt); dusk = toward(dusk, 0, 4, dt); place_ = 1 - ss(.4, 6, q); open = toward(open, .10, 3, dt); if (q > 7) { walk.w = 0; petal = 0; next(); } } else if (st === 11) { // nothing left
-        open = 1; blank = toward(blank, 1, .4, dt); if (q > 3.4 && !walk.o) { walk.o = 1; go_(wee.spot && wee.spot.x > 0 ? TUO : OUT); } if (walk.o) stride(dt * 3, 0); if (wee.spot) tag(dt); tilt = ss(2.4, 8, q); if (q > 5.4 && walk.o === 1) { walk.o = 2; chuff(.05); } if (q > (wee.spot ? 15 : 11) || (tap && q > 3)) { walk.o = 0; C.go(null, { x: .5, y: .5 }); st = 12; q = 0; }
-      } else if (st === 12 && q > 5) { q = 0; C.go(null, { x: .5, y: .5 }); }
+        if (q > (calm ? 3.6 : 4.9)) stalk(dt, s); else { cat.x = s.px; cat.y = s.py; } if (q > 48 && !cat.pay) loose(); if (cat.drop > .5 && !veil) up(-14, -113, 0, 'ring');
+      }
       if (st < 12) { dye = toward(dye, wantDye, wantDye ? (st === 2 ? .5 : 2) : .38, dt); }
       if (st !== 11 && st !== 12) blank = 0; zoom = mixn(1, Math.min(1.3, Math.max(1.08, .45 * C.cam.aspect / Math.min(.29, .37 * C.cam.aspect))), st >= 9 ? ss(1, 7, st > 9 ? 9 : q) : 0) * (st >= 11 ? 1 - .25 * tilt : 1);
       life.value = (st === 2 && !wantDye) || st === 11 ? .075 * (.5 - .5 * Math.cos(Math.max(0, q - 1) * TAU / 3.8)) * ss(1, 2, q) : 0;
@@ -791,7 +1128,7 @@ export function make(C, R, G) {
       if (h > 0) { const arc = Math.sin(h * PI); a.lerp(EYEB, h); a.y += 1.6 * arc; a.z += 5 * arc; b.lerp(FB, h); b.y -= 1.2 * arc; }
       if (st >= 11) { b.y -= 2.6 * tilt; }
       if (pan > 0) { const [L] = HX(), e = pan * pan * (3 - 2 * pan) * L * Math.min(1, as) * .2 / s * a.distanceTo(b); a.x -= e; b.x -= e; }
-      a.x += lookX * 1.5; a.y += lookY * .5; cam.position.copy(a); cam.lookAt(b); cam.fov = 2 * Math.atan(tan / zoom) * 180 / PI;
+      a.x += lookX * 1.5; a.y += lookY * .5; { const e = lean * lean; a.z -= 1.5 * e; a.y -= .5 * Math.sin(lean * PI) * .5; } cam.position.copy(a); cam.lookAt(b); cam.fov = 2 * Math.atan(tan / zoom) * 180 / PI;
       face.value.x = s * zoom / as; face.value.y = s * zoom;
       // one flower, wherever you're looking
       const at = h > .5 ? FB : FA, d = h > .5 ? EYEB.distanceTo(FB) : 8, r = .30 * U0 * d / D0 * (h > .5 ? 1 : 1), hid = h > .02 && h < .98 ? 1 - Math.sin(clamp((h < .5 ? h : 1 - h) * 6) * PI / 2) : 1; flower.position.copy(at); flower.quaternion.copy(cam.quaternion); flower.scale.setScalar(Math.max(.001, r * hid)); flower.visible = stem.visible = hid > .02; stem.position.copy(at); stem.position.z -= .05; const sc = d / 8 * hid; stem.scale.set(sc, sc, sc);
