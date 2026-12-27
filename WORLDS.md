@@ -207,6 +207,8 @@ plays it for twenty seconds without speakers, starting nine seconds in. It says 
 
 Use 480 by 300 while you're finding your way, and only go bigger to judge a picture. Four shots a go at most.
 
+`ROOM=NAME Q="test&noworker&px=.4&room=NAME&t=.1&low" node tools/live.mjs ./tools/again.mjs 480x300` goes into a world, off to another, and back in again, walking about each time. Nothing should turn up in the log but the two visits. Do it once more with `phone calm` on the end.
+
 ## Clearing up
 
 A room is thrown away when you leave it and built again if you come back, so:
