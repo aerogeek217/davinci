@@ -89,6 +89,8 @@ def write(name, parts, q): # click, then everything in a row
     gap = np.zeros(int(.09 * SR)); head = np.zeros(int(.15 * SR)); head[int(.05 * SR)] = .95; head[int(.05 * SR) + 1] = -.95; t, out, at = len(head), [head], []
     for x in parts: at.append(t / SR); out += [x, gap]; t += len(x) + len(gap)
     os.makedirs(f'{ROOT}/art/band', exist_ok=True); f = f'{ROOT}/art/band/{name}.mp3'; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-map_metadata', '-1', '-c:a', 'libmp3lame', '-q:a', str(q), f], input=np.concatenate(out).astype(np.float32).tobytes(), check=True); return at, os.path.getsize(f)
+# notes that pitch() gets wrong, measured one by one afterwards
+EAR = {('glasses', 63.0): 63.3, ('glasses', 66.0): 65.9, ('glasses', 70.0): 70.56, ('glasses', 74.0): 74.06, ('clarinet', 90.0): 88.99, ('tubular', 72.0): 72.3}
 def one(name):
     src, secs, held, step = KIT[name]; got = []
     for lib, pat, lo, hi in src:
@@ -115,6 +117,7 @@ def one(name):
         parts.append(x * g); tab.append([round(float(t), 2), 0, round(len(x) / SR, 3), round(la, 4), round(lp, 4)])
     at, size = write(name, parts, 5)
     for a, row in zip(at, tab): row[1] = round(a, 4)
+    for row in tab: row[0] = EAR.get((name, row[0]), row[0])
     return name, tab, f"{name:10} {size // 1024:5} KB  {len(tab):2} notes  {tab[0][0]:.1f} to {tab[-1][0]:.1f}   tuned within {max(abs(t[0] - round(t[0])) for t in tab) * 100:.0f} cents" + (f"  joins {min(rs):.2f}..{max(rs):.2f}" if rs else '')
 def hits():
     parts, names = [], []

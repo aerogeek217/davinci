@@ -3,7 +3,6 @@ import * as THREE from '../lib/three.module.js';
 import { V } from '../build.js';
 import { Walker } from '../feet.js';
 import { line, chords } from '../score.js';
-import { NOTES } from '../notes.js';
 
 const PI = Math.PI, TAU = PI * 2, { sin, cos, exp, sqrt, abs, min, max, floor, hypot, pow, atan2 } = Math;
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, mix = (a, b, k) => a + (b - a) * k, ss = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
@@ -594,14 +593,12 @@ const TUNES = [
 // the back of the beach is the beach's tune, backwards
 TUNES[5] = TUNES[0].map((_, i) => { const b = TUNES[0][35 - i], o = new Array(6).fill(0); b.forEach((q, e) => { if (q) o[max(0, 6 - e - min(q[1], 6 - e))] = [q[0], min(q[1], 6 - e)]; }); return o; });
 export const hum = { bus: null, k: 0, pace: 0, dog: 0, w: 0, box: 0, star: 0, her: 0, chord: HARM[0], bar: 0, hush: 0 };
-// two of the glasses were recorded with a drop too little in them, and come out sharp (63 by .29, 70 by .54). If js/notes.js ever gets told, this stops doing anything
-const water = (who, m) => { if (who !== 'glasses') return m; const r = NOTES.glasses.reduce((a, b) => Math.abs(b[0] - m) < Math.abs(a[0] - m) ? b : a); return m - (r[0] === 63 ? .29 : r[0] === 70 ? .54 : 0); };
 const R_ = Math.random, chordAt = (bar, e = 0) => { const b = ((bar % 36) + 36) % 36, q = hum.k === 5 ? 35 - b : b; return q === 30 && (hum.k === 5 ? e < 3 : e > 2) ? LATE : HARM[q]; };
 // where the tune's got to. It gets louder in the middle of a line and quieter at the end, as people do
 const arch = b => { const q = b % 8; return .84 + .22 * sin((q + .7) / 8 * PI); };
-export const band = { bpm: 62, beats: 6, wet: .26, cut: 9000, level: 2.6, scale: [62, 64, 66, 69, 71, 74, 76], cast: { hand: 'glasses' }, finger(S, y, t) { const sc = band.scale, i = max(0, min(sc.length - 1, Math.round((y * .5 + .5) * (sc.length - 1)))); S.play('glasses', water('glasses', sc[i]), t, 1.6, .30, { release: .6 }); }, players: ['cello', 'harp', 'felt', 'glock', 'glasses', 'ocarina', 'bassoon', 'kit'], tune(S, t, e, bar, s) {
+export const band = { bpm: 62, beats: 6, wet: .26, cut: 9000, level: 2.6, scale: [62, 64, 66, 69, 71, 74, 76], cast: { hand: 'glasses' }, finger(S, y, t) { const sc = band.scale, i = max(0, min(sc.length - 1, Math.round((y * .5 + .5) * (sc.length - 1)))); S.play('glasses', sc[i], t, 1.6, .30, { release: .6 }); }, players: ['cello', 'harp', 'felt', 'glock', 'glasses', 'ocarina', 'bassoon', 'kit'], tune(S, t, e, bar, s) {
   const b = ((bar % 36) + 36) % 36, H = chordAt(bar, e), k = hum.k, up = k === 5 ? -1 : k - 1, B = hum.bus, near = B ? { to: B.near } : {}, over = B ? { to: B.over } : {}, box = B ? { to: B.box } : {}; hum.chord = H; hum.bar = b; const empty = b === 32 || b === 33;
-  const say = (n, who, v, o = {}, sh = 0) => { const q = TUNES[n][b][e]; if (!q) return null; return S.play(who, water(who, q[0] + sh), t + R_() * .014 + (o.late || 0), o.ring ? undefined : q[1] * s * (o.legato ?? .97), v * arch(b) * (.92 + R_() * .14), o); }, pl = (who, m, v, len, o = {}, d = 0) => S.play(who, water(who, m), t + d + R_() * .012, len, v * (.9 + R_() * .18), { ...near, ...o });
+  const say = (n, who, v, o = {}, sh = 0) => { const q = TUNES[n][b][e]; if (!q) return null; return S.play(who, q[0] + sh, t + R_() * .014 + (o.late || 0), o.ring ? undefined : q[1] * s * (o.legato ?? .97), v * arch(b) * (.92 + R_() * .14), o); }, pl = (who, m, v, len, o = {}, d = 0) => S.play(who, m, t + d + R_() * .012, len, v * (.9 + R_() * .18), { ...near, ...o });
   // the one you're in
   if (k === 0) { say(0, 'cello', .40, { ...near, vib: 16, attack: .05, release: .22 }); if (!empty || e === 0) { const walk = hum.pace > .3, pat = b === 23 ? [0] : walk || b > 23 ? [0, 1, 2, 3, 4, 3] : [0, 1, 3, -1, 2, -1]; const i = pat[e]; if (i !== undefined && i >= 0) pl('harp', H[i], (e ? .17 : .27) * (b >= 34 ? .8 : 1)); if (e === 0 && b % 2 === 0) pl('felt', H[0] + (H[0] < 36 ? 12 : 0), .16, s * 5); if (e === 3 && b % 4 === 3) pl('felt', H[4] + 12, .11, s * 3); } }
   if (k === 1) { say(1, 'felt', .30, { ...near, legato: 1.1 }); if (!empty) { if (e === 0) pl('felt', H[0] + (H[0] < 38 ? 12 : 0), .19, s * 2.4); if ((e === 2 || e === 4) && b !== 23) { pl('felt', H[2], .085, s * .9); pl('felt', H[3], .085, s * .9, {}, .012); } if (e === 0 && b % 4 === 2) pl('harp', H[4], .14); if (b % 8 > 5 && e === 3) pl('harp', H[3] + 12, .12); } }
@@ -835,7 +832,7 @@ void main(){const float W=${f1(TR * 2)};vec2 c=uMe.xy+uMe.zw*${f1(TR * .55)},b=c
     // under the cloth it all goes woolly, and then it lifts
     g(B.near.gain, mix(.55, 1, un) * (1 - .35 * dk)); g(B.nearF.frequency, mix(520, 9000, un * un) * mix(1, .12, dk)); g(B.over.gain, [0, .85, .55, .6, .4, 0][cur] * mix(1.6, 1, un), .3); g(B.overF.frequency, mix(1500, [500, 520, 620, 560, 700, 500][cur], un), .3); { const d = away_(BOX.x, BOX.z); g(B.box.gain, cur === 1 ? clamp(1.5 - d * .10, .35, 1.4) : 0); g(B.boxF.frequency, max(900, 9000 - d * 420)); }
     const sw = .5 + .5 * sin(T * .62 + .4), A = [[520 + 380 * sw, (.012 + .020 * sw * sw) * ss(26, 0, abs(me.p[1] - shore(me.p[0])))], [230, .012 + .006 * sw], [300, .0025], [900 + 300 * breeze, .008 + .010 * breeze + .02 * me.moving], [500, .002], [420, .003 + .002 * sw]][cur], v = e ? hypot(...e.hv) : 0; g(air.g.gain, A[1] + min(.05, v * .018)); g(air.f.frequency, A[0] + v * 160); void lift; }
-  const inn = (m, lo, hi) => clampTo(m, lo, hi), ch = i => { const h = hum.chord; return h[((i % h.length) + h.length) % h.length]; }, P_ = (who, m, v, d = 0, len, o = {}) => ok() && S_.play(who, water(who, m), now() + d, len, v, o), H_ = (d, len, v, f, q = 1, to = null, f2 = 0) => ok() && S_.hiss(now() + d, len, v, f, 'bandpass', q, to, f2), K_ = (k, v, d = 0, o = {}) => ok() && S_.hit(k, now() + d, v, o); let idx = 0;
+  const inn = (m, lo, hi) => clampTo(m, lo, hi), ch = i => { const h = hum.chord; return h[((i % h.length) + h.length) % h.length]; }, P_ = (who, m, v, d = 0, len, o = {}) => ok() && S_.play(who, m, now() + d, len, v, o), H_ = (d, len, v, f, q = 1, to = null, f2 = 0) => ok() && S_.hiss(now() + d, len, v, f, 'bandpass', q, to, f2), K_ = (k, v, d = 0, o = {}) => ok() && S_.hit(k, now() + d, v, o); let idx = 0;
   const snd = {
     lift(n) { H_(0, .8, .05, n === 'rug' ? 420 : n === 'hem' ? 700 : 1100, .9, .25, n === 'hem' ? 1500 : 2200); [1, 2, 3, 4].forEach((i, j) => P_('harp', inn(ch(i), 50, 80) + (n === 'light' ? 12 : 0), .20 + j * .02, j * .11)); },
     under(n) { H_(0, .7, .05, 500, .9, .2, 260); P_('cello', inn(ch(0), 38, 48), .26, .05, 1.8, { attack: .3, release: .8 }); if (n === 'lace') P_('glasses', inn(ch(3), 62, 77), .2); },
