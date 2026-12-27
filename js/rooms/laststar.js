@@ -1,11 +1,13 @@
 // The far end of time. One star is left, about the size of an orange, and you've got it.
-// Whatever it shines on is there. Whatever it doesn't isn't, and that goes for shadows too.
+// Whatever it shines on is there. Whatever it doesn't isn't, and that goes for shadows too, and for the backs of things.
+// So a wall's only a wall while you light it. Everybody else is down to candles, and each of those keeps a small round of the world going.
 import * as THREE from '../lib/three.module.js';
 import { Build, V, rnd, curve } from '../build.js';
 import { at, mat } from '../kit.js';
 import { xf } from '../props.js';
+import { Figure } from '../roam.js';
 import { line as bars, chords, sing } from '../score.js';
-export const info = { lights: 2 };
+export const info = { lights: 1 };
 export const print = [0x11142b, 0x3b3f70, 0xc4683c, 0xf4bd78, 0xfaf4e8];
 // a tune for one small person and nobody else. It's played on a thumb piano, over a cello that's hardly moving. The very high note's the star
 const WALK = bars(`a4 . f#4 d4 . - | e4 . f#4 a4 . - | b4 . a4 f#4 . d4 | e4 . . . . - | a4 . f#4 d4 . a3 | b3 . d4 f#4 . - | g4 . f#4 e4 . c#4 | d4 . . . . -
@@ -16,36 +18,44 @@ export const band = { bpm: 46, level: 3.3, beats: 6, wet: .9, cut: 6400, cast: {
     if (n < 32 && (n > 0 || e > 2)) sing(S, 'kalimba', WALK, b, e, t, s, n < 16 ? .46 : .38, { ring: 1 }); if (n > 15 && n < 32 && e % 3 === 0) S.play('harp', c[e ? 1 : 0] + 12 * (e ? 2 : 1), t + .02, undefined, .16);
     if (e === 0 && n % 4 === 2) S.play('violin', n % 8 === 2 ? 86 : 81, t, s * 15, .045, { attack: 3, release: 4, vib: 6 }); } };
 export const says = [["This is the last star. Try not to drop it."], ["Same star. It's a bit smaller."]];
-const TAU = Math.PI * 2, PI = Math.PI, E = (x, y, z) => new THREE.Euler(x, y, z), mix = (a, b, t) => a + (b - a) * t, sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const TAU = Math.PI * 2, PI = Math.PI, E = (x, y, z) => new THREE.Euler(x, y, z), mix = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => x < a ? a : x > b ? b : x, near_ = a => Math.atan2(Math.sin(a), Math.cos(a)), sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // ---- the drawing
 // uRoomT: x how far the light reaches, y how far the new night has got, z how dark the line is, w 1 when everything is there at once
 // uRoomU: xy where the star is on the page, zw where the new night starts
 // uTwist: x how much the line breathes, y your outline, z 1 when the new night is everywhere, w 1 when you can be seen
-// Nothing is one line. It winds out from the star and never stops; close in, it swells until it shuts, and that's night.
+// uCa: the candles, and how far each one's light goes. uNC: how many are worth asking about
+// uFq: x 1 while the star's having a look round (that's the shadow map), y how far it looks, z how big the map is, w how far off you are from the camera
+const NC = 14, TH = 2.5; // the map is everything the star can see, all in one round picture with straight down in the middle. TH is how far up from there it goes
 const NOTHING = hit => `
   vec2 pc_=gl_FragCoord.xy/uPx-uRoomU.xy;float r_=length(pc_)+1e-3;vec2 u_=pc_/r_;
   float s0_=(r_+(vn(u_*1.5+vec2(r_*.0042,3.))-.5)*r_*.17+(vn(u_*4.3+vec2(9.,r_*.013))-.5)*(4.+r_*.03))/7.4;
   float g_=length(vec2(dFdx(s0_),dFdy(s0_)))+1e-5;float dl_=abs(fract(s0_+atan(pc_.y,pc_.x)/6.28318)-.5)/g_;
-  vec3 rd_=normalize(vP-uCam),ts_=uLP[0].xyz-uCam;float tc_=clamp(dot(ts_,rd_),0.,length(vP-uCam));float dn_=length(rd_*tc_-ts_)/uRoomT.x;
-  float N_=smoothstep(1.20,.72,dn_+(vn(u_*3.1+r_*.012)-.5)*.14)${hit ? '*(1.-smoothstep(.985,.90,rg_))' : ''};
+  vec3 rd_=normalize(vP-uCam),ts_=uLP[0].xyz-uCam;float far_=length(vP-uCam),tc_=clamp(dot(ts_,rd_),0.,far_);float dn_=length(rd_*tc_-ts_)/uRoomT.x;
+  float wo_=(vn(u_*3.1+r_*.012)-.5)*.14;float N_=smoothstep(1.20,.72,dn_+wo_)${hit ? '*(1.-smoothstep(.985,.90,rg_))' : ''};
+  for(int i=0;i<${NC};i++){if(float(i)>=uNC)break;vec3 e_=uCa[i].xyz-uCam;float t_=clamp(dot(e_,rd_),0.,far_);N_=max(N_,smoothstep(1.34,.80,length(rd_*t_-e_)/uCa[i].w+wo_*2.4));}
   float cv_=.075+.05*sin(r_*.012-uTime*.5)*uTwist.x+2.*pow(N_,1.7);float hw_=.5*cv_/g_,sh2_=smoothstep(.90,.97,N_);
   float li_=smoothstep(hw_+.55,hw_-.55,dl_)*mix(.40*uRoomT.z,1.,smoothstep(.02,.25,N_));
   float nL_=mix(1.3,.02,step(dl_,hw_-2.3*uPx));float nI_=mix(li_,-.24*smoothstep(1.,.0,.5/g_-dl_)*(1.-.6*smoothstep(.6,.2,dn_)),sh2_);
   vec3 hu_=mix(vec3(1.),uLC[0].rgb/max(uLC[0].r,1e-3),.62);vec3 nP_=vec3(.955,.965,1.)/hu_;`;
+const NEAREST = `float cd_=9.,cr_=1.;vec3 cs_=vec3(0.,1.,0.);for(int i=0;i<${NC};i++){if(float(i)>=uNC)break;vec3 e=uCa[i].xyz-vP;float d=length(e)/uCa[i].w;if(d<cd_){cd_=d;cs_=e;cr_=uCa[i].w;}}`;
 const THERE = `{
-  vec3 sl_=uLP[0].xyz-vP;float D_=length(sl_);sl_/=D_;float nd_=dot(n,sl_);nd_=max(nd_,-nd_*trans);float q_=vn3(vP*9./max(uRoomT.x,18.)+7.)-.5;
-  float rg_=D_/uRoomT.x+q_*.12,in_=smoothstep(1.0,.975,rg_),sh_=shadow(vP,n);
+  vec3 sl_=uLP[0].xyz-vP;float D_=length(sl_);sl_/=D_;float nd_=dot(n,sl_);nd_=max(nd_,-nd_*trans);float q_=vn3(vP*9./clamp(uRoomT.x,18.,60.)+7.)-.5;
+  float rg_=D_/uRoomT.x+q_*.12,in_=smoothstep(1.0,.975,rg_),sh_=rg_<1.12&&uRoomT.w<.5?fish(vP,n):1.;
   float ex_=in_*smoothstep(.0,.07,nd_+q_*.12)*smoothstep(.42,.58,sh_),ei_=smoothstep(1.10,.92,rg_)*smoothstep(-.12,.05,nd_+q_*.12)*smoothstep(.35,.6,sh_);
-  if(thr){ex_=smoothstep(1.32,1.28,rg_-q_*.12);ei_=ex_;}if(you)ex_=0.;ex_=max(ex_,uRoomT.w);ei_=you?0.:max(ei_,uRoomT.w);
-  float at_=uLC[0].w/(1.+D_*D_/(uLP[0].w*uLP[0].w));float T_=1.-(1.-exp(-at_*max(0.,(nd_+.1)/1.1)*uExp))*alb;float tt_=smoothstep(.30,.94,T_)*hs*smoothstep(1.1,2.1,sp*uPx);
-  ink=max(ink*in_,strokes(D_,dot(vP,normalize(cross(sl_,vec3(.31,.9,.13)))),tt_,sp,idv*.7)*smoothstep(.02,.12,tt_))*ei_;${NOTHING(1)}
-  float k_=1.-ex_;alb*=ex_;emis*=ex_;spec*=ex_;lift=lift*ex_+nL_*k_;ink=max(ink,nI_*k_);if(k_>.5&&ink<=0.)ink=nI_;pig=mix(mix(vec3(1.),pig,pa),nP_,k_);pa=1.;lineS*=max(ex_,you?max(.8*in_,uTwist.y):.16*in_)*(thr?.7:1.);hs=0.;}`;
+  float cl_=cd_*cr_;vec3 ce_=cs_/max(cl_,1e-3);float cn_=dot(n,ce_);cn_=max(cn_,-cn_*trans);float cq_=cd_+q_*.20,ci_=smoothstep(1.,.96,cq_),cx_=ci_*smoothstep(.0,.07,cn_+q_*.12),cj_=smoothstep(1.08,.92,cq_)*smoothstep(-.12,.05,cn_+q_*.12);
+  if(thr){ex_=smoothstep(1.32,1.28,rg_-q_*.12);ei_=ex_;cx_=smoothstep(1.32,1.28,cd_);cj_=cx_;}
+  if(uRoomT.w<.5&&!you&&!gnd){if(thr){if(max(ex_,cx_)<.5)discard;}else{if(rg_>1.&&cq_>1.)discard;if(max(ex_,cx_)<.5&&(thru||vZ<uFq.w))discard;}}
+  float yi_=you?ink:0.;if(you){ex_=0.;cx_=0.;}ex_=max(ex_,uRoomT.w);ei_=you?0.:max(max(ei_,cj_),uRoomT.w);
+  float ca_=3.4/(1.+pow(cl_/(cr_*.52),2.)),cT_=1.-exp(-ca_*max(0.,(cn_+.1)/1.1)*uExp);
+  float at_=uLC[0].w/(1.+D_*D_/(uLP[0].w*uLP[0].w));float T_=1.-(1.-exp(-at_*max(0.,(nd_+.1)/1.1)*uExp))*alb;if(cx_>ex_){D_=cl_;sl_=ce_;T_=1.-cT_*alb;}float tt_=smoothstep(.30,.94,T_)*hs*smoothstep(1.1,2.1,sp*uPx);
+  ink=max(ink*max(max(in_,ci_),uRoomT.w),strokes(D_,dot(vP,normalize(cross(sl_,vec3(.31,.9,.13)))),tt_,sp,idv*.7)*smoothstep(.02,.12,tt_))*ei_;${NOTHING(1)}
+  float a_=max(ex_,cx_),k_=1.-a_;lift=lift*a_+alb*cT_*cx_*(1.-.85*ex_)+nL_*k_;alb*=ex_;emis*=a_;spec*=ex_;if(you)nI_*=.0;ink=max(ink,nI_*k_);if(k_>.5&&ink<=0.)ink=nI_;if(you)ink=yi_;pig=mix(mix(vec3(1.),pig,pa),nP_,k_);pa=1.;lineS*=max(a_,you?max(.8*in_,uTwist.y):.16*in_)*(thr?.7:1.);hs=0.;}`;
 // a small box of paints. Red is for the thread, and for hardly anything else
 const COL = [[1, .97, .90, .97], [1, .90, .70, .90], [1, .10, .07, .80], [1, .70, .26, .80], [.34, .46, .86, .66], [.55, .50, .62, .16], [.90, .60, .34, .62], [.52, .66, .40, .60], [1, .66, .56, .88], [.80, .82, .90, .62], [1, .78, .34, .82], [.70, .16, .14, .42], [1, .84, .70, .92], [.30, .36, .62, .30], [.72, .46, .28, .55], [.75, .86, .90, .84]];
-const L_ = (d, w) => `line(${d},${w})`;
-const SOLID = `if(uRoomT.y>0.&&uTwist.z<.5){vec2 g0=gl_FragCoord.xy/uPx-uRoomU.zw;float rg=length(g0);if(texture(uWords,gl_FragCoord.xy/uTile).b<.5||rg*(.86+.28*vn(g0/max(rg,1.)*2.+3.))>uRoomT.y-6.)discard;}bool you=false,thr=false;trans=0.;sp=5.2;int M_=int(vK.z),C_=int(fract(vK.z)*16.);vec4 ct_=vec4[16](${COL.map(c => `vec4(${c.map(x => x.toFixed(3)).join()})`).join()})[C_];pig=ct_.rgb;alb=ct_.a;pa=.92;float nr_=smoothstep(260.,60.,vZ);if(M_==0&&C_==7){lineS*=.15;alb=.9;pig=vec3(.80,.92,.45);hs=.4;}
-  if(M_==15)you=uTwist.w<.5;else if(M_==22){thr=true;emis=1.15;hs=0.;ink=line(abs(fract(uv.x*1.6+uv.y)-.5),.09)*.5*smoothstep(150.,60.,vZ);}
+const SOLID = `${NEAREST}if(uRoomT.y>0.&&uTwist.z<.5){vec2 g0=gl_FragCoord.xy/uPx-uRoomU.zw;float rg=length(g0);if(texture(uWords,gl_FragCoord.xy/uTile).b<.5||rg*(.86+.28*vn(g0/max(rg,1.)*2.+3.))>uRoomT.y-6.)discard;}bool you=false,thr=false,thru=false,gnd=false;trans=0.;sp=5.2;int M_=int(vK.z),C_=int(fract(vK.z)*16.);vec4 ct_=vec4[16](${COL.map(c => `vec4(${c.map(x => x.toFixed(3)).join()})`).join()})[C_];pig=ct_.rgb;alb=ct_.a;pa=.92;float nr_=smoothstep(260.,60.,vZ);if(M_==0&&C_==7){lineS*=.15;alb=.9;pig=vec3(.80,.92,.45);hs=.4;}
+  if(M_==15){you=uTwist.w<.5;if(C_==2)ink=line(abs(fract(uv.x*26.)-.5),.10)*.75*step(uv.y,9.);else if(C_==4)ink=line(abs(fract(uv.y*3.)-.5),.09)*.7;else if(C_==5)ink=1.;else if(C_==3)ink=max(line(abs(uv.x-.75),.0022)*step(.05,uv.y),line(abs(uv.y-.055),.004)*step(.35,fract(uv.x*60.)))*.85;}
+  else if(M_==22){thr=true;emis=1.15;hs=0.;ink=line(abs(fract(uv.x*1.6+uv.y)-.5),.09)*.5*smoothstep(150.,60.,vZ);}
   else if(M_==1){float g=vn(vec2(uv.x*.6,uv.y*9.+vn(vec2(uv.x*.4,3.))*2.+vK.y));ink=line(abs(fract(g*5.)-.5),.05)*.55*smoothstep(.35,.6,vn(vec2(uv.x*1.3,uv.y*5.)))*nr_;alb*=1.12-.24*g;}
   else if(M_==2){trans=.35;alb*=.92+.14*vn(vP.xy*.6);}
   else if(M_==3){trans=.35;vec2 g=step(.5,fract(uv));float k=g.x+g.y;alb=mix(.97,.62,k*.5);pig=mix(vec3(1.,.97,.9),ct_.rgb,k*.5);ink=k>1.5?.25*step(.5,fract((uv.x+uv.y)*6.)):0.;}
@@ -55,8 +65,14 @@ const SOLID = `if(uRoomT.y>0.&&uTwist.z<.5){vec2 g0=gl_FragCoord.xy/uPx-uRoomU.z
     vec2 c=(uv-vec2(.60,.10))/vec2(.32,.34);if(c.x>0.&&c.x<1.&&c.y>0.&&c.y<1.){vec2 f=c*9.;float b=step(.68,h21(floor(f)+3.));alb=b>.5?.08:.97;ink=max(line(.5-abs(fract(f.x)-.5),.05),line(.5-abs(fract(f.y)-.5),.05))*.8;}}
   else if(M_==8){float g=vn(vec2(uv.x*1.4,uv.y*13.+vK.y));ink=line(abs(fract(g*4.)-.5),.08)*.6;alb*=1.1-.3*g;}
   else if(M_==9){float g=vn(vec2(uv.x*7.,uv.y*30.));ink=smoothstep(.62,.72,g)*.6;}
-  else if(M_==10){float r=floor(uv.y/1.05);vec2 q=vec2(uv.x/2.5+mod(r,2.)*.5,uv.y/1.05);vec2 f=abs(fract(q)-.5);float jt=max(line(.5-f.x,.030),line(.5-f.y,.07));float h=h21(floor(q));ink=jt*.75;if(C_==11){pig=vec3(.84,.50,.40);alb=.62;}alb*=.80+.34*h;if(h>.93)alb*=.6;alb=mix(alb,min(1.,ct_.a*1.35),jt*.0);}
+  else if(M_==10||M_==26){thru=true;float r=floor(uv.y/1.05);vec2 q=vec2(uv.x/2.5+mod(r,2.)*.5,uv.y/1.05);vec2 f=abs(fract(q)-.5);float jt=max(line(.5-f.x,.030),line(.5-f.y,.07));float h=h21(floor(q));ink=jt*.75;if(C_==11){pig=vec3(.84,.50,.40);alb=.62;}alb*=.80+.34*h;if(h>.93)alb*=.6;if(M_==26&&!gl_FrontFacing){vec2 w=vec2(uv.x,uv.y)/vec2(3.6,4.4);float o=mod(floor(w.y),2.)*.5;vec2 c=fract(vec2(w.x+o,w.y))-.5;c.x*=.82;float a=atan(c.y,c.x),l=length(c);float pt=.20+.07*cos(a*5.+1.57);alb=l<pt?.96:.66;pig=l<.07?vec3(1.,.72,.28):l<pt?vec3(1.,.74,.62):vec3(.50,.62,.86);ink=max(line(abs(l-pt),.012),line(abs(l-.07),.012))*.7;ink=max(ink,line(abs(c.x+.10*sin(c.y*9.)),.010)*step(c.y,-.2)*.7);if(uv.y<4.6){alb=.94;pig=vec3(1.,.93,.80);ink=max(line(abs(uv.y-4.5),.10),line(abs(fract(uv.x/2.4)-.5)-.47,.02))*.7;if(uv.y<1.2){alb=.8;ink=line(abs(uv.y-1.1),.1);}}}}
   else if(M_==11){spec=1.;alb*=.9;}
+  else if(M_==25){thru=true;float y=uv.y,x=uv.x;alb=.50;pig=vec3(.78,.20,.16);if(y>.80){pig=vec3(1.,.93,.80);alb=.9;}ink=max(max(line(abs(y-.80),.008),line(abs(y-.34),.006)),max(line(abs(fract(x*2.)-.5)-.49,.004),line(abs(y-.06),.01)))*.8;float gd=line(abs(y-.30),.007)+line(abs(y-.84),.005);if(gd>.5){alb=1.;pig=vec3(1.,.80,.36);ink=0.;}
+    vec2 w=vec2((fract(x)-.5)*8.6,(y-.58)*22.);float wi=max(abs(w.x)-3.1,abs(w.y)-3.6);{vec2 e=vec2(max(0.,abs(w.x)-2.3),max(0.,abs(w.y)-2.8));wi=length(e)-.8;}float id=floor(x)+uMorph.x;float h=h11(id*1.37+2.);if(wi<.55){alb=.95;pig=vec3(1.,.82,.42);ink=line(abs(wi-.5),.05);}if(wi<0.){emis=1.1;alb=.3;pig=vec3(1.,.80,.40);ink=line(abs(wi+.08),.07);float cu=step(2.05+.25*sin(w.y*1.3),abs(w.x));if(cu>.5){pig=vec3(.86,.36,.20);emis=.7;ink=line(abs(fract(w.x*2.3)-.5),.1)*.7;}
+      // who's on it
+      vec2 p=w-vec2((h-.5)*1.4,-1.9);float b=9.;if(h<.86){b=min(length((p-vec2(0.,1.9))*vec2(1.05,.92))-.78,length((p+vec2(0.,1.2))*vec2(.80,.62))-1.5);float k=fract(h*7.31);if(k<.26)b=min(b,max(abs(p.y-2.65)-.16,abs(p.x)-1.25)),b=min(b,max(abs(p.y-3.1)-.5,abs(p.x)-.72));else if(k<.45)b=min(b,length((p-vec2(.5,2.7))*vec2(.9,1.))-.55);else if(k<.60)b=min(length((p-vec2(0.,1.2))*vec2(1.,.8))-.9,min(length((p-vec2(-.7,2.0))*vec2(1.6,.8))-.45,length((p-vec2(.7,2.0))*vec2(1.6,.8))-.45)),b=min(b,length((p-vec2(.75,.95))*vec2(.8,1.3))-.6);else if(k<.74)b=min(b,length((p-vec2(1.1,.4))*vec2(1.1,.92))-.55),b=min(b,max(abs(p.x)-.95,abs(p.y-2.35)-.25));}if(cu<.5&&b<0.){emis=0.;alb=.04;ink=0.;hs=0.;}}}
+  else if(M_==27){vec4 tx=texture(uPage,uv);alb=.97-.05*vn(uv*vec2(60.,40.));pig=vec3(1.,.955,.86);ink=smoothstep(.42,.62,1.-tx.r)*.96;if(tx.g>tx.b+.2){pig=vec3(1.,.16,.10);alb=.8;ink=0.;}hs=.5;}
+  else if(M_==28){vec2 w=uv;float k=abs(fract(w.x)-.5);alb=.90;pig=vec3(.80,.88,.98);spec=1.2;float ov=length((vec2(fract(w.x)-.5,w.y-.5))*vec2(2.5,2.2));if(ov>.92){pig=vec3(1.,.70,.24);alb=.82;spec=.5;float sc=vn(vec2(w.x*26.,w.y*17.));ink=max(line(abs(ov-.96),.02),line(abs(sc-.5),.04)*.6);}else ink=line(abs(fract((w.x*3.+w.y*2.)*2.)-.5),.012)*.4;}
   else if(M_==12){float cu=smoothstep(.02,.0,abs(uv.x-.5)-.5+.62*pow(max(0.,1.-uv.y),.5)*.0+.0);float k=abs(uv.x-.5)*2.;float dr=smoothstep(.42+.30*sin(uv.y*2.6),.46+.30*sin(uv.y*2.6),k);float fo=vn(vec2(uv.x*42.,uv.y*2.));alb=mix(.07,.93-.25*fo,dr);pig=mix(vec3(.4,.5,.9),vec3(1.,.95,.85),dr);ink=dr*line(abs(fract(uv.x*17.+.3*sin(uv.y*4.))-.5),.05)*.6;spec=1.-dr;}
   else if(M_==13){vec2 q=(uv-.5)*vec2(1.6,2.);float bg=1.;alb=.60-.12*vn(q*6.);pig=vec3(1.,.82,.55);
     for(int i=0;i<2;i++){float s=i==0?-1.:1.;vec2 p=q-vec2(s*.42,.18+.05*s);float hd=length(p*vec2(1.12,.92))-.17;float bo=length((p+vec2(0.,.78))*vec2(1.,.72))-.42;float nk=max(abs(p.x)-.06,abs(p.y+.2)-.14);float b=min(min(hd,bo),nk);if(b<0.){alb=hd<0.?.96:s<0.?.16:.84;if(hd<0.&&(p.y>.05-.35*abs(p.x+s*.05)))alb=.12;}ink=max(ink,line(abs(b),.008));if(hd<0.){vec2 e=vec2(abs(p.x)-.06,p.y+.0);ink=max(ink,step(length(e),.014));ink=max(ink,line(abs(length(p-vec2(0.,-.03))-.06),.007)*step(p.y,-.065));}}
@@ -90,7 +106,8 @@ const SOLID = `if(uRoomT.y>0.&&uTwist.z<.5){vec2 g0=gl_FragCoord.xy/uPx-uRoomU.z
 `;
 export const surf = {
   130: SOLID + THERE,
-  131: `bool you=false,thr=false;trans=0.;sp=6.;float dr=length(uLP[0].xyz-vP)/uRoomT.x+.05*(vn(vP.xz*9./uRoomT.x)-.5);alb=mix(1.02,.80,smoothstep(.30,.62,dr))*mix(1.,.60,smoothstep(.76,.98,dr));pig=vec3(1.,.93,.82);pa=.5;float pb=vn(vP.xz*vec2(.55,2.1));ink=smoothstep(.86,.89,pb)*.45*smoothstep(170.,70.,vZ)*smoothstep(.25,.45,uPx);` + THERE,
+  131: `${NEAREST}bool you=false,thr=false,thru=false,gnd=true;trans=0.;sp=6.;float dr=length(uLP[0].xyz-vP)/uRoomT.x+.05*(vn(vP.xz*9./clamp(uRoomT.x,18.,60.))-.5);dr=min(dr,cd_+.10*(vn(vP.xz*.5)-.5));alb=mix(1.02,.80,smoothstep(.30,.62,dr))*mix(1.,.60,smoothstep(.76,.98,dr));pig=vec3(1.,.93,.82);pa=.5;float pb=vn(vP.xz*vec2(.55,2.1));ink=smoothstep(.86,.89,pb)*.45*smoothstep(260.,90.,vZ)*smoothstep(.25,.45,uPx);
+  if(uFs2.w>0.){vec2 g=vP.xz-uFs2.xy;float cx=abs(g.x)/uFs2.z;float ed=uFs2.w*pow(max(0.,1.-cx*cx),.62)*(1.+.16*sin(g.x*.19)+.09*sin(g.x*.47+1.));float cz=7.*sin(g.x*.045);if(cx<1.&&abs(g.y-cz)<ed)discard;}` + THERE,
   132: `${NOTHING(0)}alb=0.;lift=nL_;ink=nI_;pig=nP_;pa=1.;hs=0.;lineS=0.;chk=0.;
   if(uRoomT.y>0.){vec2 sc_=gl_FragCoord.xy/uTile;float mk=uTwist.z>.5?1.:texture(uWords,sc_).b;vec2 e_=1.3*uPx/uTile;float ol=0.;if(uTwist.z<.5){float a0=texture(uWords,sc_+vec2(e_.x,0.)).b+texture(uWords,sc_-vec2(e_.x,0.)).b+texture(uWords,sc_+vec2(0.,e_.y)).b+texture(uWords,sc_-vec2(0.,e_.y)).b;ol=step(.5,a0)*step(a0,3.5);}
     vec2 g0=gl_FragCoord.xy/uPx-uRoomU.zw;float rg=length(g0)*(.86+.28*vn(g0/max(length(g0),1.)*2.+3.));
@@ -105,8 +122,21 @@ export const surf = {
   134: `vec2 q=uv*2.-1.;float r=length(q),a=atan(q.y,q.x)+uTime*.05;float s=a/6.28318*18.;float id=floor(s);float od=mod(id,2.);float w=(od>.5?.10*sin(r*26.-uTime*3.):0.);float x=abs(fract(s)-.5+w);float tp=od>.5?.74:1.;float th=(od>.5?.25:.30)*(1.-smoothstep(.30,tp,r));if(r<.30||x>th||r>tp)discard;emis=2.;pig=mix(vec3(1.,.92,.62),vec3(1.,.60,.18),smoothstep(.35,.9,r));pa=1.;hs=0.;lineS=0.;alb=0.;`,
   // what's left when a candle goes out
   135: `vec2 q=vec2((uv.x-.5)*20.,uv.y*30.);float t=uTile.x,y=q.y,top=uTile.y,g=smoothstep(.5,9.,y);float x1=(sin(y*.62-t*1.5)*.85+sin(y*1.45-t*2.3+1.)*.30)*g*(.30+y*.085),x2=x1+smoothstep(4.,13.,y)*(.9+.5*sin(y*.7-t*1.2))*sin(y*.5-t*.9+2.);float fd=smoothstep(top,top-9.,y)*smoothstep(uGlow-.5,uGlow+1.5,y);float w1=(.085-.050*smoothstep(0.,22.,y))*fd,w2=.05*fd;float a=max(step(abs(q.x-x1),w1),step(abs(q.x-x2),w2)*step(5.,y));if(a<.5||fd<.12)discard;alb=0.;lift=1.3;pig=vec3(1.);pa=0.;hs=0.;lineS=0.;chk=0.;ink=.9;`,
+  // a candle in a jam jar, from any distance
+  136: `vec2 q=uv*2.-1.;q.x*=1.;float r=length(q),a=atan(q.y,q.x)+.13;float s=a/6.28318*10.,x=abs(fract(s)-.5);vec2 f=vec2(q.x*(1.+.25*sin(uTime*7.+vK.y)),q.y+.06);float fl=length(vec2(f.x*2.3,f.y>0.?f.y*.95:f.y*1.7))-.24;float th=.22*(1.-smoothstep(.38,1.,r));if(fl>0.&&(r<.36||x>th))discard;emis=2.3;pig=fl<0.?mix(vec3(1.,.97,.80),vec3(1.,.74,.30),smoothstep(-.20,.0,fl)):vec3(1.,.72,.30);pa=1.;hs=0.;lineS=0.;alb=0.;`,
+  // where you've been
+  137: `vec2 q=(uv-.5)*vec2(1.25,2.);float b=length((q-vec2(0.,.30))*vec2(1.,.72))-.36;b=min(b,length((q+vec2(0.,.52))*vec2(1.,.95))-.27);if(b>0.||(abs(q.y+.13)<.10)||(b<-.07&&fract(q.y*5.)<.34))discard;alb=0.;lift=.0;pig=vec3(1.);pa=0.;hs=0.;lineS=0.;ink=0.;`,
 };
-export const cut = { 130: `if(int(vK.z)==18||int(vK.z)==19)discard;`, 134: `discard;`, 135: `discard;` };
+// what the star can't see past. The second half throws away anything that got stretched on its way round the edge of the map
+const ROUND_ = `if(uFq.x>.5){vec3 q=vN;float d=length(q)+1e-4,th=acos(clamp(-q.y/d,-1.,1.));vec2 m=q.xz/max(1e-4,length(q.xz))*th/${TH.toFixed(2)};if(th>${(TH + .1).toFixed(2)}||distance(m,gl_FragCoord.xy/uFq.z*2.-1.)>.10)discard;}`;
+export const cut = { 130: `int M_=int(vK.z);if(M_==18||M_==19||M_==12)discard;${ROUND_}`, 134: `discard;`, 135: `discard;`, 136: `discard;`, 137: `discard;` };
+const EYE = { // goes in every material here
+  vhead: `uniform vec4 uFq,uFs;`,
+  vworld: `if(uFq.x>.5){vec3 q=w.xyz-uFs.xyz;float d=length(q)+1e-4,th=acos(clamp(-q.y/d,-1.,1.));vec2 h=q.xz/max(1e-4,length(q.xz));N=q;w=vec4(h.x*th/${TH.toFixed(2)},h.y*th/${TH.toFixed(2)},-d/uFq.y,1.);}`,
+  fhead: `uniform vec4 uFq,uCa[${NC}],uFs2;uniform float uNC;uniform highp sampler2DShadow uFi;
+float fish(vec3 p,vec3 n){vec3 q=p-uLP[0].xyz;float d=length(q);q+=n*(.12+d*.012);float e=length(q),th=acos(clamp(-q.y/e,-1.,1.));if(th>${(TH - .04).toFixed(2)})return 1.;vec2 u=.5+.5*q.xz/max(length(q.xz),1e-4)*th/${TH.toFixed(2)};float z=(e-.10-d*.008)/uFq.y;if(z>=1.)return 1.;
+  float a=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))*6.28,r=1.2/uFq.z,s=0.;for(int i=0;i<5;i++){float f=float(i);s+=texture(uFi,vec3(u+vec2(cos(a+f*2.4),sin(a+f*2.4))*sqrt((f+.5)/5.)*r,z));}return s/5.;}`,
+};
 
 // ---- the things
 const SWAY = `if(k.w>0.&&k.z<18.){float a_=k.w;p.z+=a_*(sin(p.x*.31+p.y*.22-uTime*1.5)+.5*sin(p.x*.8-uTime*2.3));p.y+=a_*.12*sin(p.x*.5-uTime*1.9);}`;
@@ -126,15 +156,34 @@ const one = f => { const b = new Draw(); f(b); return b.done(); };
 const thread = (b, pts, n = 80, w = 0) => { b.m(22, 2, w); b.tube(curve(pts.map(p => Array.isArray(p) ? V(...p) : p), n), .19, { seg: 7 }); };
 const patch = (b, x, z, r, C, y = .32) => { const n = b.count; b.m(18, C); b.geo(new THREE.CircleGeometry(r * 1.35, 40).rotateX(-PI / 2), at(x, y, z), 130); for (let i = n; i < b.count; i++) { b.t[i * 2] = b.p[i * 3] - x; b.t[i * 2 + 1] = b.p[i * 3 + 2] - z; b.k[i * 4 + 3] = r; } };
 
-function child(G) {
-  G.coat = one(b => { b.m(15, 3); const pr = []; for (let i = 0; i <= 26; i++) { const t = i / 26; pr.push([(2.2 - 1.0 * Math.pow(t, .8)) * (t > .9 ? 1 - (t - .9) * 3.2 : 1), 2.7 + 5.5 * t]); }
-    b.lathe(pr, 40, new THREE.Matrix4().makeScale(1, 1, .86), 130, (a, y, r) => .18 * Math.sin(a * 7 + 1) * Math.pow(1 - (y - 2.7) / 5.5, 1.5)); b.m(15, 4); b.lathe([[.9, 7.7], [1.18, 8.0], [1.12, 8.5], [.8, 8.7]], 24, null, 130); b.m(15, 3);
-    b.sheet((u, v) => { const a = (u - .5) * 2.4 + PI, r = 1.05 + .75 * Math.sin(v * PI); return V(Math.cos(a) * r, 8.5 - 1.7 * v, Math.sin(a) * r * .95); }, 14, 8);
-    b.m(15, 12); b.ball(.15, 9.35, 0, 1.12, [1, 1.06, .94]); b.ball(1.25, 9.2, 0, .2, null, .5);
-    b.m(15, 2); b.lathe([[1.2, 9.5], [1.32, 9.6], [1.32, 9.95], [1.2, 10.05], [1.16, 10.3], [.95, 10.75], [.5, 11.05], [.05, 11.12]], 30, mat(V(1.45, .32, 0), E(0, 0, .15)), 130, (a, y) => y > 9.5 && y < 10.05 ? .04 * Math.sin(a * 24) : 0); b.geo(new THREE.IcosahedronGeometry(.52, 2), at(-.25, 11.5, 0), 130); });
-  G.leg = one(b => { b.m(15, 13); b.rod(V(0, 0, 0), V(0, -2.2, 0), .52, { seg: 12 }); b.m(15, 7); b.lathe([[.62, -1.6], [.68, -1.7], [.60, -1.9], [.56, -3.0], [.62, -3.5]], 18, null, 130); b.ball(.42, -3.42, 0, .62, [1.5, .72, .95], .7); });
-  G.arm = one(b => { b.m(15, 3); b.tube([V(0, 0, 0), V(0, .3, 0), V(0, .62, 0), V(0, .84, 0)], t => .62 - .16 * t, { seg: 12 }); b.m(15, 2); b.ball(0, .95, 0, .5, [1, .22, .9], .6); });
+// you. Everything's modelled looking along -z. The last number in m() says which limb it is, and the shader does the walking
+const SHO = [1.08, 7.3, 0], HIP = [.62, 4.0];
+const KID = `{float l_=floor(k.w+.5);k.w=0.;if(uFq.x>.5&&(l_==5.||l_==3.))p=vec3(0.,6.,0.);
+  else if(l_==1.||l_==2.){vec2 a=l_<1.5?uKid[0].xy:uKid[0].zw;float h=smoothstep(2.75,1.95,p.y)*a.y;vec2 q=p.yz-vec2(2.35,0.);mat2 K=mat2(cos(h),-sin(h),sin(h),cos(h));q=K*q;n.yz=K*n.yz;p.yz=q+vec2(2.35,0.);q=p.yz-vec2(${HIP[1].toFixed(1)},0.);mat2 H=mat2(cos(a.x),sin(a.x),-sin(a.x),cos(a.x));q=H*q;n.yz=H*n.yz;p.yz=q+vec2(${HIP[1].toFixed(1)},0.);}
+  else if(l_==3.||l_==4.){float s=l_<3.5?1.:-1.;vec3 S=vec3(s*${SHO[0]},${SHO[1]},0.),T=l_<3.5?uKid[1].xyz:uKid[2].xyz,D_=T-S;float d=length(D_),h=sqrt(max(.02,5.6-d*d*.25));vec3 e=normalize(vec3(s*.55,-1.,.55));e=normalize(e-D_*dot(e,D_)/max(d*d,1e-3));vec3 C=(S+T)*.5+e*h*1.5;float t=min(p.y,1.),o=p.y-t;vec3 P=mix(mix(S,C,t),mix(C,T,t),t),G=normalize(mix(C-S,T-C,t)),A=normalize(cross(G,vec3(.1,.2,1.))),B=cross(A,G);p=P+A*p.x*s+B*p.z+G*o;n=normalize(A*n.x*s+B*n.z+G*n.y);}
+  else{if(l_==5.){float a=uKid[3].w,c=cos(a),s=sin(a);p.xz=mat2(c,-s,s,c)*p.xz;n.xz=mat2(c,-s,s,c)*n.xz;a=uKid[4].z;c=cos(a);s=sin(a);vec2 q=p.yz-vec2(8.3,0.);p.yz=mat2(c,s,-s,c)*q+vec2(8.3,0.);n.yz=mat2(c,s,-s,c)*n.yz;}
+    if(l_==6.){float w=clamp((8.2-p.y)/3.6,0.,1.);p.x+=w*(uKid[3].x+.35*sin(uTime*2.1+p.y*.9)*uKid[3].z);p.z+=w*w*uKid[3].y;p.y+=w*w*uKid[4].w;}
+    if(l_==0.){float w=clamp((6.2-p.y)/3.4,0.,1.);p.z+=w*w*uKid[4].x;p.x+=w*w*uKid[4].y;}}}`;
+function child(b) {
+  const K = 15;
+  for (const s of [-1, 1]) { const l = s < 0 ? 1 : 2, x = s * HIP[0]; b.m(K, 13, l); b.lathe([[.50, 1.7], [.52, 2.2], [.56, 3.0], [.6, 4.2]], 18, at(x, 0, 0), 130);
+    b.m(K, 7, l); b.lathe([[.0, .12], [.60, .12], [.64, .3], [.60, .7], [.56, 1.1], [.60, 1.75], [.72, 1.86], [.72, 2.02], [.60, 2.06]], 22, at(x, 0, .05), 130); b.m(K, 7, l); { const n = b.count; b.ball(x, .52, -.52, .62, [.98, .82, 1.45], .9); b.fuse(n); } b.m(K, 6, l); b.lathe([[0, 0], [.70, 0], [.72, .16], [.66, .2]], 22, mat(V(x, 0, -.38), E(0, 0, 0), V(.98, 1, 1.72)), 130); }
+  // the coat. It was somebody else's first
+  { b.m(K, 3); const pr = []; for (let i = 0; i <= 30; i++) { const t = i / 30; pr.push([(2.30 - 1.12 * Math.pow(t, .78)) * (t > .9 ? 1 - Math.pow((t - .9) * 10, 2) * .30 : 1), 2.55 + 5.5 * t]); } b.lathe(pr, 56, new THREE.Matrix4().makeScale(1.03, 1, .84), 130, (a, y) => .15 * Math.sin(a * 7 + 1) * Math.pow(Math.max(0, 1 - (y - 2.5) / 4.6), 1.4) - (y < 6 ? .22 * Math.exp(-Math.pow(near_(a - PI / 2) * 9, 2)) * Math.pow((6 - y) / 3.5, .8) : 0)); }
+  b.m(K, 6); b.sheet((u, v) => { const a = PI / 2 + (u - .5) * 1.5, r = 1.52 + .07; return V(Math.cos(a) * r * 1.03, 5.55 + .42 * v, Math.sin(a) * r * .86); }, 14, 2); for (const s of [-1, 1]) { b.m(K, 5); b.ball(s * .72, 5.76, 1.33, .17, [1, 1, .5], .5); }
+  for (const s of [-1, 1]) { b.m(K, 6); b.sheet((u, v) => { const a = (s > 0 ? 0 : PI) + (u - .5) * .8 - s * .35, r = 1.78 + .1 * v; return V(Math.cos(a) * r * 1.03, 5.2 - .55 * v, Math.sin(a) * r * .86); }, 6, 2); } for (let i = 0; i < 4; i++) { b.m(K, 5); b.ball(.16, 7.0 - i * 1.05, -(1.10 + .22 * i), .15, [1, 1, .5], .5); }
+  // scarf, and the end of the scarf
+  b.m(K, 4); { const P = Array.from({ length: 41 }, (_, i) => { const a = i / 40 * TAU * 1.35 + 1.9; return V(Math.cos(a) * (1.02 + .05 * Math.sin(a * 3)), 8.02 + .22 * i / 40 + .10 * Math.sin(a * 2), Math.sin(a) * .98); }); b.tube(P, .40, { seg: 12, flat: 1 }); }
+  b.m(K, 4, 6); b.sheet((u, v) => V(-.55 + (u - .5) * (.95 + .2 * v) + .25 * v, 8.05 - 3.5 * v, 1.12 + .62 * Math.pow(v, .7) + .10 * Math.sin(u * 7)), 6, 22); for (let i = 0; i < 6; i++) { b.m(K, 6, 6); b.rod(V(-.86 + i * .22, 4.56, 1.76), V(-.88 + i * .23, 4.05, 1.80), .055, { seg: 4, n: 2 }); }
+  // head, hat
+  { const n = b.count; b.m(K, 12, 5); b.ball(0, 9.35, -.05, 1.14, [1, 1.04, .98], 1.3); b.fuse(n); for (const s of [-1, 1]) { b.m(K, 12, 5); b.ball(s * 1.12, 9.2, .05, .24, [.6, 1, .8], .6); b.m(K, 5, 5); b.ball(s * .40, 9.22, -1.13, .105, [1, 1.35, .5], .6); } b.m(K, 12, 5); b.ball(0, 8.98, -1.17, .15, [1, .8, .8], .6); }
+  b.m(K, 2, 5); b.lathe([[1.16, 9.62], [1.34, 9.70], [1.38, 9.95], [1.34, 10.14], [1.22, 10.2]], 60, mat(V(0, .02, .02), E(.10, 0, 0)), 130, (a) => .03 * Math.sin(a * 26)); b.m(K, 2, 5); b.lathe([[1.22, 10.1], [1.24, 10.45], [1.10, 10.95], [.78, 11.35], [.36, 11.55], [.02, 11.6]], 60, mat(V(0, .02, .02), E(.10, 0, 0)), 130, (a, y, r) => .025 * Math.sin(a * 26) * r); b.m(K, 6, 5); b.geo(new THREE.IcosahedronGeometry(.62, 3), at(0, 11.95, .28), 130); { const n = b.count - new THREE.IcosahedronGeometry(.62, 3).attributes.position.count; for (let i = n; i < b.count; i++) { const o = i * 3, q = 1 + .10 * Math.sin(b.p[o] * 31) * Math.sin(b.p[o + 1] * 29 + 1) * Math.sin(b.p[o + 2] * 27); b.p[o] *= q; b.p[o + 1] = 12 + (b.p[o + 1] - 12) * q; b.p[o + 2] = .28 + (b.p[o + 2] - .28) * q; } }
+  // sleeves and mittens. Along the arm is up
+  for (const l of [3, 4]) { b.m(K, 3, l); b.lathe([[.66, -.10], [.64, .1], [.56, .5], [.60, .84], [.64, .86], [.64, .96], [.52, .97]], 20, null, 130); b.m(K, 2, l); const n = b.count; b.ball(0, 1.42, 0, .52, [.82, 1.15, .62], .9); b.ball(-.42, 1.2, 0, .24, [.8, 1.3, .8], .6); b.fuse(n); }
 }
+// a candle in a jam jar
+function jar(b) { b.m(0, 15); b.lathe([[0, .1], [1.15, .1], [1.25, .3], [1.25, 1.0]], 28, null, 130); b.m(11, 9); for (const y of [2.7, 3.0]) b.ring(at(0, y, 0).multiply(new THREE.Matrix4().makeRotationX(PI / 2)), 1.12, .09, 28, 6); b.m(11, 9); b.tube(Array.from({ length: 17 }, (_, i) => { const a = i / 16 * PI; return V(Math.cos(a) * 1.15, 3.0 + Math.sin(a) * 2.3, 0); }), .055, { seg: 5 }); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; b.m(0, 15); b.rod(V(Math.cos(a) * 1.24, .9, Math.sin(a) * 1.24), V(Math.cos(a) * 1.15, 2.7, Math.sin(a) * 1.15), .05, { seg: 4, n: 1 }); }
+  b.m(0, 0); b.lathe([[0, .2], [.52, .2], [.50, 1.45], [.42, 1.6], [.2, 1.5], [0, 1.5]], 20, null, 130, (a, y) => .05 * Math.sin(a * 3 + y * 4)); b.m(0, 0); b.tube([V(.5, 1.4, .1), V(.58, 1.0, .12), V(.56, .55, .1)], .10, { seg: 6 }); }
 // a small bare tree
 function tree(b) {
   let k = 0; const lim = 5; b.m(8, 14);
@@ -323,138 +372,223 @@ function cake(b) {
 }
 // the thread, the last time you see it
 function last(b) { b.m(22, 2, 0); b.tube(curve([[-330, 70, -330], [-190, 26, -260], [-100, 44, -212], [-60, 27, -207], [-14, 44, -190], [30, 30, -176], [66, 32.5, -168], [110, 30, -190], [178, -4, -290], [150, -50, -322], [96, -76, -330], [30, -62, -420], [-60, -92, -520], [-100, -110, -470], [-112, -60, -262], [-160, -48, -240], [-330, -90, -300]].map(p => V(...p)), 420), .62, { seg: 6 }); }
-// only the thread, sagging
-function bare(b) { thread(b, [[0, J, JZ], [5, 5.6, -3], [11, 4.9, -2.8], [17, 5.6, -3], [22, J, JZ]], 40); }
+
+// ---- where it all is. It isn't big, and if you walk off one side you come in at the other: L across, both ways
+// x, z, turn. c: the middle of the thing in its drawing. rad: how much room it takes. can: its candle, in the drawing, and how far that goes before and after it's caught properly
+const L = 900, MID = [10, -210];
+const SPOT = {
+  tree: { x: 0, z: -76, ry: 0, c: [25, -5], rad: 30, can: [31.5, 0, 2.5, 13, 21] },
+  garden: { x: 122, z: -62, ry: .28, c: [0, 0], rad: 44, can: [0, 0, 1, 15, 24] },
+  corner: { x: 78, z: -222, ry: 0, c: [37, -14], rad: 62, can: [40.5, 7.9, -31, 14, 22] },
+  platform: { x: 236, z: -178, ry: -.62, c: [0, 0], rad: 62, can: [19, 4.2, -2.5, 14, 22] },
+  crack: { x: 232, z: -312, ry: 0, c: [0, 0], rad: 140, can: [15, 0, 27, 9, 15] },
+  horse: { x: 238, z: -432, ry: 0, c: [0, 0], rad: 34, can: [2.5, 1.6, 23.5, 15, 22] },
+  library: { x: 62, z: -432, ry: .12, c: [0, 0], rad: 78, can: [-69, 13.2, -20, 14, 23] },
+  stair: { x: -64, z: -282, ry: 0, c: [0, 0], rad: 26, can: [19, 0, 9, 9, 16] },
+  darn: { x: -178, z: -412, ry: .35, c: [23, -5], rad: 32, can: [30.5, 0, 3.5, 13, 20] },
+  wash: { x: -248, z: -270, ry: .5, c: [78, -3], rad: 86, can: [53, 3.4, 0, 13, 21] },
+  table: { x: -112, z: -158, ry: .15, c: [26, -7.5], rad: 32, can: [30.3, 7.6, -8.2, 14, 22] },
+  hill: { x: -232, z: -66, ry: .3, c: [75, -10], rad: 92, can: [50, 0, 6, 12, 20] },
+};
+const TURN = Object.fromEntries(Object.entries(SPOT).map(([k, s]) => [k, [Math.cos(s.ry), Math.sin(s.ry)]]));
+// from a spot's drawing to the world, and back
+const W = (k, x, y, z) => { const s = SPOT[k], [c, n] = TURN[k], X = x - s.c[0], Z = z - s.c[1]; return [s.x + X * c + Z * n, y, s.z - X * n + Z * c]; };
+const IN = (k, x, z) => { const s = SPOT[k], [c, n] = TURN[k], X = x - s.x, Z = z - s.z; return [X * c - Z * n + s.c[0], X * n + Z * c + s.c[1]]; };
+const CAKE = [-160, -22]; // the end of the thread, and which way's right from there is just right
+const CRACK = { len: 128, w: 17 }, crack = x => { const c = Math.abs(x) / CRACK.len; return c >= 1 ? 0 : CRACK.w * Math.pow(1 - c * c, .62) * (1 + .16 * Math.sin(x * .19) + .09 * Math.sin(x * .47 + 1)); }, crackz = x => 7 * Math.sin(x * .045);
+// the thread, from one thing to the next. It hangs about on the ground in between
+function threads(b) {
+  const link = (A, B, bow = 0) => { const dx = B[0] - A[0], dz = B[2] - A[2], l = Math.hypot(dx, dz), P = [A], n = Math.max(2, Math.round(l / 24)); for (let i = 1; i < n; i++) { const t = i / n, w = Math.sin(t * PI) * bow * l + 7 * Math.sin(t * 9 + l) * Math.sin(t * PI), e = Math.min(1, Math.min(t, 1 - t) * n * .55); P.push([A[0] + dx * t - dz / l * w, e >= .55 ? .28 : 2.2, A[2] + dz * t + dx / l * w]); } P.push(B); thread(b, P, Math.round(l * .34)); };
+  const i = k => W(k, 0, J, JZ), o = (k, w) => W(k, w, J, JZ);
+  link([0, .4, 6], i('tree'), .12); link(o('tree', 48), i('corner'), -.10); link(o('corner', 62), W('platform', -38, 5.2, 9), .08); link(W('platform', 34, 5.2, 9), W('crack', -8, .4, 34), -.14);
+  thread(b, [W('crack', -8, .4, 34), W('crack', -9.5, 1.4, 22), W('crack', -9, 5.6, 17), W('crack', -8.5, 4.6, 0), W('crack', -9, 5.6, -17), W('crack', -9.5, 1.4, -24), W('crack', -6, .4, -38)], 70);
+  link(W('crack', -6, .4, -38), W('horse', -8, .3, 34), .1); link(W('horse', -8, .3, 34), W('library', 66, .4, 20), .12); thread(b, [W('library', 66, .4, 20), W('library', 58, 3.4, 14), W('library', 30, 3.0, 18), W('library', 1, 1.6, 30), W('library', -1.2, 1.5, -20), W('library', -4, 3.2, -44), W('library', -18, .4, -52), W('library', -52, .4, -50)], 160);
+  link(W('library', -52, .4, -50), W('darn', 46, J, JZ), .1); link(W('darn', 0, J, JZ), W('wash', 156, 7, JZ), -.12); link(W('wash', 0, 7, JZ), i('table'), -.2); link(o('table', 52), [CAKE[0] + 28, .4, CAKE[1] - 22], .24); thread(b, [[CAKE[0] + 28, .4, CAKE[1] - 22], [CAKE[0] + 10, .3, CAKE[1] + 10], [CAKE[0] - 14, .4, CAKE[1] + 5], [CAKE[0] - 24, J, CAKE[1]]].map(p => p), 50);
+}
+// ---- things that weren't here before
+// a flat bit of wall from A to B, cut up small so its shadow comes out straight. M and C: what it's made of
+const flat = (b, M, C, A, B, y0, y1, nu = 8, nv = 5) => { const n = b.count, l = Math.hypot(B[0] - A[0], B[1] - A[1]); b.m(M, C); b.sheet((u, v) => V(A[0] + (B[0] - A[0]) * u, y0 + (y1 - y0) * v, A[1] + (B[1] - A[1]) * u), nu, nv); for (let i = n; i < b.count; i++) { b.t[i * 2] *= l; b.t[i * 2 + 1] = b.p[i * 3 + 1]; } return b; };
+const GW = 31, GH = 21; // the garden wall: how far out it is, and how high
+function walls(b) {
+  const R = GW, H = GH, t = .9, P = [[-R, -R], [R, -R], [R, R], [-R, R]];
+  for (let i = 0; i < 4; i++) { const A = P[i], B = P[(i + 1) % 4], nx = Math.sign(A[0] + B[0]), nz = Math.sign(A[1] + B[1]); for (const s of [-1, 1]) flat(b, 10, 11, [A[0] + nx * t * s, A[1] + nz * t * s], [B[0] + nx * t * s, B[1] + nz * t * s], 0, H, 12, 6);
+    for (let k = 0; k < 15; k++) { const u = (k + .5) / 15, x = mix(A[0], B[0], u), z = mix(A[1], B[1], u), w = R * 2 / 15 - .14; b.m(9, 1); b.geo(new THREE.CylinderGeometry(1.75, 1.75, w, 10, 1, false, 0, PI).rotateZ(PI / 2).rotateX(-PI / 2).scale(1, .62, 1), at(x, H, z, nz ? 0 : PI / 2), 130); } }
+  for (const [x, z] of P) { b.m(10, 11); b.box(V(x, H / 2 + .4, z), V(4.2, H + .8, 4.2), 130); b.m(9, 1); b.box(V(x, H + 1.2, z), V(5.2, .9, 5.2), 130); b.m(9, 1); b.ball(x, H + 3.3, z, 1.7); b.m(9, 1); b.lathe([[1.5, 1.6], [.8, 1.9], [.7, 2.2], [1.1, 2.3]], 20, at(x, H, z), 130); }
+}
+// a hall porter's chair. It's as big as a door, which is handy
+function tallchair(b) { // stands on the ground, facing +z
+  const w = 4.3, H = 13.6, arch = (r, y0) => { const s = new THREE.Shape(); s.moveTo(-r, y0); s.lineTo(-r, H); s.absarc(0, H, r, PI, 0, true); s.lineTo(r, y0); s.lineTo(-r, y0); return s; };
+  b.m(0, 11); b.geo(new THREE.ExtrudeGeometry(arch(w, 2.2), { depth: .7, bevelEnabled: true, bevelSize: .12, bevelThickness: .12, bevelSegments: 2, curveSegments: 28 }), at(0, 0, -2.9), 130);
+  b.m(1, 14); b.tube([...Array.from({ length: 6 }, (_, i) => V(-w - .1, 2.2 + i * 2.2, -2.5)), ...Array.from({ length: 25 }, (_, i) => { const a = PI - i / 24 * PI; return V(Math.cos(a) * (w + .1), H + Math.sin(a) * (w + .1), -2.5); }), ...Array.from({ length: 6 }, (_, i) => V(w + .1, H - i * 2.2, -2.5))], .34, { seg: 8 });
+  for (const s of [-1, 1]) { b.m(0, 11); b.sheet((u, v) => { const y = 4.6 + (H - 4.4) * v, d = 4.6 * (1 - .52 * sstep(.35, .5, v)) * (1 - .5 * sstep(.8, 1, v)); return V(s * (w - .1 + .25 * Math.sin(u * 2)), y, -2.4 + d * u); }, 8, 16); b.m(0, 11); b.tube(curve([V(s * (w - .1), 8.1, -2.2), V(s * (w + .1), 8.2, .4), V(s * (w + .1), 8.0, 2.2), V(s * (w + .1), 7.3, 2.6)], 16), .62, { seg: 12 }); b.m(0, 11); b.sheet((u, v) => V(s * (w + .02), 2.3 + 5.6 * v, -2.3 + 4.5 * u), 4, 4); }
+  b.m(0, 11); { const n = b.count; b.geo(new THREE.SphereGeometry(1, 28, 14).scale(w - .2, .85, 2.75), at(0, 4.9, .1), 130); b.fuse(n); } b.m(0, 11); b.box(V(0, 3.3, .0), V(w * 2 - .1, 2.2, 5.1), 130);
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 4 - j % 2; i++) { b.m(11, 10); b.ball((i - (3 - j % 2) / 2) * 1.9, 7.4 + j * 2.1, -2.06, .17, [1, 1, .6], .4); }
+  for (const x of [-1, 1]) for (const z of [-2.4, 2.2]) { b.m(1, 14); b.lathe([[.18, 0], [.42, .3], [.3, .7], [.45, 1.3], [.5, 2.3]], 14, at(x * (w - .4), 0, z), 130); }
+}
 export function geo(art, Q) {
   const G = {}, g = new Build(); g.as(131).geo(new THREE.PlaneGeometry(6000, 6000).rotateX(-PI / 2), null, 131); G.ground = g.done();
   const s = new Build(); s.geo(new THREE.SphereGeometry(3000, 24, 16), null, 132); G.none = s.done();
-  const o = new Build(); o.geo(new THREE.SphereGeometry(1, 32, 24), null, 133); G.star = o.done(); const y = new Build(); y.geo(new THREE.PlaneGeometry(2, 2), null, 134); G.rays = y.done(); const m = new Build(); m.geo(new THREE.PlaneGeometry(20, 30).translate(0, 15, 0), null, 135); G.smoke = m.done(); child(G);
-  const T = { tree, robin, table: breakfast, bike: bicycle, wheel, rope: tightrope, wash: washing, whale, eye: whaleEye, corner, phone, receiver, mountain, darn, needle, strand, cake, bare, last, peer, upstairs }; for (const k in T) G[k] = one(T[k]);
+  const o = new Build(); o.geo(new THREE.SphereGeometry(1, 32, 24), null, 133); G.star = o.done(); for (const [k, n] of [['rays', 134], ['flame', 136], ['print', 137]]) { const y = new Build(), p = new THREE.PlaneGeometry(2, 2); if (n === 137) p.rotateX(-PI / 2); y.geo(p, null, n); G[k] = y.done(); } const m = new Build(); m.geo(new THREE.PlaneGeometry(20, 30).translate(0, 15, 0), null, 135); G.smoke = m.done();
+  const T = { child, jar, threads, tree, robin, table: breakfast, bike: bicycle, wheel, rope: tightrope, wash: washing, whale, eye: whaleEye, corner, phone, receiver, hill: mountain, darn, needle, strand, cake, last, peer, upstairs, walls, tallchair }; for (const k in T) G[k] = one(T[k]);
   return G;
 }
-// how wide each thing is, and where you'd stop to look
-const WIDE = { tree: 48, table: 52, bike: 56, wash: 156, corner: 62, phone: 38, mountain: MT.w, darn: 46, cake: 48, bare: 22 };
-const STOP = { tree: [5], table: [15], bike: [20], wash: [24, 74], corner: [27], phone: [11], mountain: [48], darn: [12] };
-const ORDER = ['tree', 'table', 'bike', 'darn', 'wash', 'corner', 'phone', 'mountain'];
-const WARM = [1, .86, .62];
+const WARM = [1, .86, .62], X_AXIS = V(1, 0, 0), UP = V(0, 1, 0);
 export function make(C, R, G) {
-  const { U, u } = C, snd = C.sound, mask = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }), res = { value: new THREE.Vector2(1, 1) }, words = { value: mask.texture }; R.bin.push(mask);
-  const S = { kinds: [130], noShadow: 1, fog: 0, vobj: SWAY, uniforms: { uTile: res, uWords: words } }, D = V(), W = V();
-  R.add(G.none, { kinds: [132], noShadow: 1, fog: 0, uniforms: { uTile: res, uWords: words } }, 1); const ground = R.add(G.ground, { kinds: [131], noShadow: 1, fog: 0 }, 1);
-  const star = R.add(G.star, { kinds: [133], noShadow: 1, fog: 0 }, 1), rays = R.add(G.rays, { kinds: [134], noShadow: 1, fog: 0 }, 1), smoke = R.add(G.smoke, { kinds: [135], noShadow: 1, fog: 0, tile: [0, 0] }, 1);
-  const kid = new THREE.Group(); R.scene.add(kid); R.add(G.coat, S, 0, kid); const legs = [-.62, .62].map(z => { const m = R.add(G.leg, S, 0, kid); m.position.set(0, 3.7, z); return m; }), arm = R.add(G.arm, S, 1, kid), all = [...kid.children];
-  const kid2 = kid.clone(); R.scene.add(kid2); kid2.visible = false;
-  const T = {}, bares = []; for (const k in WIDE) for (let i = 0; i < (k === 'bare' ? 7 : 1); i++) { const g = new THREE.Group(); R.scene.add(g); R.add(k === 'bike' ? G.rope : G[k], S, 0, g); g.visible = false; g.userData.k = k; if (k === 'bare') bares.push(g); else T[k] = g; }
-  const bird = R.add(G.robin, S, 0, T.tree); bird.position.set(...ROB);
-  const bk = new THREE.Group(); T.bike.add(bk); R.add(G.bike, S, 0, bk); const wh = [-5.3, 5.3].map(x => { const m = R.add(G.wheel, S, 0, bk); m.position.set(x, WH, 0); return m; });
-  const wl = new THREE.Group(); T.wash.add(wl); wl.position.set(WHALE.x, WHALE.y, JZ); R.add(G.whale, S, 0, wl); const eye = R.add(G.eye, S, 0, wl); eye.position.set(10.6, -1.5, 5.0);
-  const rc = R.add(G.receiver, S, 0, T.phone), nd = R.add(G.needle, S, 0, T.darn), st = R.add(G.strand, S, 1, T.darn), eyeAt = V(), up = V(0, 1, 0), dq = new THREE.Quaternion();
-  const look = new THREE.Vector4(0, 0, 0, 0), who = new THREE.Vector4(0, 0, 0, 0), peer = R.add(G.peer, { ...S, uniforms: { ...S.uniforms, uMorph: { value: look } } }, 0, T.darn), upst = R.add(G.upstairs, { ...S, uniforms: { ...S.uniforms, uMorph: { value: who } } }, 0, T.corner);
-  // where it all is, once it's all there: x, y, z, turn, tilt
-const SKY = { table: [-72, 33, -205, .35, .10, 26, 8], corner: [122, -66, -330, -.62, -.05, 37, 24], tree: [-118, -52, -250, .4, .12, 24, 14], mountain: [-104, -166, -560, .25, .05, 75, 0], bike: [64, 40, -165, -.35, -.10, 0, 8] }, last = new THREE.Group(); last.add(R.add(G.last, S, 0)); R.scene.add(last);
-  // where everything has got to
-  const sp = V(), hand = V(), cam_ = { x: 0, d: 84, y: 17, l: 11 }; let life, px, vx, face, turn, walk, R_, wide_, lit, chain, turnN, end, et, flare, wasHeld, count, hush_, bob;
-  const now = () => snd.on && snd.c ? snd.c.currentTime + .03 : 0;
-  const say_ = f => { const t = now(); if (t) f(t); };
-  const label = x => { const w = document.getElementById('wing'); if (w) w.textContent = x; };
-  const greet = { tree: () => snd.bird(4), bike: t => { for (const d of [0, .16]) { snd.tone(2093, t + d, .9, .035, 'sine', snd.band, .003, .85); snd.tone(2637, t + d, .7, .02, 'sine', snd.band, .003, .65); } }, phone: t => { for (const d of [0, .4, 2, 2.4]) for (let i = 0; i < 7; i++) snd.tone(i % 2 ? 960 : 1180, t + d + i * .045, .05, .022, 'triangle', snd.band, .004, .03); }, wash: t => { const o = snd.tone(150, t + 5, 3.4, .09, 'sine', snd.band, .8, 1.6); o.frequency.setValueAtTime(150, t + 5); o.frequency.exponentialRampToValueAtTime(92, t + 6.4); o.frequency.exponentialRampToValueAtTime(210, t + 8.2); }, mountain: t => { for (let i = 0; i < 9; i++) snd.hiss(t + i * .42, .03, .10, 2600, 'bandpass', 6); }, table: t => { for (const d of [0, .22]) snd.tone(3100, t + d, .5, .02, 'sine', snd.band, .002, .45); }, darn: t => snd.hiss(t, 1.2, .05, 900, 'bandpass', 2, .5, 2200), corner: t => { snd.drum(t, .10, 210); snd.drum(t + .24, .10, 210); snd.drum(t + .48, .10, 210); } };
-  // ---- what they do when you poke them. The number's how long ago you did it
-  const ago = { star: 99, kid: 99, bike: 99, bird: 99, phone: 99, darn: 99, door: 99, whale: 99 }, sv = V(), roll = {}, at_ = V(), spot = (k, x, y, z) => at_.set(x, y, z).add(T[k].position); let dropped = 0, tugs = 0, chirp = 0;
-  const swing = (t, a, f, d) => a * Math.sin(t * f) * Math.exp(-t * d), hump = (a, b, c, d, x) => sstep(a, b, x) * (1 - sstep(c, d, x));
-  const song = () => say_(t => { const o = snd.tone(150, t, 3.4, .10, 'sine', snd.band, .25, 1.6); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(92, t + 1.2); o.frequency.exponentialRampToValueAtTime(230, t + 3.0); });
-  const poked = (k, wait, f) => { if (ago[k] < wait) return; ago[k] = 0; f?.(); };
-  const things = [
-    { on: () => !end, p: sp, r: () => 1.6 + 2 * flare, f: () => { if (flare < .3) poked('star', 2.8, () => { dropped = 0; sv.set(face * 5.5, C.calm ? 5 : 13, 2.5); say_(() => snd.whoosh(.5)); }); } },
-    { on: () => !end && ago.star > 2.6, p: () => at_.copy(kid.position).setY(6.2 + bob), r: 2.7, f: () => poked('kid', .75, () => say_(t => snd.pluck(74, t, .2))) },
-    { k: 'phone', p: () => spot('phone', 18.4, 9.2, -5.6), r: 2.8, f: ring }, { k: 'phone', p: () => spot('phone', ...REC), r: 2.6, f: ring },
-    { k: 'bike', p: () => at_.copy(bk.position).add(T.bike.position).setY(bk.position.y + 4.5), r: 7, f: () => poked('bike', 2.6, () => say_(greet.bike)) },
-    { k: 'tree', p: () => spot('tree', ROB[0], ROB[1] + 1, ROB[2]), r: 2.4, f: () => poked('bird', 1.8, () => snd.bird(5)) },
-    { k: 'darn', p: () => spot('darn', TEAR.X, TEAR.Y, TEAR.Z), r: 5.6, last: 1, f: () => poked('darn', 5.2, () => say_(t => { snd.tone(49, t + .1, 2.2, .16, 'sine', snd.master, .5, 1.4); snd.flutter(); })) },
-    ...[[4.6, 0], [10.5, 0], [16, 0]].map(([y]) => ({ k: 'corner', p: () => spot('corner', 28, y, -13), r: 4.2, last: 1, f: () => poked('door', 6.4, () => say_(greet.corner)) })),
-    ...[[79, 29], [95, 30], [112, 30]].map(([x, y]) => ({ k: 'wash', p: () => spot('wash', x, y, 0), r: 10, last: 1, f: () => poked('whale', 3.4, song) })),
-    ...Object.keys(SKY).map(k => ({ sky: k, p: () => at_.copy(k === 'bike' ? bk.position : T[k].position).sub(D.set(-SKY[k][5], -SKY[k][6], 0)), r: k === 'bike' ? 14 : SKY[k][5] * 1.1, f: () => { if (roll[k] < 2.2) return; roll[k] = 0; if (greet[k]) say_(greet[k]); } })),
-    { sky: 'whale', p: () => at_.copy(wl.position).add(D.set(26, 0, 0)), r: 24, last: 1, f: () => poked('whale', 3.4, song) },
-  ], live_ = [];
-  function ring() { poked('phone', 4.4, () => { say_(greet.phone); chirp = 1; C.voice.once('foryou', "It's for you.", '', 3, true); }); }
-  // it's all on the one piece of thread, so if you tug any of it the rest jumps as well
-  function tug(x) { tugs = 0; for (const m of chain) { const d = x < m.x ? m.x - x : x > m.x + m.w ? x - m.x - m.w : 0; m.pull = -d * .006; } say_(t => { snd.pluck(50, t, .5); snd.pluck(57, t + .09, .22); }); }
-  function answers(dt, calm) {
-    for (const k in ago) ago[k] += dt; for (const m of chain) { m.pull = (m.pull ?? 99) + dt; m.g.position.y = m.pull > 0 && m.pull < 2 ? swing(m.pull, calm ? .25 : .9, 15, 3.2) : 0; }
-    // through the hole
-    { const t = ago.darn; peer.visible = t < 5.2; if (peer.visible) { look.x = 22 * (1 - sstep(.05, .75, t)) - 25 * sstep(4.3, 5.1, t); look.y = 1 - hump(1.55, 1.68, 1.72, 1.92, t) - hump(3.35, 3.47, 3.5, 3.66, t) - .45 * hump(2.3, 2.45, 2.95, 3.1, t); const a = 1 - hump(2.2, 2.4, 3.1, 3.3, t); look.z = Math.max(-1.7, Math.min(1.7, (sp.x - T.darn.position.x - TEAR.X) * .13)) * a; look.w = Math.max(-2, Math.min(1.4, (sp.y - 19) * .16)) * a; } }
-    // number nine
-    { const t = ago.door; upst.visible = t > .85 && t < 5.9; who.x = 5.5 - 5.1 * sstep(1.3, 2.2, t) + 5.6 * sstep(4.4, 5.2, t); who.y = .9 + .5 * Math.sin(t * 5) * hump(1.3, 1.6, 2.1, 3, t) - 1.7 * hump(2.7, 2.95, 3.6, 3.85, t); }
-    if (chirp && ago.phone > 2.9) { chirp = 0; snd.bird(3); }
+  const { U, u } = C, snd = C.sound, low = C.Q.low, D = V(), F = V(), A = V();
+  const res = { value: new THREE.Vector2(1, 1) }, mask = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }), words = { value: mask.texture };
+  // the round picture of everything the star can see
+  const N = low ? 1024 : 2048, dt_ = new THREE.DepthTexture(N, N, THREE.UnsignedIntType); dt_.compareFunction = THREE.LessEqualCompare; dt_.minFilter = dt_.magFilter = THREE.LinearFilter; const map = new THREE.WebGLRenderTarget(N, N, { depthTexture: dt_ }), mcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); mcam.layers.set(0); R.bin.push(mask, map);
+  const ca = Array.from({ length: NC }, () => new THREE.Vector4(0, -999, 0, .1)), UN = { uTile: res, uWords: words, uFq: { value: new THREE.Vector4(0, 90, N, 0) }, uFs: { value: new THREE.Vector4() }, uFs2: { value: new THREE.Vector4(SPOT.crack.x, SPOT.crack.z, CRACK.len, CRACK.w) }, uFi: { value: dt_ }, uCa: { value: ca }, uNC: { value: 0 } };
+  const S = { kinds: [130], noShadow: 1, fog: 0, vobj: SWAY, ...EYE, uniforms: UN }, so = (more, extra = {}) => ({ ...S, ...extra, uniforms: { ...UN, ...more } });
+  R.add(G.none, { ...S, kinds: [132], vobj: '' }, 1); const ground = R.add(G.ground, { ...S, kinds: [131], vobj: '' }, 1);
+  const bare = k => ({ kinds: [k], noShadow: 1, fog: 0 }), star = R.add(G.star, bare(133), 1), rays = R.add(G.rays, bare(134), 1), smoke = R.add(G.smoke, { ...bare(135), tile: [0, 0] }, 1), string = R.add(G.strand, S, 1);
+
+  // ---- you
+  const limbs = [0, 1].map(() => Array.from({ length: 5 }, () => new THREE.Vector4())), kidOf = i => so({ uKid: { value: limbs[i] } }, { vobj: KID, vhead: EYE.vhead + 'uniform vec4 uKid[5];' });
+  const kid = R.add(G.child, kidOf(0), 0), kid2 = R.add(G.child, kidOf(1), 0); kid2.visible = false; const J_ = limbs[0];
+  // footprints
+  const NP = 44, ZERO = new THREE.Matrix4().makeScale(0, 0, 0), M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), S3 = V(), prints = R.many(G.print, bare(137), NP, (i, m) => m.copy(ZERO), 1), step_ = Array.from({ length: NP }, () => ({ x: 0, z: 0, y: 0, a: 0, t: 99 })); let pn = 0;
+  // everything else, one lot for each spot
+  const T = {}, H = {}; for (const k in SPOT) { const g = T[k] = new THREE.Group(), h = H[k] = new THREE.Group(), s = SPOT[k]; g.add(h); h.position.set(-s.c[0], 0, -s.c[1]); g.position.set(s.x, 0, s.z); g.rotation.y = s.ry; R.scene.add(g); if (G[k]) R.add(G[k], S, 0, h); }
+  const red = R.add(G.threads, S, 0), cake_ = new THREE.Group(); { const h = new THREE.Group(); h.position.set(-CK.x, 0, -CK.z); R.add(G.cake, S, 0, h); cake_.add(h); cake_.position.set(CAKE[0], 0, CAKE[1]); R.scene.add(cake_); } R.add(G.walls, S, 0, H.garden);
+  const chairs = [{ x: 0, z: 0, ry: 0, v: [0, 0], g: R.add(G.tallchair, S, 0) }];
+
+  // ---- the candles
+  const cans = Object.entries(SPOT).map(([k, s]) => ({ k, p: W(k, ...s.can), r0: s.can[3], r1: s.can[4], r: s.can[3], on: true, got: false, t: 99, ox: 0, oz: 0 })), jars = R.many(G.jar, S, cans.length, (i, m) => m.makeTranslation(...cans[i].p), 0), flames = R.many(G.flame, bare(136), cans.length, (i, m) => m.copy(ZERO), 1);
+
+  // ---- what you can bump into, stand on, or hide behind. It only counts while there's light on it
+  const box = (k, x, z, hx, hz, y0, y1, o = {}) => { const [wx, , wz] = W(k, x, 0, z), [c, n] = TURN[k]; return { k, x: wx, z: wz, c, n, hx, hz, y0, y1, far: Math.hypot(hx, hz) + 14, ...o }; }, post = (k, x, z, r, y0 = 0, y1 = 20) => { const [wx, , wz] = W(k, x, 0, z); return { k, x: wx, z: wz, r, y0, y1, far: r + 14 }; };
+  const Zh = -34, solid = [
+    ...[[0, -GW, GW, .95], [0, GW, GW, .95], [-GW, 0, .95, GW], [GW, 0, .95, GW]].map(a => box('garden', ...a, 0, GH, { wall: 1 })),
+    box('corner', 37, -14, 23.3, .7, 0, 46, { wall: 1 }), box('corner', 14, Zh, .7, 20, 0, 46, { wall: 1 }), box('corner', 60, Zh, .7, 20, 0, 46, { wall: 1 }), box('corner', 37, -54, 23.3, .7, 0, 46, { wall: 1 }),
+    post('corner', 18, -5, 1.4), post('tree', 26, -5, 1.7), box('table', 26, -7.5, 8.6, 4.8, 0, 7.4), ];
+  for (const c of chairs) { c.s = { chair: c, x: 0, z: 0, c: 1, n: 0, hx: 4.4, hz: 3, y0: 0, y1: 17.5, far: 20 }; solid.push(c.s); }
+  const decks = []; // { in(x, z) -> how high it is there, or nothing }
+
+  // ---- how things are
+  const who = new Figure({ p: [0, 0], face: 0, speed: 21, run: 1.75, accel: 9, r: 1.6, stride: 7.4, tilts: [-1.15, .12], trail: .55, near: .5, far: 1.9, up: 2.7, hop: 0, g: 70, turnTo: 10, sense: 1.25, floor });
+  const sp = V(), sv = V(), hand = V(), cam_ = V(), look_ = V(); let mode, socket, away, life, R_, flare, cup, cupOn, wantUp, wasUp, auto, held, hx, hy, drag, hopped, pressed, chase, push, through, tm, end, et, count, calm = C.calm, wide = 0, dist = 60, fed = 0, bob = 0, turnedHead = 0, last_ = 0, dropped, sup = 0;
+  const now = () => snd.on && snd.c ? snd.c.currentTime + .03 : 0, say_ = f => { const t = now(); if (t) f(t); }, label = x => { const w = document.getElementById('wing'); if (w) w.textContent = x; };
+  const carried = () => mode === 'hand', covered = () => carried() && cup > .5;
+
+  // is there light on this spot? n is the way it faces. skip is the thing it's part of
+  function lit(x, y, z, nx = 0, nz = 0, skip = null, flat_ = 0) {
+    for (const c of cans) { if (!c.on) continue; const dx = c.p[0] - x, dy = c.p[1] + 2.6 - y, dz = c.p[2] - z; if (dx * dx + dy * dy + dz * dz < c.r * c.r * .92 && dx * nx + dz * nz >= 0) return true; }
+    if (covered() || end) return false; const dx = sp.x - x, dy = sp.y - y, dz = sp.z - z; if (dx * dx + dy * dy + dz * dz > R_ * R_ * .94 || dx * nx + dz * nz < 0 || (flat_ && dy < 0)) return false;
+    for (const o of solid) if (o !== skip && !o.r && !o.off && hides(o, x, y, z)) return false; return true;
   }
-  // ---- the thread: whatever the light reaches is strung on it, and whatever the light leaves is taken off
-  const width = k => WIDE[k];
-  function hang(k, x0, dir) { const g = k === 'bare' ? bares.find(b => !b.visible) : T[k]; if (!g) return null; g.visible = true; const flip = k === 'cake' && dir < 0; g.scale.x = flip ? -1 : 1; g.position.set(flip ? x0 + width(k) : x0, 0, 0); if (k !== 'bare') { count++; const f = greet[k]; if (R.t > .5 && f) say_(f); } return { k, x: x0, w: width(k), g, dir }; }
-  function pick(dir) { if (dir < 0 && chain[0] && chain[0].x > -70 && turnN < 3) return 'bare'; if (!end && life < (turnN < ORDER.length ? .17 : .40) && dir === face) return 'cake'; if (flare > .3) return 'bare'; const free = k => !T[k].visible; if (dir > 0 && turnN < ORDER.length) { while (turnN < ORDER.length) { const k = ORDER[turnN++]; if (free(k)) return k; } } const f = ORDER.filter(k => free(k) && k !== lit); return f.length ? f[Math.floor(C.rng() * f.length)] : 'bare'; }
-  function string() { const a = sp.x - R_ * 1.12, b = sp.x + R_ * 1.36; for (let i = chain.length - 1; i >= 0; i--) { const m = chain[i]; if (m.x > b + 1 || m.x + m.w < sp.x - R_ * 1.36 - 1) { if (m.k === 'cake' && end) continue; m.g.visible = false; if (m.k !== 'bare') lit = m.k; chain.splice(i, 1); } }
-    if (end) return; let n = 0; while (chain.length && chain[chain.length - 1].x + chain[chain.length - 1].w < b && n++ < 12) { const l = chain[chain.length - 1]; if (l.k === 'cake') break; const m = hang(pick(1), l.x + l.w, 1); if (!m) break; chain.push(m); } n = 0; while (chain.length && chain[0].x > sp.x - R_ * 1.36 && n++ < 12) { const l = chain[0]; if (l.k === 'cake') break; const k = pick(-1), m = hang(k, l.x - width(k), -1); if (!m) break; chain.unshift(m); } }
-  function page(v, out) { D.copy(v).project(C.cam); const r = u.uRes.value, p = U.uPx.value; out[0] = (D.x * .5 + .5) * r.x / p; out[1] = (D.y * .5 + .5) * r.y / p; return out; } const pg = [0, 0];
-  const band_ = (v, s) => { if (snd.c && snd.band) { const t = snd.c.currentTime; snd.band.gain.cancelScheduledValues(t); snd.band.gain.setTargetAtTime(v, t, s); } };
-  return { own: true, show: 260, press: 'brighter', star: sp,
-    touch: () => { live_.length = 0; for (const o of things) if (o.sky ? end === 3 && et > 7 : o.k ? !end && T[o.k].visible && o.p().distanceTo(sp) < R_ * 1.25 : o.on()) live_.push(o); return live_; },
-    poke(h) { if (end) return true; if (h.sky || h.p.y < .8 || h.p.distanceTo(sp) > R_ * 1.15) return false; tug(h.p.x); return false; },
+  function hides(o, x, y, z) { // does it stand between the star and there?
+    const ax = sp.x - o.x, az = sp.z - o.z, bx = x - o.x, bz = z - o.z; if (Math.min(ax * ax + az * az, bx * bx + bz * bz) > 4900) return false; const ux = ax * o.c - az * o.n, uz = ax * o.n + az * o.c, vx = bx * o.c - bz * o.n, vz = bx * o.n + bz * o.c; let t0 = .001, t1 = .985;
+    for (const [p, d, lo, hi] of [[ux, vx - ux, -o.hx, o.hx], [uz, vz - uz, -o.hz, o.hz], [sp.y, y - sp.y, o.y0, o.y1]]) { if (Math.abs(d) < 1e-6) { if (p < lo || p > hi) return false; continue; } let a = (lo - p) / d, b = (hi - p) / d; if (a > b) [a, b] = [b, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, b); if (t0 > t1) return false; } return true;
+  }
+  // how high the ground is there. Nothing at all, over the crack
+  function floor(x, z, y = 0) { let h = 0; { const [a, b] = IN('crack', x, z); if (Math.abs(b - crackz(a)) < crack(a) - .8) h = -90; } for (const d of decks) { const q = d(x, z, y); if (q != null && q > h && q <= y + 2.8 && lit(x, q + .1, z, 0, 0, null, 1)) h = q; } return h; }
+  // walls, posts and chairs. Push long enough at a wall and you put your hands round the star without thinking
+  function bump(p) {
+    push = Math.max(0, push - tm * 1.5); for (const o of solid) { if (o.off) continue; const dx = p[0] - o.x, dz = p[1] - o.z, r = who.r; if (dx * dx + dz * dz > o.far * o.far || who.y > o.y1 - 1.2 || who.y + 9 < o.y0) continue; const y = clamp(who.y + 6, o.y0 + .5, o.y1 - .5);
+      if (o.r) { const d = Math.hypot(dx, dz) || 1e-5, m = o.r + r; if (d < m && lit(o.x + dx / d * o.r, y, o.z + dz / d * o.r, 0, 0, o)) { p[0] = o.x + dx / d * m; p[1] = o.z + dz / d * m; } continue; }
+      const lx = dx * o.c - dz * o.n, lz = dx * o.n + dz * o.c; if (Math.abs(lx) > o.hx + r || Math.abs(lz) > o.hz + r) continue; const q = [lx + o.hx + r, o.hx + r - lx, lz + o.hz + r, o.hz + r - lz], i = q.indexOf(Math.min(...q)), n = [[-1, 0], [1, 0], [0, -1], [0, 1]][i], fx = i < 2 ? n[0] * o.hx : clamp(lx, -o.hx, o.hx), fz = i > 1 ? n[1] * o.hz : clamp(lz, -o.hz, o.hz), wx = o.x + fx * o.c + fz * o.n, wz = o.z - fx * o.n + fz * o.c, nx = n[0] * o.c + n[1] * o.n, nz = -n[0] * o.n + n[1] * o.c;
+      if (!lit(wx, y, wz, nx, nz, o)) { if (o.wall && Math.abs(i < 2 ? lx : lz) < (i < 2 ? o.hx : o.hz) + .2) through = .4; continue; }
+      if (o.chair) { const k = q[i] + .02; if (shove(o.chair, -nx * k, -nz * k)) continue; }
+      p[0] += nx * q[i]; p[1] += nz * q[i]; const v = -(who.v[0] * nx + who.v[1] * nz); if (o.wall && v > who.speed * .5) push += tm * 2.5; } }
+  function shove(c, x, z) { const X = c.x + x, Z = c.z + z; for (const o of solid) { if (o === c.s || o.off) continue; const dx = X - o.x, dz = Z - o.z; if (o.r) { if (Math.hypot(dx, dz) < o.r + 4) return false; continue; } const lx = dx * o.c - dz * o.n, lz = dx * o.n + dz * o.c; if (Math.abs(lx) < o.hx + 3.4 && Math.abs(lz) < o.hz + 3.4) return false; } c.x = X; c.z = Z; if (R.t > (c.rub || 0)) { c.rub = R.t + .24; say_(t => snd.hiss(t, .26, .05, 260 + 90 * C.rng(), 'bandpass', 2.2, .05)); } seat(c); return true; }
+  function seat(c) { c.g.position.set(c.x, 0, c.z); c.g.rotation.y = c.ry; Object.assign(c.s, { x: c.x, z: c.z, c: Math.cos(c.ry), n: Math.sin(c.ry) }); }
+
+  // ---- the star
+  const sockets = [];
+  function reach(out) { // where you're holding it
+    const b = who.body, f = who.face, bx = Math.sin(b), bz = -Math.cos(b), rx = Math.cos(b), rz = Math.sin(b), ax = auto > .5 ? Math.sin(R.t * .7) * .35 : clamp(held && !wantUp ? 0 : pressed.x, -1, 1), ay = auto > .5 ? .1 + Math.sin(R.t * .9) * .2 : clamp(pressed.y, -1, 1); const f_ = 3.0, r_ = 2.3;
+    out.set(who.p[0] + bx * f_ + rx * r_ + Math.cos(f) * ax * 3.4, who.y + 14.2 + ay * 2.4 + bob, who.p[1] + bz * f_ + rz * r_ + Math.sin(f) * ax * 3.4); const up = flare * flare; out.y += up * mix(30, 46, wide); out.x += bx * up * 8; out.z += bz * up * 8;
+    // not through walls
+    for (const o of solid) { if (!o.wall) continue; const dx = who.p[0] - o.x, dz = who.p[1] - o.z; if (dx * dx + dz * dz > o.far * o.far) continue; const ex = out.x - o.x, ez = out.z - o.z, ax_ = dx * o.c - dz * o.n, az = dx * o.n + dz * o.c, bx_ = ex * o.c - ez * o.n, bz_ = ex * o.n + ez * o.c, g = 1.0; if (out.y > o.y1 + 1) continue; if (o.hx > o.hz) { if (Math.abs(ax_) < o.hx + 2 && Math.abs(az) > o.hz && az * bz_ < Math.abs(az) * (o.hz + g)) { const k = (Math.abs(az) - o.hz - g) / Math.max(.01, Math.abs(az) - bz_ * Math.sign(az)); out.x = mix(who.p[0], out.x, clamp(k, 0, 1)); out.z = mix(who.p[1], out.z, clamp(k, 0, 1)); } } else if (Math.abs(az) < o.hz + 2 && Math.abs(ax_) > o.hx && ax_ * bx_ < Math.abs(ax_) * (o.hx + g)) { const k = (Math.abs(ax_) - o.hx - g) / Math.max(.01, Math.abs(ax_) - bx_ * Math.sign(ax_)); out.x = mix(who.p[0], out.x, clamp(k, 0, 1)); out.z = mix(who.p[1], out.z, clamp(k, 0, 1)); } }
+    const k = cup; if (k > 0) { D.set(who.p[0] + bx * 1.9, who.y + 6.7 + bob, who.p[1] + bz * 1.9); out.lerp(D, k); } return out; }
+  function ting(v) { say_(t => { snd.drum(t, .22 * v, 120); snd.play('kalimba', [69, 74, 78, 81][Math.floor(C.rng() * 4)], t, undefined, .34 * v); }); }
+  function letgo(x, y, z) { mode = 'air'; socket = null; sv.set(x, y, z); away = 0; cupOn = false; }
+  // throw it so that it comes down there
+  function toss(p, high = 1) { const d = Math.hypot(p.x - sp.x, p.z - sp.z), g = 62, T_ = clamp(.42 + d * .0105, .5, 1.5) * high, y = p.y + 1; letgo((p.x - sp.x) / T_, (y - sp.y) / T_ + g * T_ * .5, (p.z - sp.z) / T_); say_(t => snd.whoosh(.5)); }
+  function putdown() { let s = null, b = 17; for (const o of sockets) { if (o.off?.()) continue; const q = o.p(), d = Math.hypot(q.x - who.p[0], q.z - who.p[1]); if (d < b) { b = d; s = o; } } if (s) return into(s); letgo(Math.sin(who.body) * 9 + who.v[0] * .4, 3, -Math.cos(who.body) * 9 + who.v[1] * .4); chase = 0; }
+  function into(s) { mode = 'fly'; socket = s; away = 0; cupOn = false; A.copy(sp); this_.from = A.clone(); s.go?.(); }
+  function call() { mode = 'back'; away = 0; socket?.out?.(); socket = null; this_.from = sp.clone(); say_(t => { snd.play('kalimba', 74, t, undefined, .3); snd.play('kalimba', 81, t + .1, undefined, .26); }); }
+  const this_ = { from: V() };
+  function fly(dt) { // wherever it is, when it isn't in your hand
+    away += dt; const G_ = 62;
+    if (mode === 'air' || mode === 'floor') { const n = Math.max(1, Math.ceil(sv.length() * dt / 1.2)), h = dt / n; for (let i = 0; i < n; i++) { if (mode === 'air') sv.y -= G_ * h; sp.addScaledVector(sv, h); let g = -90; g = star_floor(sp); if (sp.y < g + 1) { sp.y = g + 1; if (sv.y < -7) { const v = Math.min(1, -sv.y / 34); ting(v); R_ *= 1 - .22 * v; sv.y *= calm ? -.3 : -.52; sv.x *= .80; sv.z *= .80; for (const s of sockets) s.near?.(); } else { sv.y = 0; mode = 'floor'; } } else if (mode === 'floor' && sp.y > g + 1.3) mode = 'air';
+        for (const o of solid) { if (o.off || sp.y > o.y1 + .6 || sp.y < o.y0) continue; const dx = sp.x - o.x, dz = sp.z - o.z, r = 1; if (dx * dx + dz * dz > o.far * o.far) continue; if (o.r) { const d = Math.hypot(dx, dz) || 1e-5; if (d < o.r + r) { const nx = dx / d, nz = dz / d, v = sv.x * nx + sv.z * nz; sp.x = o.x + nx * (o.r + r); sp.z = o.z + nz * (o.r + r); if (v < 0) { sv.x -= 1.6 * v * nx; sv.z -= 1.6 * v * nz; ting(.5); } } continue; }
+          const lx = dx * o.c - dz * o.n, lz = dx * o.n + dz * o.c; if (Math.abs(lx) > o.hx + r || Math.abs(lz) > o.hz + r) continue; const q = [lx + o.hx + r, o.hx + r - lx, lz + o.hz + r, o.hz + r - lz], j = q.indexOf(Math.min(...q)), m = [[-1, 0], [1, 0], [0, -1], [0, 1]][j], nx = m[0] * o.c + m[1] * o.n, nz = -m[0] * o.n + m[1] * o.c; if (o.y1 < 12 && sp.y > o.y1 - 2.2 && sv.y <= 0) { continue; } sp.x += nx * q[j]; sp.z += nz * q[j]; const v = sv.x * nx + sv.z * nz; if (v < 0) { sv.x -= 1.6 * v * nx; sv.z -= 1.6 * v * nz; if (v < -8) ting(.5); } } }
+      if (mode === 'floor') { const k = Math.exp(-dt * .95); sv.x *= k; sv.z *= k; if (Math.hypot(sv.x, sv.z) < 1.2) sv.set(0, 0, 0); if (g_ < -50) mode = 'air'; }
+      if (sp.y < -44) { sp.y = 92; sv.y = -20; sv.x *= .3; sv.z *= .3; const [a, b] = IN('crack', sp.x, sp.z), e = crackz(a) + (sv.z > 0 ? 1 : -1) * (crack(a) + 9); const q = W('crack', a, 0, e); sp.x = q[0]; sp.z = q[2]; C.soon(1.6, () => C.voice.once('fell', "It came down again. Lucky.", '', 3)); }
+      const d = Math.hypot(who.p[0] - sp.x, who.p[1] - sp.z); if (away > .75 && d < 3.4 && Math.abs(sp.y - who.y) < 7 && (this_.left || !this_.set)) { mode = 'back'; away = 0; this_.from = sp.clone(); } if (d > 7) this_.left = true;
+      // it doesn't like being left
+      if (d > R_ + 74) { this_.lone = (this_.lone || 0) + dt; if (this_.lone > 2.2) { if (mode === 'floor') { const k = Math.min(1, 40 / d); sv.set((who.p[0] - sp.x) * k * .9, 21, (who.p[1] - sp.z) * k * .9); mode = 'air'; C.voice.once('lone', "It doesn't like being left.", '', 3); } } } else this_.lone = 0; }
+    else if (mode === 'fly') { const q = socket.p(), k = Math.min(1, away / .62), e = k * k * (3 - 2 * k); sp.lerpVectors(this_.from, D.copy(q), e); sp.y += Math.sin(k * PI) * 7; if (k >= 1) { mode = 'in'; socket.in?.(); ting(.8); } }
+    else if (mode === 'in') { sp.copy(socket.p()); socket.step?.(dt, away); }
+    else if (mode === 'back') { const k = Math.min(1, away / .5), e = k * k * (3 - 2 * k); sp.lerpVectors(this_.from, reach(D), e); sp.y += Math.sin(k * PI) * 5; if (k >= 1) { mode = 'hand'; ting(.5); chase = 0; } } }
+  let g_ = 0; function star_floor(p) { let h = 0; const [a, b] = IN('crack', p.x, p.z); if (Math.abs(b - crackz(a)) < crack(a)) h = -90; for (const d of decks) { const q = d(p.x, p.z, p.y); if (q != null && q > h && q <= p.y + 1.2) h = q; } for (const o of solid) if (!o.r && o.y1 < 12 && !o.off) { const dx = p.x - o.x, dz = p.z - o.z, lx = dx * o.c - dz * o.n, lz = dx * o.n + dz * o.c; if (Math.abs(lx) < o.hx && Math.abs(lz) < o.hz && o.y1 <= p.y + 1.4 && o.y1 > h) h = o.y1; } return g_ = h; }
+
+  // ---- candles: how far each one reaches, and which of them you could see from here
+  const view_ = V();
+  function wicks(dt) { let n = 0; const cp = C.cam.position; C.cam.getWorldDirection(view_); cans.forEach((c, i) => { c.t += dt; const d = Math.hypot(c.p[0] - sp.x, c.p[1] + 2.6 - sp.y, c.p[2] - sp.z); if (c.on && !c.got && !covered() && !end && d < Math.min(R_ * .8, 26) && R.t > 1) { c.got = true; c.t = 0; caught(c); } if (c.got && c.on && !covered() && d < Math.max(24, R_ * .7)) fed = Math.max(fed, 1); const w = c.on ? (c.got ? c.r1 : c.r0) : 0; c.r += (w - c.r) * (1 - Math.exp(-dt * (c.on ? 2.2 : 7)));
+      c.ox = L * Math.round((who.p[0] - c.p[0]) / L); c.oz = L * Math.round((who.p[1] - c.p[2]) / L); const x = c.p[0] + c.ox, y = c.p[1] + 2.75, z = c.p[2] + c.oz, dx = x - cp.x, dz = z - cp.z, q = Math.hypot(dx, dz), r = c.r * (1 + .012 * Math.sin(R.t * 9 + i * 2)) * sstep(470, 380, q); M4.makeTranslation(x, c.p[1], z); jars.setMatrixAt(i, r > .5 ? M4 : ZERO); const s = c.on ? 2.1 * (1 + .9 * Math.exp(-c.t * 2.4)) * sstep(470, 380, q) * (c.got ? 1.15 : .85) : 0; M4.compose(D.set(x, y, z), C.cam.quaternion, S3.set(s, s, s)); flames.setMatrixAt(i, M4); if (r > .5 && n < NC && !end && dx * view_.x + dz * view_.z > -c.r - 10) ca[n++].set(x, y, z, r); c.up = q; }); UN.uNC.value = n; jars.instanceMatrix.needsUpdate = flames.instanceMatrix.needsUpdate = true; }
+  function caught(c) { count++; life = 1; say_(t => { snd.strike(); [62, 69, 74, 78].forEach((m, i) => snd.play('kalimba', m, t + .1 + i * .09, undefined, .3)); }); }
+
+  // ---- things that answer
+  const things = [];
+  const hit = (k, x, y, z) => V(...W(k, x, y, z));
+  function send(p) { if (!carried()) return false; this_.set = false; this_.left = true; toss(p); chase = R.t; return true; }
+  const me = { p: () => A.set(who.p[0], who.y + 6, who.p[1]), r: 4.6, last: 1, quiet: 1, f: () => { if (carried()) { cupOn = !cupOn; } else call(); } };
+  const it = { p: sp, r: () => 1.9 + 2 * flare, f: () => { if (!carried()) return call(); if (R.t < 1.2) return; const b = who.body; letgo(Math.sin(b) * 11, calm ? 9 : 25, -Math.cos(b) * 11); this_.set = true; this_.left = false; chase = 0; dropped ||= (C.soon(.9, () => C.voice.once('dropped', "I did say.", '', 2.6, true)), 1); } };
+
+  // ---- each step
+  const path = []; let pi = 0;
+  function steer(s, dt) { const go = { ...s.go }; let on = false; const to = (x, z, v) => { const a = Math.atan2(x - who.p[0], -(z - who.p[1])) - who.face; go.x = Math.sin(a) * v; go.y = Math.cos(a) * v; go.run = false; return near_(a); };
+    if (Math.hypot(go.x, go.y) > .1) chase = 0; else if (chase && !carried() && mode !== 'fly' && mode !== 'in' && R.t - chase > .35) { go.run = true; to(sp.x, sp.z, 1); go.run = true; on = true; } return { ...s, go, zoom: s.zoom }; }
+  function anim(dt, V_) { const st = Math.min(1, V_ / 13), ph = who.gone / who.stride * PI, a = Math.sin(ph), rn = sstep(24, 36, V_), am = (.50 + .28 * rn) * st; J_[0].set(a * am, Math.max(0, -Math.cos(ph)) * (.75 + .5 * rn) * st + .04, -a * am, Math.max(0, Math.cos(ph)) * (.75 + .5 * rn) * st + .04); bob = Math.abs(Math.cos(ph)) * (.34 + .3 * rn) * st + (st < .1 ? .05 * Math.sin(R.t * 1.7) : 0);
+    const b = who.body, bx = Math.sin(b), bz = -Math.cos(b), rx = Math.cos(b), rz = Math.sin(b), loc = (p, o, s) => { const x = p.x - who.p[0], y = p.y - who.y - bob, z = p.z - who.p[1]; let X = x * rx + z * rz, Z = -(x * bx + z * bz), dx = X - s * SHO[0], dy = y - SHO[1]; const l = Math.hypot(dx, dy, Z), m = Math.min(1, 4.5 / l); o.set(s * SHO[0] + dx * m, SHO[1] + dy * m, Z * m, 0); };
+    const hold = carried() || mode === 'back'; if (hold) { D.copy(sp); if (flare > .05) D.lerp(A.set(who.p[0] + bx * 2.6 + rx * 2, who.y + 13, who.p[1] + bz * 2.6 + rz * 2), sstep(0, .3, flare)); D.y -= 2.6 * (1 - cup); if (cup > 0) { D.x += rx * .9 * cup; D.z += rz * .9 * cup; } loc(D, J_[1], 1); } const sw = (s, o) => o.set(s * (1.75 + .1 * a), 3.75 + .5 * Math.abs(a) * st + 1.6 * rn, s * a * (1.5 + .8 * rn) * st - .5 * st - .15, 0); if (!hold) { const o = F_[0]; sw(1, o); J_[1].lerp(o, 1 - Math.exp(-dt * 9)); } if (cup > .02) { D.copy(sp); D.x -= rx * .9; D.z -= rz * .9; loc(D, F_[1], -1); } else sw(-1, F_[1]); J_[2].lerp(F_[1], 1 - Math.exp(-dt * 11));
+    J_[3].set(-.12 * a * st, .25 + 1.5 * st * (.6 + .6 * rn), .5 + st, turnedHead); J_[4].set(.10 + .32 * st * a * a - .1, .18 * a * st, mix(.02, -.16, Math.min(1, flare * 2)) + .22 * cup, .5 * st * st + .5 * rn);
+    kid.position.set(who.p[0], who.y + bob, who.p[1]); kid.rotation.set(0, -b, 0); kid.rotateX(-.05 * st - .13 * rn - .10 * cup); kid.rotateZ(.025 * a * st);
+    if (who.foot && V_ > 2) { const o = step_[pn++ % NP], sd = pn % 2 ? 1 : -1; Object.assign(o, { x: who.p[0] + rx * .7 * sd, z: who.p[1] + rz * .7 * sd, y: who.y + .36, a: b, t: 0 }); say_(t => snd.hiss(t, .05, .018 + .012 * rn, 420 + 160 * C.rng(), 'lowpass', .8, .01)); }
+    for (let i = 0; i < NP; i++) { const o = step_[i]; o.t += dt; const s = o.t < 16 ? .72 * sstep(16, 11, o.t) : 0; if (s > 0) { Q4.setFromAxisAngle(UP, -o.a); M4.compose(D.set(o.x, o.y, o.z), Q4, S3.set(s, 1, s)); prints.setMatrixAt(i, M4); } else prints.setMatrixAt(i, ZERO); } prints.instanceMatrix.needsUpdate = true; }
+  const F_ = [new THREE.Vector4(), new THREE.Vector4()];
+  // the picture the star sees
+  function gaze() { const r = C.I.r, sw = [], hid = []; UN.uFq.value.x = 1; UN.uFq.value.y = R_ * 1.25 + 14; const p = R.L[0].p; UN.uFs.value.set(p.x, p.y, p.z, 1); R.scene.traverseVisible(m => { if (m.isMesh && (m.layers.mask & 1) && m.material.userData.shadow) { sw.push(m, m.material); m.material = m.material.userData.shadow; } });
+    for (const k in T) if (T[k].visible) { const s = SPOT[k], d = Math.hypot(T[k].position.x - p.x, T[k].position.z - p.z); if (d - s.rad > R_ * 1.15) { T[k].visible = false; hid.push(T[k]); } } UN.uFi.value = null; const was = r.getRenderTarget(); r.setRenderTarget(map); r.render(R.scene, mcam); r.setRenderTarget(was); UN.uFi.value = dt_; UN.uFq.value.x = 0; for (const g of hid) g.visible = true; for (let i = 0; i < sw.length; i += 2) sw[i].material = sw[i + 1]; }
+  function page(v, out) { D.copy(v).project(C.cam); const r = u.uRes.value, p = U.uPx.value; const b = D.z > 1; out[0] = ((b ? -D.x : D.x) * .5 + .5) * r.x / p; out[1] = ((b ? -D.y : D.y) * .5 + .5) * r.y / p; return out; } const pg = [0, 0], ps = [0, 0];
+
+  return { own: true, show: 260, press: 'star', star: sp, feet: { word: 'Walk', look: 'Drag to look' }, who,
+    touch: () => [...things.filter(o => !o.on || o.on()), it, me],
+    poke(h) { if (end) return true; if (!carried()) { if (mode === 'floor' || mode === 'air') { D.copy(h.sky ? F.copy(h.o).addScaledVector(h.d, 70).setY(1) : h.p); toss(D); chase = R.t; this_.set = false; } return !h.sky; } const p = h.sky ? F.copy(h.o).addScaledVector(h.d, 110).setY(1) : h.p; const d = Math.hypot(p.x - who.p[0], p.z - who.p[1]), k = Math.min(1, 95 / d); send(D.set(mix(who.p[0], p.x, k), Math.max(0, p.y), mix(who.p[1], p.z, k)).clone()); return !h.sky; },
     enter() {
-      for (const k in ago) ago[k] = 99; for (const k in SKY) roll[k] = 99; chirp = dropped = 0; peer.visible = upst.visible = false; kid.scale.set(1, 1, 1);
-      T.wash.add(wl); T.bike.add(bk); kid2.visible = last.visible = false; all.forEach(m => { m.layers.set(m === arm ? 1 : 0); }); this.blow = 0; this.down = false; eye.visible = true;
-      for (const m of [...bares, ...Object.values(T)]) { m.visible = false; m.scale.set(1, 1, 1); m.rotation.set(0, 0, 0); m.position.set(0, 0, 0); } life = 1; px = -14; vx = 0; face = turn = 1; walk = 0; R_ = 4; wide_ = 0; lit = ''; chain = []; turnN = 0; end = 0; et = 0; flare = 0; wasHeld = false; count = 0; bob = 0; kid.visible = true; kid.scale.setScalar(1); kid.rotation.set(0, 0, 0); ground.visible = star.visible = rays.visible = true; smoke.visible = false; hush_ = 0;
-      U.uAmb.value = .004; U.uAmbC.value.set(...WARM); U.uShB.value = 4; u.uEdgeFade.value = 0; u.uNight.value = 1; u.uFog.value = 0; u.uAge.value = 0; u.uQuiet.value = 1; u.uPig.value = .7; u.uWob.value = 1.2; U.uRoomT.value.set(R_, 0, 1, 0); U.uTwist.value.set(C.calm ? 0 : 1, 0, 0, 0); U.uHoleK.value = 1;
-      sp.set(px + 5, 11.6, 5); hand.copy(sp); cam_.x = sp.x; cam_.d = 60; cam_.y = 15; cam_.l = 11; for (let i = 0; i < 2; i++) { const m = hang('bare', -22 * (i + 1), 1); chain.unshift(m); } C.hero.p.copy(sp); C.hero.speed = 0; band_(.55, .5); },
+      who.reset(); who.tilt = -.34; mode = 'hand'; socket = null; away = 0; life = 1; R_ = 1.5; flare = cup = 0; cupOn = false; wantUp = wasUp = false; auto = 0; held = false; drag = false; hopped = false; pressed = { x: 0, y: 0 }; chase = 0; push = through = 0; end = 0; et = 0; count = 0; dropped = 0; pi = 0; this_.set = false; this_.left = true;
+      Object.assign(chairs[0], { ry: .28 + PI * .92 }); { const q = W('garden', -6, 0, GW + 13); chairs[0].x = q[0]; chairs[0].z = q[2]; } chairs.forEach(seat); for (const o of step_) o.t = 99; for (const c of cans) Object.assign(c, { on: true, got: false, r: c.r0, t: 99 });
+      U.uAmb.value = .004; U.uAmbC.value.set(...WARM); u.uEdgeFade.value = 0; u.uNight.value = 1; u.uFog.value = 0; u.uAge.value = 0; u.uQuiet.value = 1; u.uPig.value = .7; u.uWob.value = 1.2; U.uRoomT.value.set(R_, 0, 1, 0); U.uTwist.value.set(calm ? 0 : 1, 1, 0, 0); U.uHoleK.value = 1; C.hero.speed = 0; smoke.visible = false; reach(sp); },
     step(dt, h, t, s) {
-      const auto = s.auto, calm = C.calm; h.speed = 0; let want = s.x * 21 * (1 - auto), held = s.flap && t > 1.2; const cake = chain.find(m => m.k === 'cake');
-      if (auto > 0) { let v = 14; for (const m of chain) if (STOP[m.k]) for (const x of STOP[m.k]) { const d = Math.abs(m.x + x - px); v = Math.min(v, 14 * (.28 + .72 * sstep(1.5, 9, d))); } want += auto * v * (t < 1.5 ? .4 : 1); const w = chain.find(m => m.k === 'wash'), g = chain.find(m => m.k === 'mountain'); if (auto > .8 && ((w && px > w.x + 62 && px < w.x + 82) || (g && px > g.x + 40 && px < g.x + 62))) held = true; }
+      auto = s.auto; tm = dt; h.speed = 0;
+      // what the button's for: hold it and the star goes up. A quick press puts it down, or picks it up. Press on the star itself and you've got your hands round it
+      if (s.jump) hopped = true; if (s.held && !held) { hx = s.px; hy = s.py; drag = false; this_.ht = 0; A.set(who.p[0], who.y + 7, who.p[1]); const q = page(A, pg), r = u.uRes.value, x = q[0] * U.uPx.value / r.x * 2 - 1, y = q[1] * U.uPx.value / r.y * 2 - 1, q2 = page(sp, pg), x2 = q2[0] * U.uPx.value / r.x * 2 - 1, y2 = q2[1] * U.uPx.value / r.y * 2 - 1, as = r.x / r.y; this_.on = !hopped && carried() && Math.min(Math.hypot((x - s.px) * as, (y - s.py) * .7), Math.hypot((x2 - s.px) * as, y2 - s.py)) < .16; }
+      if (s.held) { this_.ht += dt; if (!hopped && Math.hypot(s.px - hx, s.py - hy) > .06) drag = true; } else { pressed.x += (s.px - pressed.x) * (1 - Math.exp(-dt * 7)); pressed.y += (s.py - pressed.y) * (1 - Math.exp(-dt * 7)); } const quick = !s.held && held && this_.ht < .26 && !drag && !s.tap; held = s.held; if (quick && !end && t > .8) { if (carried()) { this_.set = true; this_.left = false; putdown(); } else call(); } if (!s.held) hopped = false;
+      const pr = held && this_.ht > .24 && !drag && !end; wantUp = pr && !this_.on && carried(); const wantCup = carried() && !end && ((pr && this_.on) || cupOn || push > .8 || through > 0); through = Math.max(0, through - dt); if (wantCup && push > .8) push = Math.max(push, .9); if (cupOn && wantUp) cupOn = false;
       // walking
-      if (cake && !end) { const cx = cake.dir > 0 ? cake.x + CK.x : cake.x + cake.w - CK.x, at_ = cx - cake.dir * 7.4; if ((at_ - px) * cake.dir < 13) { held = false; want = Math.max(-9, Math.min(9, (at_ - px) * 1.4)); face = cake.dir; if (Math.abs(at_ - px) < .35 && t > 2) { end = 1; et = 0; cake.cx = cx; } } }
-      if (end) { want = 0; held = false; } if (ago.star < 2.2) { want = 0; held = false; }
-      answers(dt, calm);
-      vx += (want - vx) * (1 - Math.exp(-dt * 4)); if (Math.abs(vx) < .05) vx = 0; px += vx * dt; if (Math.abs(vx) > 1 && !end && !(cake && want * face < 0)) face = Math.sign(vx); turn += (face - turn) * (1 - Math.exp(-dt * 7)); walk += Math.abs(vx) * dt * .36; const stride = Math.min(1, Math.abs(vx) / 8);
-      legs[0].rotation.z = Math.sin(walk) * .62 * stride; legs[1].rotation.z = -Math.sin(walk) * .62 * stride; bob = Math.abs(Math.cos(walk)) * .28 * stride + (ago.kid < .5 ? 13 * ago.kid * (1 - ago.kid / .5) * (calm ? .4 : 1) : 0); kid.position.set(px, bob, 6); kid.rotation.y = Math.acos(Math.max(-1, Math.min(1, turn))); kid.rotation.z = -.05 * turn * stride - (end === 2 ? .16 * face * sstep(0, .3, et) * sstep(1.6, .8, et) : 0) - (end ? 0 : .30 * face * hump(.35, .8, 1.5, 2.2, ago.star)); if (ago.kid < .8) kid.rotation.y += (PI / 2 - kid.rotation.y) * hump(0, .12, .5, .8, ago.kid);
+      const q = steer(s, dt), slow = 1 - .35 * cup; who.speed = 21 * slow; who.step(dt, q); const V_ = Math.hypot(...who.v);
+      if (who.y < -44) { who.y += 128; who.vy = -26; const [a, b] = IN('crack', ...who.p), e = crackz(a) + (who.v[1] <= 0 ? -1 : 1) * (crack(a) + 6), w = W('crack', a, 0, e); const mx = w[0] - who.p[0], mz = w[2] - who.p[1]; who.p[0] = w[0]; who.p[1] = w[2]; cam_.x += mx; cam_.z += mz; cam_.y += 128; look_.x += mx; look_.z += mz; look_.y += 128; if (carried()) { sp.x += mx; sp.y += 128; sp.z += mz; } C.voice.once('fall', "Down turns out to be up.", '', 3); }
+      // round the edge of the world
+      for (const [i, m] of [[0, 'x'], [1, 'z']]) { const e = who.p[i] - MID[i]; if (Math.abs(e) > L / 2 + 6) { const o = -Math.sign(e) * L; who.p[i] += o; sp[m] += o; sv; cam_[m] += o; look_[m] += o; for (const f of step_) f[m] += o; this_.from[m] += o; } }
+      for (const k in T) { const s_ = SPOT[k]; T[k].position.set(s_.x + L * Math.round((who.p[0] - s_.x) / L), 0, s_.z + L * Math.round((who.p[1] - s_.z) / L)); }
       // the star, and what it costs
-      if (held && !wasHeld) say_(() => snd.gust(2.4)); wasHeld = held; flare += ((held ? 1 : 0) - flare) * (1 - Math.exp(-dt * (held ? 2.4 : 1.7))); if (cake && !end && life > .08) life = Math.max(.08, life - dt * .07); if (!end) life = Math.max(.05, life - dt * (1 / 150 + flare / 23)); const small = mix(.42, 1, Math.sqrt(life)); const big = chain.find(m => m.k === 'mountain' && sp.x > m.x - 20 && sp.x < m.x + m.w + 20); wide_ += ((big ? 1 : 0) - wide_) * (1 - Math.exp(-dt * 2)); const bigger = chain.some(m => m.k === 'corner' && sp.x > m.x + 4 && sp.x < m.x + m.w - 4) ? (ago.door < 5.6 ? 1.52 : 1.3) : 1; let want_R = mix(27 * mix(.56, 1, life) * bigger, mix(82, 132, wide_), flare * flare); if (!end) R_ += (want_R - R_) * (1 - Math.exp(-dt * (t < 3 ? 1.6 : 5)));
-      if (!end) { const ax = auto > .5 ? Math.sin(t * .7) * .3 : s.px, ay = auto > .5 ? .12 + Math.sin(t * .9) * .22 : s.py || -s.y; hand.set(px + face * 5.2 + ax * 4.5, 11.8 + ay * 5 + bob, 5.2); const up2 = flare * flare; hand.y = mix(hand.y, mix(47, 86, wide_), up2); hand.z = mix(5.2, mix(20, 46, wide_), up2); hand.x = mix(hand.x, px + face * mix(4, 26, wide_), up2); if (ago.star < 1.55) { // dropped it
-          sv.y -= (calm ? 26 : 74) * dt; sp.addScaledVector(sv, dt); if (sp.y < .9 && sv.y < 0) { sp.y = .9; sv.y *= calm ? -.3 : -.56; sv.x *= .75; const v = Math.min(1, Math.abs(sv.y) / 16); if (v > .12) { R_ *= 1 - .30 * v; say_(t => { snd.drum(t, .3 * v, 120); snd.tone(1318, t, 1.1, .05 * v, 'sine', snd.band, .003, 1); snd.tone(1975, t, .8, .03 * v, 'sine', snd.band, .003, .75); }); } if (!dropped) { dropped = 1; C.voice.once('dropped', "I did say.", '', 2.6, true); } } }
-        else sp.lerp(hand, 1 - Math.exp(-dt * (calm ? 4 : ago.star < 2.8 ? 5 : 8))); }
-      let power = mix(5, 11, flare), glow = end ? .2 : .35, size = .92 * small * (1 + mix(1.0, 2.2, wide_) * flare);
-      // ---- the end of the thread
-      if (end) { et += dt; const cx = cake.cx, wick = W.set(cx, CK.t + 5.0, CK.z).clone(), face_ = cake.dir;
-        if (end === 1) { const k = sstep(.2, 2.6, et); hand.set(px + face_ * 5.2, 11.8, 5.2); sp.lerpVectors(hand, wick, k); sp.y += Math.sin(k * PI) * 2.2; size = mix(size, .34, k); R_ += (mix(14, 17, k) - R_) * (1 - Math.exp(-dt * 2)); if (et > 2.7 && !hush_) { hush_ = 1; C.say('Make a wish.', '', 6, true); label('blow'); } if (et > 2.4) { sp.copy(wick); size = .34 * (1 + .06 * Math.sin(t * 13)); } const dn = s.held || s.flap; if (et > 2.9 && (s.tap || (dn && !this.down))) this.blow = 1; this.down = dn; if (et > 11) this.blow = 1; if (this.blow) { this.blow = 0; end = 2; et = 0; say_(a => { snd.hiss(a, .9, .16, 700, 'bandpass', .8, .25, 420); }); band_(0, .25); } }
-        else if (end === 2) { const k = sstep(.35, .95, et); sp.copy(wick).add(D.set(face_ * .5 * Math.min(1, et * 3), 0, 0)); size = .34 * (1 - k); R_ = Math.max(.01, 17 * Math.pow(1 - k, 1.5)); power = 5 * (1 - k); glow = .35 * (1 - k); U.uRoomT.value.z = 1 - sstep(.6, 2.4, et); U.uTwist.value.y = sstep(.2, .9, et); if (k >= 1 && star.visible) { star.visible = rays.visible = ground.visible = false; for (const m of chain) m.g.visible = false; } smoke.visible = et > .5; smoke.position.set(cx, CK.t + 4.6, CK.z); smoke.material.uniforms.uTile.value.set(et, Math.min(40, (et - .5) * 11)); smoke.material.uniforms.uGlow.value = 0; if (et > 3.9) { end = 3; et = 0; this.open(cx); } }
-        else if (end === 3) { this.hi += ((s.held || s.flap ? 1 : .22) - this.hi) * (1 - Math.exp(-dt * 5)); this.wake(dt, et, t, cx); } }
-      if (end !== 3) { string(); U.uRoomT.value.x = R_; R.light(0, end ? D.copy(sp).add(V(0, .6 * sstep(.4, 2.4, end === 1 ? et : 9), 4.6 * sstep(.4, 2.4, end === 1 ? et : 9))) : sp, WARM, power, R_ * .52, glow); R.light(1, sp, WARM, 0, 1, 0); }
-      star.position.copy(sp); star.scale.setScalar(Math.max(.001, size)); rays.position.copy(sp); rays.scale.setScalar(Math.max(.001, size * (3 + .25 * Math.sin(t * 2.1))));
-      { arm.position.set(.2, 7.7, -.4); const to = W.copy(sp).sub(kid.position); if (end === 3 || (end && et > 1.4) || end === 2) to.set(1.0 * face, 5.6, .4); to.x *= Math.cos(kid.rotation.y) >= 0 ? 1 : -1; to.z *= Math.cos(kid.rotation.y) >= 0 ? 1 : -1; to.sub(arm.position); to.y -= 1.2; const L = Math.min(5.6, Math.max(2.4, to.length())); arm.scale.set(1, L, 1); arm.quaternion.slerp(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), to.normalize()), end ? 1 - Math.exp(-dt * 5) : 1); }
-      if (end !== 3) this.live(dt, t);
-      const p = U.uRoomT.value; p.x = R_;
+      flare += ((wantUp ? 1 : 0) - flare) * (1 - Math.exp(-dt * (wantUp ? 2.4 : 2.0))); cup += ((wantCup ? 1 : 0) - cup) * (1 - Math.exp(-dt * (wantCup ? 7 : 4.5))); if (wantUp && !wasUp) say_(() => snd.gust(2.4)); wasUp = wantUp;
+      life = clamp(life + dt * (fed * .16 + (cup > .6 ? .09 : 0) - (1 / 130 + flare / 26)), .10, 1); fed = Math.max(0, fed - dt * 2); const base = 29 * mix(.50, 1, life), so_ = mode === 'in' ? socket.R || 0 : 0; let want = mix(so_ || base, mix(84, 128, wide), flare * flare); if (carried()) want = mix(want, 3.6, cup); R_ += (want - R_) * (1 - Math.exp(-dt * (t < 2.5 ? 2.2 : cup > .02 ? 7 : so_ ? 1.8 : 4.5)));
+      if (carried()) { reach(hand); sp.lerp(hand, 1 - Math.exp(-dt * (calm ? 6 : 13))); } else fly(dt); wicks(dt); anim(dt, V_);
+      const small = mix(.42, 1, Math.sqrt(life)), size = (.95 * small + .05 * Math.sin(t * 13) * (life < .3 ? 1 : .3)) * (1 + mix(1, 2, wide) * flare) * mix(1, .72, cup) * (so_ ? 1.5 : 1), power = mix(5, 11, Math.max(flare, so_ ? .6 : 0)); R.light(0, sp, WARM, power * mix(1, .8, cup), Math.max(1.5, R_ * .52), .35 * mix(1, .25, cup)); U.uRoomT.value.x = R_;
+      star.position.copy(sp); star.scale.setScalar(size); rays.position.copy(sp); rays.scale.setScalar(size * (3 + .25 * Math.sin(t * 2.1)) * mix(1, .8, cup));
+      string.visible = flare > .12 && carried(); if (string.visible) { const b = who.body; F.set(who.p[0] + Math.sin(b) * 2.6 + Math.cos(b) * 2, who.y + 12.4, who.p[1] - Math.cos(b) * 2.6 + Math.sin(b) * 2); D.copy(sp).sub(F); string.position.copy(F); string.scale.set(.6, D.length(), .6); string.quaternion.setFromUnitVectors(UP, D.normalize()); }
     },
-    // everything that moves by itself
-    live(dt, t) {
-      bird.rotation.z = .10 * Math.max(0, Math.sin(t * 1.3)) + .05 * Math.max(0, Math.sin(t * 7)) * Math.max(0, Math.sin(t * .6)); bird.position.y = ROB[1] + .25 * Math.max(0, Math.sin(t * 5.2)) * Math.max(0, Math.sin(t * .45)); { const a = ago.bird, k = a < 1.8 ? hump(0, .16, 1.35, 1.7, a) : 0; bird.rotation.y = 1.25 * k; if (k) bird.position.y += (C.calm ? .4 : 1.1) * Math.abs(Math.sin(a * 9.4)) * k; }
-      const bx = 28 + 7 * Math.sin(t * .42), by = 14.35 + .3 * Math.sin((bx - 28) * .1); bk.position.set(bx, by, JZ); bk.rotation.z = .02 * Math.sin(t * 1.1); bk.rotation.x = .09 * Math.sin(t * 1.7) + (ago.bike > 3.6 ? 0 : C.calm ? swing(ago.bike, .3, 6, 1.4) : TAU * (1 - Math.cos(PI * Math.min(1, ago.bike / 1.5))) * .5 + swing(Math.max(0, ago.bike - 1.5), .5, 6, 2)); for (const w of wh) w.rotation.z = -bx / WH;
-      wl.position.y = WHALE.y + .35 * Math.sin(t * .8); wl.rotation.z = .012 * Math.sin(t * .8 + 1) + (ago.whale < 4 ? swing(ago.whale, C.calm ? .02 : .06, 3.2, .9) : 0); eye.scale.y = 1 - .92 * (hump(.1, .2, .3, .45, ago.whale) + hump(.6, .7, .8, .95, ago.whale)); if (T.wash.visible) { T.wash.updateMatrixWorld(true); W.copy(sp); eye.parent.worldToLocal(W); W.sub(eye.position).normalize(); W.z = Math.max(.55, W.z); eye.quaternion.slerp(new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), W.normalize()), 1 - Math.exp(-dt * 2.5)); }
-      rc.position.set(REC[0] + .5 * Math.sin(t * 1.1), REC[1], REC[2]); rc.rotation.set(0, t * .25, .10 * Math.sin(t * 1.1)); { const a = ago.phone, k = a < 2.8 ? hump(0, .03, .62, .75, a) + hump(2, 2.03, 2.62, 2.75, a) : 0; if (k) { rc.position.x += k * .22 * Math.sin(a * 71) * (C.calm ? .4 : 1); rc.position.y += k * (C.calm ? .2 : .9) * Math.abs(Math.sin(a * 24)); rc.rotation.z += k * (C.calm ? .1 : .4) * Math.sin(a * 48); } } const k = (t * .16) % 1, a = sstep(0, .45, k) - sstep(.55, 1, k); const e = DONE; nd.position.set(e.x + 5 - 3 * a, e.y + 3 + 6.5 * a, 1.6 + 1.6 * Math.sin(k * TAU)); nd.rotation.set(0, 0, 2.2 - .9 * a); nd.updateMatrix(); eyeAt.set(0, -.9, 0).applyMatrix4(nd.matrix).sub(e); st.position.copy(e); st.scale.set(1, eyeAt.length(), 1); st.quaternion.copy(dq.setFromUnitVectors(up, eyeAt.normalize()));
-    },
-    // you were the only thing it never lit
-    open(cx) { label('wave'); this.hi = 0; all.forEach(m => m.layers.set(4)); for (const m of [...bares, ...Object.values(T)]) m.visible = false; R.scene.add(wl, bk); wl.rotation.set(0, 0, 0); eye.quaternion.identity(); kid2.visible = last.visible = true; for (let i = 0; i < 4; i++) kid2.children[i].layers.set(0); kid2.children[1].rotation.z = .16; kid2.children[2].rotation.z = -.12; kid2.children[3].scale.set(1, 4.8, 1); kid2.children[3].position.set(.2, 7.7, -.4); kid2.children[3].quaternion.setFromUnitVectors(V(0, 1, 0), V(.62, .78, .1).normalize());
-      for (const k in SKY) if (k !== 'bike') T[k].visible = true; U.uTwist.value.set(0, 1, 0, 1); U.uRoomT.value.set(.01, .5, 0, 1); star.visible = rays.visible = ground.visible = false; say_(t => { snd.tone(73.4, t + .3, 6, .10, 'sine', snd.band, 2.2, 3); snd.tone(110, t + 1.2, 5, .06, 'sine', snd.band, 2, 2.5); }); band_(.55, 2); },
-    wake(dt, et, t) { const calm = C.calm, P0 = 5.8, P1 = calm ? 10 : 8.6, f = Math.max(1, Math.min(1.75, 1.25 / C.cam.aspect)), kx = f > 1.4 ? .56 : 1 / f, ky = f > 1.4 ? 2.1 : 1, w = this.w ||= {};
-      const grow = sstep(.5, 2.9, et); U.uRoomT.value.set(.01, .5 + 330 * grow + (et > P0 ? 4000 * sstep(P0, P1, et) : 0), 0, 1); U.uHoleK.value = 2.1 - 1.1 * sstep(P0, P1 + 2.5, et); smoke.visible = et < 3.4; smoke.material.uniforms.uTile.value.set(et + 3.9, 40); smoke.material.uniforms.uGlow.value = 34 * Math.pow(Math.min(1, et / 3.4), 1.6);
-      if (et > P0 + 1.2 && hush_ < 2) { hush_ = 2; say_(() => { snd.bells(); }); } U.uTwist.value.z = et > P1 ? 1 : 0; U.uTwist.value.y = 1;
-      R.light(0, D.set(px - 70, 90, 60), [1, .90, .72], 3.4, 420 * f, 0); R.light(1, D.set(px + 160, -90, -40), [.42, .52, 1], 1.6, 260 * f, 0);
-      ago.whale += dt; eye.scale.y = 1 - .92 * (hump(.1, .2, .3, .45, ago.whale) + hump(.6, .7, .8, .95, ago.whale)); wl.position.set(px + mix(50, -20, sstep(1, 9.5, et)) - et * .35, 7 + 2.0 * Math.sin(et * .5), -112 * f); wl.rotation.set(.34, -.10, .05 * Math.sin(et * .5 + 1)); wl.scale.setScalar(1); wl.updateMatrixWorld(true); kid2.position.set(20, 6.3, 0).applyMatrix4(wl.matrixWorld); kid2.rotation.set(0, PI + .25, .05 * Math.sin(et * .5 + 1));
-      last.position.set(px, 1.2 * Math.sin(et * .4), 0); last.scale.set(kx, ky, f); kid2.children[3].quaternion.setFromUnitVectors(up, W.set(.62 + .55 * this.hi * Math.sin(et * (C.calm ? 3 : 7)), .78, .1).normalize()); let i = 0; for (const k in SKY) { const a = SKY[k], g = k === 'bike' ? bk : T[k], n = i++; roll[k] += dt; const o_ = roll[k] < 7 ? swing(roll[k], calm ? .15 : .55, 2.6, .75) : 0; g.rotation.set(a[4] + .04 * Math.sin(et * .3 + n), a[3] + .05 * Math.sin(et * .21 + n * 2) + et * .008 + o_, o_ * .5 + a[4] * .6 + .03 * Math.sin(et * .26 + n)); D.set(-a[5], -a[6], 3).applyEuler(g.rotation); g.position.set(px + a[0] * kx, a[1] * ky + 1.4 * Math.sin(et * .4 + n * 1.7), a[2] * f).add(D); if (k === 'bike') for (const o of wh) o.rotation.z = -et * 2; }
-      if (et > P1 + 7.4) { W.copy(kid2.position).add(V(0, 6, 0)).project(C.cam); C.go(null, { x: W.x * .5 + .5, y: W.y * .5 + .5 }); } this.p0 = P0; this.p1 = P1; },
     view(cam, dt, t, snap) {
-      if (end === 3) { const P0 = this.p0 || 5.8, P1 = this.p1 || 8.6, c = sstep(0, 2.4, et), k = Math.pow(Math.min(1, Math.max(0, (et - P0) / (P1 - P0))), 2.6), k2 = 1 - Math.exp(-Math.max(0, et - P1) * .9), far = Math.max(1, Math.min(1.6, 1 / cam.aspect)); if (!this.c0) this.c0 = cam.position.clone(); const c0 = this.c0; cam.position.set(mix(c0.x, px, c), mix(mix(c0.y, 7.4, c), 6.4, sstep(0, .9, k)), mix(mix(c0.z, 34 * far, c), 7.6, k) - k2 * 16); cam.up.set(0, 1, 0); cam.fov = 40; cam.lookAt(mix(cam_.x, px, c), mix(cam_.l, 6.2, c), mix(0, -60, k)); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); page(D.set(px, 6.6, 6).clone(), pg); U.uRoomU.value.set(pg[0], pg[1], pg[0], pg[1]); res.value.copy(u.uRes.value); smoke.quaternion.copy(cam.quaternion); if (et < P1 + .1) this.cut(cam); return; } this.c0 = null;
-      const asp = cam.aspect; let near = 1, m = null; for (const c of chain) if (sp.x > c.x - 4 && sp.x < c.x + c.w + 4 && c.k !== 'bare') m = c; if (m) near = { phone: .72, table: .82, tree: .86, darn: .9, corner: 1.08, bike: .95, wash: 1, mountain: 1, cake: .74 }[m.k];
-      let d = mix(86 * near * mix(.74, 1, sstep(13, 27, R_)), mix(176, 262, wide_), flare), y = mix(17, mix(27, 40, wide_), flare), l = mix(11.5, mix(23, 37, wide_), flare), x = sp.x + face * 3 * (1 - flare); if (end === 1 || end === 2) { const k = end === 2 ? 1 : sstep(.4, 3, et); d = mix(64, 32, k); y = mix(17, 13.5, k); l = mix(11.5, 8.6, k); x = mix(sp.x, (px + chain.find(c => c.k === 'cake').cx) / 2, k); }
-      d *= asp < 1.2 ? mix(1, Math.min(1.8, 1.2 / asp), end ? .55 : 1 - .35 * flare) : 1; const e = snap ? 1 : 1 - Math.exp(-dt * (flare > .1 ? 1.5 : 1.9)); cam_.x += (x - cam_.x) * (snap ? 1 : 1 - Math.exp(-dt * 2.6)); cam_.d += (d - cam_.d) * e; cam_.y += (y - cam_.y) * e; cam_.l += (l - cam_.l) * e;
-      const sway = C.calm ? 0 : 5 * Math.sin(t * .13) * (cam_.d / 86); cam.position.set(cam_.x + sway, cam_.y, cam_.d); cam.up.set(0, 1, 0); cam.fov = 40; cam.lookAt(cam_.x, cam_.l, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); rays.quaternion.copy(cam.quaternion); smoke.quaternion.copy(cam.quaternion); page(sp, pg); U.uRoomU.value.x = pg[0]; U.uRoomU.value.y = pg[1]; res.value.copy(u.uRes.value);
+      const asp = cam.aspect, tall = asp < 1 ? Math.min(1.75, 1.05 / asp) : 1, f = who.face, fx = Math.sin(f), fz = -Math.cos(f); D.set(who.p[0], who.y, who.p[1]); const sx = sp.x - D.x, sz = sp.z - D.z, sd = Math.hypot(sx, sz), w = carried() ? 0 : sstep(170, 80, sd);
+      const want = 62 * who.out * tall * mix(1, mix(2.1, 2.7, wide), flare * flare) * mix(1, .80, cup) + w * sd * .62; dist += (want - dist) * (snap ? 1 : 1 - Math.exp(-dt * 2.4)); const k = snap ? 1 : 1 - Math.exp(-dt * 8), up = mix(7.5, mix(24, 40, wide), flare * flare); A.set(D.x + sx * w * .36, D.y + up, D.z + sz * w * .36); look_.x += (A.x - look_.x) * k; look_.z += (A.z - look_.z) * k; look_.y += (A.y - look_.y) * (snap ? 1 : 1 - Math.exp(-dt * (Math.abs(A.y - look_.y) > 30 ? 12 : 4)));
+      const c = Math.cos(who.tilt), n = Math.sin(who.tilt), sway = calm ? 0 : 1.2 * Math.sin(t * .21); cam.position.set(look_.x - fx * c * dist + Math.cos(f) * sway, Math.max(2.5, look_.y - n * dist), look_.z - fz * c * dist + Math.sin(f) * sway); cam.up.set(0, 1, 0); cam.fov = 40; cam.lookAt(look_.x + fx * 6, look_.y + (tall > 1 ? -3 : 1.5), look_.z + fz * 6); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); rays.quaternion.copy(cam.quaternion); smoke.quaternion.copy(cam.quaternion);
+      page(sp, pg); if (snap) { ps[0] = pg[0]; ps[1] = pg[1]; } const e = carried() ? 1 : 1 - Math.exp(-dt * 6); ps[0] += (pg[0] - ps[0]) * e; ps[1] += (pg[1] - ps[1]) * e; U.uRoomU.value.x = ps[0]; U.uRoomU.value.y = ps[1]; res.value.copy(u.uRes.value); cam.getWorldDirection(view_); UN.uFq.value.w = view_.dot(D.set(who.p[0], who.y + 6, who.p[1]).sub(cam.position)) - 2;
     },
-    peek: () => ({ end, et: +et.toFixed(2), life: +life.toFixed(2), px: +px.toFixed(1), R: +R_.toFixed(1), flare: +flare.toFixed(2), chain: chain.map(m => m.k).join(), cam_: Object.values(cam_).map(v => +v.toFixed(1)) }),
-    // cut you out of the page
-    cut(cam) { const r = C.I.r, y = U.uRoomT.value.y, w = Math.min(2048, res.value.x), h = Math.round(w * res.value.y / res.value.x); if (mask.width !== w || mask.height !== h) mask.setSize(w, h); words.value = null; U.uRoomT.value.y = 0; const was = r.getRenderTarget(); r.setClearColor(0, 0); cam.layers.set(4); r.setRenderTarget(mask); r.render(R.scene, cam); r.setRenderTarget(was); cam.layers.set(0); cam.layers.enable(1); words.value = mask.texture; U.uRoomT.value.y = y; },
-    shadow: () => end === 3 ? null : { at: D.copy(sp).add(V(.5, -9, -2)).clone(), fov: 132, near: mix(1.3, 6, flare), far: 420 } };
+    at: (k, x, z, f = 0) => { const q = W(k, x, 0, z); who.p[0] = q[0]; who.p[1] = q[2]; who.face = who.body = f - SPOT[k].ry; if (carried()) { reach(sp); } },
+    peek: () => ({ mode, p: who.p.map(v => +v.toFixed(1)), y: +who.y.toFixed(1), R: +R_.toFixed(1), life: +life.toFixed(2), cup: +cup.toFixed(2), count, sp: sp.toArray().map(v => +v.toFixed(1)) }),
+    shadow: () => { gaze(); return null; } };
 }
