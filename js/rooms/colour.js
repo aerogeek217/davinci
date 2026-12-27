@@ -52,11 +52,33 @@ export const print = [0x161616, 0x4c4c4c, 0x8e8e8e, 0xcccccc, 0xf0f0f0];
 // four chords, and each one's as far as you can get from the one before it. The second of a pair comes up in the quiet after the first, the way the colour does
 const WASH = [[48, 64, 67, 71], [54, 61, 66, 70], [45, 61, 64, 68], [51, 58, 67, 70]], TOPS = [[76, 79, 74], [73, 78, 70], [76, 73, 80], [74, 79, 82]];
 let on_ = 0;
-export const band = { bpm: 46, level: 1.9, beats: 6, wet: .9, cast: { pluck: 'vibes', hand: 'glasses' }, players: ['strings', 'bowvibes', 'glasses', 'flute', 'contra', 'cello', 'vibes'],
+export const band = { bpm: 46, level: 1.9, beats: 6, wet: .9, cast: { pluck: 'vibes', hand: 'glasses' }, players: ['strings', 'bowvibes', 'glasses', 'flute', 'contra', 'cello', 'vibes', 'violin', 'marimba', 'tubular', 'glock', 'trem', 'kit'],
   finger(S, y, t) { const c = WASH[on_]; S.play('vibes', c[1 + Math.floor((y * .5 + .499) * 3)] + (y > .5 ? 12 : 0), t, undefined, .34); },
-  tune(S, t, e, bar, s) { const k = bar % 24, p = Math.floor(k / 6), q = k % 6, first = q < 4, i = p % 2 ? (first ? 2 : 3) : first ? 0 : 1, c = WASH[i], T = TOPS[i]; if (q === 3 && e > 2) return; // a breath, with nothing in it
+  tune(S, t, e, bar, s) { if (MUS.up) return stroll(S, t, e, bar, s); const k = bar % 24, p = Math.floor(k / 6), q = k % 6, first = q < 4, i = p % 2 ? (first ? 2 : 3) : first ? 0 : 1, c = WASH[i], T = TOPS[i]; if (q === 3 && e > 2) return; // a breath, with nothing in it
     if (e === 0 && (q === 0 || q === 4)) { on_ = i; const len = s * (first ? 19 : 10), o = { attack: first ? 2.6 : 3.6, release: 2.4 }, v = first ? .20 : .11; S.play('contra', c[0] - 12, t, len, v * .9, o); S.play('cello', c[0], t, len, v, o); for (const m of c.slice(1)) S.play(first ? 'strings' : 'bowvibes', m, t + .1, len, v * (first ? .75 : 1.2), o); }
     if (first && q === 1 && e === 0) S.play('glasses', T[0] > 76 ? T[0] - 12 : T[0], t, s * 7, .13, { attack: 1.4, release: 1.6 }); if (first && q === 2 && (e === 0 || e === 3)) S.play('flute', T[e ? 1 : 0], t, s * (e ? 5 : 2.8), .15, { attack: .3, release: .7, vib: 8 }); if (!first && q === 5 && e === 1) S.play('glasses', T[2] > 76 ? T[2] - 12 : T[2], t, s * 4, .08, { attack: 1.2, release: 1.4 }); } };
+// The same four chords once you're up, but they go where you go. Walking brings people in and stopping sends them home.
+// Every corner's got somebody who only plays there. If she's close, nobody plays at all, and then the only note you'll hear is hers
+const HI = [[64, 67, 71, 74, 76, 79], [66, 70, 73, 75, 78, 82], [64, 68, 73, 76, 78, 80], [67, 70, 72, 75, 79, 82]], rare = k => Math.random() < k;
+function stroll(S, t, e, bar, s) {
+  const M = MUS, i = on_ = Math.floor(bar / 2) % 4, c = WASH[i], h = HI[i], half = bar % 2, q = Math.pow(1 - clamp(M.near), 1.5), mv = M.move, A = M.area, dn = M.neg ? 12 : 0, fit = (m, a, b) => { while (m < a) m += 12; while (m > b) m -= 12; return m; }, P = (who, m, d, len, v, o = {}) => { if (v * q > .006) S.play(who, m, t + d, len, v * q, o); }, slow = { attack: 1.6, release: 2.2 };
+  // the floor of it
+  if (!half && e === 0) { for (const m of c.slice(1)) P(M.neg ? 'trem' : 'strings', m - dn, .05, s * 11, (.045 + .075 * mv) * (M.sun ? 1.2 : 1) * (M.neg ? .7 : 1), slow); if (mv > .4) P('cello', c[0] < 48 ? c[0] : c[0] - 12, 0, s * 10, .10 * mv, slow); }
+  // your feet: single notes with plenty of room round them
+  const W_ = [[0, 0], [2, 3], [3, 1], [5, 4]][Math.floor(e / 2) + (half ? 1 : 0)]; if (mv > .25 && (e === 0 && !half || e === 2 || e === 5 && half || e === 4 && rare(.4))) P(M.neg ? 'bowvibes' : 'vibes', fit(h[(W_[1] + bar) % 6] - dn, 57, 86), .02, s * 2.5, (.20 + .07 * rnd(bar + e)) * mv, M.neg ? { attack: .3, release: 1.2 } : {});
+  // nobody moving. One of them says something, and nobody answers for a bit
+  if (mv < .35 && half && e === 1) P(bar % 4 === 1 ? 'flute' : 'glasses', bar % 4 === 1 ? fit(h[(bar >> 1) % 6] - dn, 62, 82) : fit(h[1 + (bar >> 1) % 3], 63, 74), 0, s * 4, bar % 4 === 1 ? .15 : .11, { attack: .5, release: 1.4, vib: 7 });
+  if (A === 'pond') { if (e % 3 === 0) P('glasses', fit(h[(e / 3 + bar) % 4], 63, 74), .1, s * 2.6, .10, { attack: .5, release: 1.2, pan: e ? .35 : -.35 }); if (e === 1 && !half) P('bowvibes', fit(h[4], 70, 88), 0, s * 6, .09, slow); }
+  if (A === 'hut') { const L = [[0, h[2] - 12, 2.6], [3, h[3] - 12, 1.3], [4, h[1] - 12, 2.5]].find(n => n[0] === e); if (L) P('cello', fit(L[1] - (half ? 0 : 0), 48, 70), .02, s * L[2], .22, { attack: .22, release: .5, vib: 10 }); if (e === 2 && half) P('marimba', fit(c[2], 52, 70), 0, 1, .20); }
+  if (A === 'ring') for (let j = 0; j < 2; j++) { const n = bar * 12 + e * 2 + j, a = n / 12 * TAU; P('vibes', fit(h[[0, 2, 4, 1, 3, 5, 4, 2, 5, 3, 1, 2][n % 12]], 60, 86), j * s / 2, s * 1.6, .13 + .05 * Math.cos(a), { pan: .7 * Math.sin(a) }); }
+  if (A === 'bell') { if (e === 0) P('tubular', fit(h[0], 72, 84), 0, 6, .10); if (e === 3 && half) P('tubular', fit(h[2], 72, 86), 0, 5, .07); if (!half && e === 0) P('contra', fit(c[0] - 12, 31, 46), 0, s * 9, .16, slow); }
+  if (A === 'sun') { const n = [[0, 0, 2], [2, 2, 1], [3, 3, 3]].find(n => n[0] === e); if (n) P('flute', fit(h[(n[1] + (half ? 2 : 0)) % 6], 66, 88), .02, s * n[2] * 1.05, .19, { attack: .14, release: .5, vib: 9 }); if (e === 0) for (const m of [c[1], c[2] + 12]) P('strings', fit(m, 60, 79), .1, s * 5.6, .10, { attack: 1.2, release: 1.4, swell: .5 }); }
+  if (A === 'bed') { if (e % 3 !== 2) P('glock', fit(h[(e + bar) % 6] + 12, 79, 95), .02, 1.6, .06); if (e === 0) P('cello', c[0] < 48 ? c[0] : c[0] - 12, 0, s * 5.5, .13, slow); }
+  // whoever you've met stays in the band
+  if (M.coat && mv > .3 && half && (e === 0 || e === 3)) P('violin', fit(h[e ? 3 : 1] + 12, 67, 88), .1, s * 2.9, .11, { attack: .35, release: .9, vib: 14 }); if (M.fish && e === 4 && rare(.5)) P('glasses', fit(h[2], 63, 74), .2, s * 1.4, .07, { attack: .2, release: 1 }); if (M.cub && mv > .3 && e % 2 === 1 && rare(.6)) P('marimba', fit(h[(e + bar * 2) % 6], 62, 81), s * .5 * rnd(bar + e), .6, .15);
+  // and somebody stands up when you find them
+  if (M.who && M.find < s * 2.2) { const w = { crane: 'flute', hare: 'marimba', gran: 'cello', cub: 'glock', coat: 'violin', bell: 'tubular', gate: 'bowvibes', spout: 'marimba', fish: 'glasses', sun: 'strings', ring: 'vibes', hit: 'marimba', home: 'violin' }[M.who] || 'vibes', R = { flute: [70, 90], marimba: [62, 86], cello: [50, 70], glock: [79, 98], violin: [64, 88], tubular: [72, 88], bowvibes: [60, 84], glasses: [63, 74], strings: [60, 82], vibes: [62, 86] }[w]; [0, 2, 3, 5].forEach((n, j) => S.play(w, fit(h[n], ...R), t + .04 + j * s * (w === 'marimba' ? .17 : .34), s * 1.8, w === 'glock' ? .12 : w === 'glasses' ? .14 : .24, { release: .8 })); M.who = ''; }
+}
 export const says = [["Look at the flower. Keep looking."], ["You know about the flower."]];
 
 // ---- what things are made of. Everything carries two prints at once: a grey for the ink, and a flat wrong colour.
@@ -686,7 +708,7 @@ function koi(B, t) { B.from(0, 0, 0, 0, 1); for (let i = 0; i < 7; i++) { const 
 const koiB = max => { const B = frame(max), from = B.from; B.from = (...a) => { const n = B.n; from(...a); B.n = n; }; return B; };
 
 // what the band's been told. It never gets told where she is
-export const MUS = { up: 0, area: '', move: 0, near: 0, neg: 0, find: 9, who: '', coat: 0, sun: 0, fish: 0, t: 0 };
+export const MUS = { up: 0, area: '', move: 0, near: 0, neg: 0, find: 9, who: '', coat: 0, sun: 0, fish: 0, cub: 0, t: 0 };
 const BED = [-58, -186], F_ = (x, y, z) => V(x, y, z);
 function grove(K) {
   const { C, R, G, fl, flower, stem, say, bell, chuff, rustle, soft, face, cubAt, cubA } = K, { U, u } = C, low = C.Q.low, M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), E3 = new THREE.Euler(), a = V(), b = V(), UP = V(0, 1, 0), S1 = V(1, 1, 1), th = thicket(C, R, fl, low), state = u.uCoGrove = { value: new THREE.Vector4(0, 0, 0, 0) }, cubZ = u.uCoCubZ = { value: 0 };
@@ -732,11 +754,12 @@ function grove(K) {
       c.near = 0; c.fw -= dt; if (c.fw < 0) { c.follow = !c.follow; c.fw = c.follow ? 9 : 15; c.dir = R_() < .5 ? -1 : 1; }
       if (c.mv > .32 || c.st < .35 && c.v > .1) want = clamp(sp * (d > 11 ? 1.9 : d > 8 ? 1.3 : .95), d > 9 ? 2.4 : 1.1, 5);
       if (c.follow && past.length > 14) { const p = past[Math.max(0, past.length - 14)]; aim = to(p[0], p[1]); if (Math.hypot(nr(p[0] - q0[0]), nr(p[1] - q0[1])) < 1.2) want = Math.min(want, sp * .8); }
-      else { const R0 = c.trust ? 3.2 : 5.4, ang = near2(Math.atan2(-dx0, dz0) - W.face); if (Math.abs(ang) > .75 && Math.abs(ang) < 2.4) { const s_ = ang > 0 ? 1 : -1; if (c.dir !== s_) c.dir = s_; } // she likes to cross in front
-        aim = (x, z, a0) => { const X = nr(px - x), Z = nr(pz - z), D = Math.hypot(X, Z), h = Math.atan2(X, -Z); return h + c.dir * (PI / 2) * clamp(1 + (R0 - D) * .32, .05, 1.75) + dodge(x, z, a0); }; }
+      else { // she likes to cross in front, so she's always making for somewhere a bit ahead of you
+        c.weave = (c.weave || 0) + dt * .42; const D = c.trust ? 3.6 : 5.0 + .8 * Math.sin(c.weave * .37), L = 3.3 * Math.sin(c.weave), f = W.f, tx = px + f[0] * D - f[1] * L, tz = pz + f[1] * D + f[0] * L, e = Math.hypot(nr(tx - q0[0]), nr(tz - q0[1])); aim = to(tx, tz); if (want > 0) want = clamp(sp * .9 + (e - 1.2) * .75, .9, 4.4); }
       if (s.go?.run && sp > 2.9 && d < 6.5) c.run = (c.run || 0) + dt; else c.run = 0; if (c.run > .8) { c.flee = 2.6; c.run = 0; }
     } else if (!sr && c.st > 2.6 && !c.spook) { // you don't, so she comes to see why
-      const stop = c.lk || c.st > 13 ? .95 : 1.75; aim = to(px, pz); const k = (c.st - 2.6) % 3.4; if (d > stop) want = c.lk ? .6 : k < 2.3 ? (d > 7 ? 2.6 : d > 4 ? 1.35 : .72) : 0; else c.near += dt;
+      const stop = c.lk || c.st > 13 ? .95 : 1.75, ang = Math.abs(near2(Math.atan2(-dx0, dz0) - W.face)); if (c.st - dt <= 2.6) c.front = 0; if (ang < .45 && d < 5) c.front = 1; // round to where you can see her, and then in
+      if (c.front || d < 1.2) aim = to(px, pz); else { const sd = near2(Math.atan2(-dx0, dz0) - W.face) > 0 ? 1 : -1, back = ang > 1.7; aim = to(px + W.f[0] * (back ? 1 : 3.4) - W.f[1] * sd * (back ? 3 : .3), pz + W.f[1] * (back ? 1 : 3.4) + W.f[0] * sd * (back ? 3 : .3)); } const k = (c.st - 2.6) % 3.4; if (d > stop || !c.front) want = c.lk ? .6 : k < 2.5 ? (d > 6 ? 3 : d > 3.6 ? 1.6 : .8) : 0; else c.near += dt;
     }
     const g = c.v; c.v = toward2(c.v, want, dt * (want > c.v ? 3.6 : want === 0 ? 14 : 6)); if (aim) c.aim = aim; T.ahead(c.aim || ((x, z, a0) => a0), tight); T.s += c.v * dt;
     // what her head's doing. If she's standing still, so is everything else
@@ -790,14 +813,14 @@ function grove(K) {
   const wee = { x: 0, z: 0, v: 0, ph: 0, way: 1, idle: 0, mode: 'sit', jolt: 0, on: 0, turn: 0 }, cubS = wee;
   function cub(dt, cam) {
     const w = wee, d = from(w.x, w.z), fx = Math.sin(W.face), fz = -Math.cos(W.face); let tx = w.x, tz = w.z, sp = 0; w.jolt = Math.max(0, w.jolt - dt); w.hold = Math.max(0, (w.hold || 0) - dt);
-    if (w.mode === 'sit' && d < 9) { w.mode = 'with'; say('cub', "He's lost. He won't say so.", 3.6); MUS.find = 0; MUS.who = 'cub'; K.mew(); }
+    if (w.mode === 'sit' && d < 9) { w.mode = 'with'; say('cub', "He's lost. He won't say so.", 3.6); MUS.find = 0; MUS.who = 'cub'; MUS.cub = 1; K.mew(); }
     if (w.mode === 'with') { const s_ = w.side || 1, D = 7.5; tx = W.p[0] + fx * D - fz * s_ * 2.6; tz = W.p[1] + fz * D + fx * s_ * 2.6; if (from(BED[0], BED[1]) < 32) { w.mode = 'home'; cat.bed = 1; cat.lk = 0; cat.near = 0; } }
     if (w.mode === 'home') { tx = BED[0] + 2.6; tz = BED[1] + 3.2; }
     const dx = near_(tx - w.x), dz = near_(tz - w.z), l = Math.hypot(dx, dz); if (w.mode !== 'sit' && (l > 3.4 || w.v > .3 && l > .8) && !w.hold) sp = Math.min(8.5, l * 1.3 + 1); w.v += (sp - w.v) * (1 - Math.exp(-dt * 5)); if (l > 58 && w.mode === 'with') { w.x = tx - fx * 30; w.z = tz - fz * 30; } const st = Math.min(l, w.v * dt); if (l > .01) { w.x += dx / l * st; w.z += dz / l * st; } w.gone = (w.gone || 0) + st; if (w.gone > .7) { w.gone = 0; w.alt = !w.alt; paw(w.x + (w.alt ? .14 : -.14), w.z, Math.atan2(dx, -dz), .16); }
     const lat = (dx * -fz + dz * fx) / (l || 1); if (w.v > 1 && Math.abs(lat) > .15 && Math.sign(lat) !== w.way) { w.turn += dt; if (w.turn > .12) { w.way = Math.sign(lat); w.turn = 0; } } else w.turn = 0; w.ph += w.v * dt / 1.25; w.idle = w.v < .4 ? w.idle + dt : 0;
     if (w.mode === 'home' && l < 1 && cat.bed === 2 && !w.home) { w.home = 1; cat.trust = 1; MUS.find = 0; MUS.who = 'home'; say('home', "She'd been looking everywhere.", 4); chuff(.06); K.mew(); } if (w.home) { w.home += dt; if (w.home > 16 && from(BED[0], BED[1]) > 22) { cat.bed = 0; w.home = 0; w.mode = 'with'; w.side = -1; w.done = 1; } } if (w.done && w.mode === 'with') { /* she'll keep an eye on you both */ }
     // onto the page
-    a.set(W.p[0] + near_(w.x - W.p[0]), .02, W.p[1] + near_(w.z - W.p[1])).applyMatrix4(cam.matrixWorldInverse); const z = -a.z; if (z < 1.2 || z > 62 || dress < 1) { cubAt.value.w = 0; cubA.value = 0; return; } const f = u.uF.value, i = w.idle, c = (i - .5) % 3.6, fr = i < .08 ? Math.floor(w.ph * 12) % 12 : i < .5 ? 12 : c < 1.9 ? (c > 1 && c < 1.13 ? 14 : 13) : c < 2.8 ? 12 : 15; cubAt.value.set(f * a.x / z, f * a.y / z, f * 2.15 / z, (fr + 1) * w.way); cubA.value = 1 - ss(40, 60, z); cubZ.value = z;
+    a.set(W.p[0] + near_(w.x - W.p[0]), .02, W.p[1] + near_(w.z - W.p[1])).applyMatrix4(cam.matrixWorldInverse); const z = -a.z; if (z < 1.2 || z > 62 || !K.ready()) { cubAt.value.w = 0; cubA.value = 0; return; } const f = u.uF.value, i = w.idle, c = (i - .5) % 3.6, fr = i < .08 ? Math.floor(w.ph * 12) % 12 : i < .5 ? 12 : c < 1.9 ? (c > 1 && c < 1.13 ? 14 : 13) : c < 2.8 ? 12 : 15; cubAt.value.set(f * a.x / z, f * a.y / z, f * 2.15 / z, (fr + 1) * w.way); cubA.value = 1 - ss(40, 60, z); cubZ.value = z;
   }
   // ---- lamps, spout, bell, door
   const NT = [62, 65, 69, 72, 74, 77, 81, 77, 74, 72, 69, 65], lit = new Float32Array(12).fill(1), lamp = { on: 0, k: 0 }, sp_ = { ice: 1, t: 0, a: 0, n: 0 }, bl = { t: 99, hit: 0 }, dr = { n: 0, k: 0, t: 99, open: 0 }, wave = th.wave; let gapT = 0;
@@ -826,7 +849,7 @@ function grove(K) {
   // ---- the flowers. Stand by one and it'll do the rest
   const hk = hutAt(-2.6, 3.9, HUT.d / 2 + 1.3), hke = hutAt(-2.6, 0, HUT.d / 2 + 9.3), STARE = [{ k: 'first', f: F_(0, 3.4, -8), e: [0, 0], h: EH, old: 1 }, { k: 'fish', f: F_(-57, 2.3, -58.5), e: [-48.6, -57.5], h: 5.7, hold: 13, pale: 1 }, { k: 'coat', f: hk, e: [hke.x, hke.z], h: 3.9, hold: 13, wall: 1 }, { k: 'ring', f: F_(RG[0], 3.4, RG[1]), e: [RG[0], RG[1] + 8], h: EH, old: 4 }, { k: 'sun', f: F_(84, 3.9, -150), e: [84, -142], h: 3.9, hold: 13 }];
   for (const s of STARE) { const dx = s.f.x - s.e[0], dz = s.f.z - s.e[1], l = Math.hypot(dx, dz); s.a = Math.atan2(dx, -dz); s.t = Math.atan2(s.f.y - s.h, l); s.d = Math.hypot(l, s.f.y - s.h); s.done = 0; s.off = 0; } const stareOf = k => STARE.find(s => s.k === k);
-  let sr = null, dy = 0, sharp = 0, open = .1, petal = 0, hgt = EH, tanK = 0, dress = 0, bloom = 0;
+  let sr = null, dy = 0, sharp = 0, open = .1, petal = 0, hgt = EH, tanK = 0, bloom = 0;
   const plate_ = (k, wall) => K.paint('pl_' + k, () => PLATES[k](low ? 1024 : 2048, stareOf(k)));
   const begin = S => { if (sr || white > .3 || thru) return; sr = { S, t: 0, ph: 0, a0: W.face, t0: W.tilt, p0: [...W.p], h0: hgt }; W.v = [0, 0]; petal = 0; if (!S.old) { K.sheet.value = plate_(S.k); K.ghost.value = S.wall ? K.paint('allred', () => { const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d'); x.fillStyle = '#f00'; x.fillRect(0, 0, 8, 8); return c; }) : K.paint('nored', () => { const c = document.createElement('canvas'); c.width = c.height = 8; return c; }); } }, end = () => { if (!sr) return; const S = sr.S; S.off = 1; sr = null; };
   function stare(dt, s) {
@@ -861,7 +884,7 @@ function grove(K) {
   }
   // ---- how the band knows where you are
   const AREA = [['pond', SPOTS.pond, 34], ['hut', SPOTS.hut, 24], ['ring', SPOTS.ring, 24], ['bell', SPOTS.basin, 24], ['sun', SPOTS.sun, 42], ['bed', BED, 20], ['rock', SPOTS.rock, 18]];
-  const WAY = [[0, -9, 2], [0, -31, 3], [-16, -41, 3], [-31, -43, 3], [-42, -51, 2.5]];
+  const WAY = [[0, -9, 2], [0, -31, 3], [-16, -41, 3], [-31, -43, 3], [-41, -52, 2.5], [-47.5, -57, 1.6]];
   let clock = 0, wi = 0, still_ = 0, first = 1, zoom = 1, prevZ = 0, seenT = 0;
   const X = {
     on: false, W, T, cat, her, cr, hr, gn, wee, ct, dr, sp_, bl, lit, lamp, th, state, set, aims, STARE, poke, get sr() { return sr; }, get neg() { return neg; }, begin, hits: 0,
@@ -871,11 +894,10 @@ function grove(K) {
     fresh() { // everything back how it was
       Object.assign(cat, { v: 0, beat: 0, mv: 0, st: 0, flee: 0, near: 0, ear: 9, blink: 9, follow: 0, fw: 15, lure: null, bed: 0, lk: 0, jolt: 0, spook: 0, note: 0, trust: 0, hits: 0, run: 0, wipe: undefined, live: 0, dir: 1, aim: null }); Object.assign(cat.m, nil); T.start(5 / MT, -15 / MT, -1.2); Object.assign(cr, { x: PERCH[0][0] / MT, z: PERCH[0][1] / MT, y: 0, a: 1.4, fly: 0, flap: 0, neck: 0, look: 0, lift: 0, mode: 'stand', t: 1, act: 0, i: 0, flew: 0, go: 0, nk: 0, lo: 0, li: 0 }); Object.assign(hr, { x: RUN[0][0] / MT, z: RUN[0][1] / MT, y: 0, a: 2.6, hop: 0, up: 0, look: 0, ear: 0, mode: 'sit', t: 1, act: 0, i: 0, met: 0, go: 0, uu: 0, lo: 0 }); Object.assign(gn, { x: GR0[1][0] / MT, z: GR0[1][1] / MT, a: 0, w: 0, bow: 0, look: 0, i: 2, rest: 1, bt: undefined, met: 0, v: 0 });
       Object.assign(wee, { x: ST_[0] - 2.6, z: ST_[1] + 1.4, v: 0, ph: 0, way: -1, idle: 1, mode: 'sit', side: 1, home: 0, done: 0, hold: 0 }); ct.on = ''; ct.k = 0; ct.next = 0; lit.fill(1); Object.assign(lamp, { on: 0, k: 0, shed: 0 }); Object.assign(sp_, { ice: 1, t: 0, a: 0, n: 0 }); bl.t = 99; bl.hit = 1; Object.assign(dr, { n: 0, k: 0, t: 99, open: 0 }); wave.value.set(0, 0, 0, 0); neg = negTo = white = thru = push = clock = wi = still_ = 0; zoom = 1; for (const S of STARE) { S.done = S.off = S.told = 0; S.w = 0; } for (const o of bits) { o.on = 0; o.hit = null; } for (let i = 0; i < NB_; i++) balls.setMatrixAt(i, M.makeScale(0, 0, 0)); for (let i = 0; i < NPW; i++) paws.setMatrixAt(i, M.makeScale(0, 0, 0)); for (let i = 0; i < NBT; i++) boots.setMatrixAt(i, M.makeScale(0, 0, 0)); balls.instanceMatrix.needsUpdate = paws.instanceMatrix.needsUpdate = boots.instanceMatrix.needsUpdate = true; ipw = ibt = 0;
-      Object.assign(MUS, { up: 0, area: '', move: 0, near: 0, neg: 0, find: 9, who: '', coat: 0, sun: 0, fish: 0 }); for (const l of fl.lick.value) l.set(0, .1, 0, -9); fl.hush.value.set(0, 0, 0, 0);
+      Object.assign(MUS, { up: 0, area: '', move: 0, near: 0, neg: 0, find: 9, who: '', coat: 0, sun: 0, fish: 0, cub: 0 }); for (const l of fl.lick.value) l.set(0, .1, 0, -9); fl.hush.value.set(0, 0, 0, 0);
       // she's been round already. You can see where
       const walk = (P, j) => { let d = 0, n = 0; for (let i = 1; i < P.length; i++) { const [x0, z0] = P[i - 1], [x1, z1] = P[i], l = Math.hypot(x1 - x0, z1 - z0), a0 = Math.atan2(x1 - x0, -(z1 - z0)); for (; d < l; d += 1.12) { const o = (n % 2 ? .24 : -.24) + .5 * Math.sin((n + j) * .23); paw(x0 + (x1 - x0) * d / l + Math.cos(a0) * o, z0 + (z1 - z0) * d / l + Math.sin(a0) * o, a0); n++; } d -= l; } }; walk([[-1.2, -10], [.6, -20], [-1.4, -31], [-14, -40.5], [-30, -42.5], [-43, -49]], 3); { let t = 0; for (let i = 0; i < 40; i++) { t += .19; const r = 4.4 + .7 * Math.sin(i * 1.3); paw(BED[0] + Math.sin(t) * r, BED[1] - Math.cos(t) * r, t + PI / 2); } }
-      K.sheet.value; },
-    dressed(v) { dress = v; },
+    },
     touch() { live.length = 0; if (sr) return live; for (const t of aims) if (t.on()) live.push(t); return live; },
     step(dt, s, t) {
       auto_ = s.auto > .5; clock += dt; MUS.t = t; state.value.y = white; if (thru) { thru += dt; const k = ss(0, 1.5, thru); W.v = [0, 0]; const f = W.f; W.p[0] += f[0] * dt * 4.5 * k; W.p[1] += f[1] * dt * 4.5 * k; white = ss(.3, 1.9, thru); W.tilt *= Math.exp(-dt * 2); if (thru > 2.1 && !X.left) { X.left = 1; C.go(null, { x: .5, y: .5 }); } if (thru > 7) { X.left = 0; C.go(null, { x: .5, y: .5 }); thru = 2.2; } } else if (!K.busy()) white = toward2(white, 0, dt * 1.1);
@@ -898,7 +920,8 @@ function grove(K) {
     },
     view(cam, dt) {
       const as = cam.aspect, sf = Math.min(.29, .37 * as), k = tanK * tanK * (3 - 2 * tanK), tan = mixn((as > 1 ? .54 : .74) / zoom, .1 / sf, k); W.eyes(cam, hgt, C.calm || sr); cam.fov = 2 * Math.atan(tan) * 180 / PI; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); near3.value.y = cam.position.x; near3.value.z = cam.position.z;
-      const S = sr ? sr.S : spotNow(), d = from(S.f.x, S.f.z), hid = 1 - ss(48, 62, d), r = .30 * U0 * S.d / D0 * hid; flower.visible = stem.visible = hid > .01; flower.position.set(W.p[0] + near_(S.f.x - W.p[0]), S.f.y, W.p[1] + near_(S.f.z - W.p[1])); flower.quaternion.copy(cam.quaternion); flower.scale.setScalar(Math.max(.001, r)); stem.position.copy(flower.position); stem.position.y -= .02; stem.scale.set(hid, S.f.y / 4.4, hid);
+      const S = sr ? sr.S : spotNow(), d = from(S.f.x, S.f.z), hid = 1 - ss(48, 62, d), r = .30 * U0 * S.d / D0 * hid; flower.visible = stem.visible = hid > .01; { // it leans out of your way
+        const dx = near_(S.f.x - W.p[0]), dz = near_(S.f.z - W.p[1]), sd = dx * -W.f[1] + dz * W.f[0], k = sr ? 0 : Math.pow(1 - clamp((d - .6) / 3.4), 2) * 2.1 * (sd < -.05 ? -1 : 1); X.bend = (X.bend || 0) + (k - (X.bend || 0)) * (1 - Math.exp(-(dt || 0) * 9)); flower.position.set(W.p[0] + dx - W.f[1] * X.bend, S.f.y - .25 * Math.abs(X.bend), W.p[1] + dz + W.f[0] * X.bend); } flower.quaternion.copy(cam.quaternion); flower.scale.setScalar(Math.max(.001, r)); stem.position.copy(flower.position); stem.position.y -= .02; stem.scale.set(hid, S.f.y / 4.4, hid); stem.quaternion.setFromAxisAngle(a.set(W.f[0], 0, W.f[1]), -Math.atan(X.bend / S.f.y));
       cub(dt || 0, cam); X.stale = 1; X.cam = cam;
     },
     // only when there's a picture to be made
@@ -1062,7 +1085,7 @@ export function make(C, R, G) {
   // ---- and then you get up
   const mew = () => { const s = C.sound; if (!s?.on || !s.c) return; const t = s.c.currentTime; [[690, 0, .10], [840, .07, .16], [760, .19, .12], [610, .28, .12]].forEach(([f, d, l]) => { s.tone(f, t + d, l, .035, 'triangle', s.master, .02, .07); s.tone(f * 2, t + d, l, .012, 'sine', s.master, .02, .07); }); };
   let veil = null, lean = 0; const through = f => { if (!veil) veil = { t: 0, f }; };
-  const gv = grove({ C, R, G, fl, flower, stem, stir, say, bell: (...a) => bell(...a), chuff: (...a) => chuff(...a), rustle: v => rustle(v), soft: v => soft(v), sniff, rasp, mew, face, cubAt, cubA, sheet, ghost: u.uCoGhost, paint, busy: () => !!veil, old: k => through(() => back_(k)) }); early.push(drift, near, clods, prints);
+  const gv = grove({ C, R, G, fl, flower, stem, stir, say, bell: (...a) => bell(...a), chuff: (...a) => chuff(...a), rustle: v => rustle(v), soft: v => soft(v), sniff, rasp, mew, face, cubAt, cubA, sheet, ghost: u.uCoGhost, paint, busy: () => !!veil, ready: () => u.uCoCub.value.image.did >= CUB.n, old: k => through(() => back_(k)) }); early.push(drift, near, clods, prints);
   const rise = v => { gv.show(v); for (const o of early) o.visible = !v; if (v) { mist = dusk = thick = lit = dye = 0; air.value.set(0, 0, 0, .042); ring.value.x = snow.value.x = life.value = 0; face.value.w = 0; tug.value.w = 0; bit.value.z = 0; cubAt.value.w = cubA.value = 0; fl.on = false; fl.hush.value.set(0, 0, 0, 0); eye.value.set(0, 0, 0, 0); ear.value.set(0, 0, 0, 0); shake.value.set(0, 0, 0, 0); swatch.t = 99; } else { sheet.value = asleep; u.uCoGhost.value = lapT; } };
   const up = (x, z, f, k) => through(() => { rise(true); gv.start(x, z, f); for (const S of gv.STARE) if (S.k === k) { S.off = S.done = 1; } if (k === 'ring') { still0(); } });
   // sit down again. 1 is the first flower, 4 is the one with the lights round it
