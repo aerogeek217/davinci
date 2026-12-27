@@ -8,7 +8,7 @@ const FOGGY = [0x8c3416, 0xc9612c, 0xf09a50, 0xfdd38c, 0xfff6dc], NIGHT = [0x070
 export const print = NIGHT;
 // there's only one note so far. Everything else you hear is already inside it: twice as fast, three times, five times, seven
 const D1 = 26, over = n => D1 + 12 * Math.log2(n), LADDER = [[1], [1, 2], [2, 3], [1, 3], [2, 4], [3, 5], [2, 6], [3, 7], [4, 6], [5, 8], [6, 9], [3, 10], [4, 7], [6, 11], [8, 12], [2, 5]];
-export const band = { bpm: 44, level: 2.1, beats: 8, wet: .95, cut: 4200, cast: { pluck: 'vibes', organ: 'strings', hand: 'glasses' }, players: ['contra', 'cello', 'strings', 'vibes', 'bowvibes', 'glasses'],
+export const band = { bpm: 44, level: 2.45, beats: 8, wet: .95, cut: 4200, cast: { pluck: 'vibes', organ: 'strings', hand: 'glasses' }, players: ['contra', 'cello', 'strings', 'vibes', 'bowvibes', 'glasses'],
   finger(S, y, t) { const n = 5 + Math.floor((y * .5 + .499) * 8); S.play('glasses', Math.min(77, over(n)), t, 1.2, .26, { attack: .12, release: 1.6 }); S.play('bowvibes', over(n + 3), t + .05, 1.6, .10, { attack: .3, release: 1.8 }); },
   // one held note in the fog. Every size you go down there's somebody else joins in, and nobody ever leaves the one note
   tune(S, t, e, bar, s) {
