@@ -11,7 +11,7 @@ Leonardo's flying machine gets up off the page and leaves. You fly it (or his co
 | ![A long Renaissance hall with a black hole at the far end](pictures/hall.jpg) | ![A flock of birds in the sky, making the Mona Lisa's face](pictures/flock.jpg) |
 | ![A skull going round among the stars, half inside a wooden cage](pictures/skull.jpg) | ![The machine by an endless stair. Its shadow is a gyroplane from 1907, which got two feet off the ground](pictures/stair.jpg) |
 
-Some of the worlds have nothing to do with Leonardo. In those there's no machine, and each one works differently. In nine of them you can wander off wherever you like: row round a drowned town, take a dog for a walk, get out of bed and down the stairs, or come in from space until you're standing on somebody's pavement.
+Some of the worlds have nothing to do with Leonardo. In those there's no machine, and each one works differently. In ten of them you can wander off wherever you like: row round a drowned town, take a dog for a walk, get out of bed and down the stairs, or come in from space until you're standing on somebody's pavement.
 
 | ![A whole town in pieces in the air above a stormy sea, with a girl in a rowing boat underneath](pictures/flood.jpg) | ![A child in a white coat on a railway platform at night, with a train in, and the only star there is burning at the far end](pictures/star.jpg) |
 |---|---|
@@ -109,7 +109,7 @@ Then open http://localhost:8000.
 
 - Steer with the mouse, a finger or the arrow keys. Push up to dive, pull down to climb.
 - Press and hold (or hold the space bar) to flap.
-- In nineteen of the worlds you go where you like: the arrow keys or WASD, and drag to look round. On a phone there's a ring for your thumb. They're all the painting and music ones, and The Deluge, The Orchard, The Last Star, Falling Asleep, Under the Forest, First Light, The Colour That Isn't There, The Missing Thing and Everyone Alive. In The Body the blood carries you, and you steer.
+- In twenty of the worlds you go where you like: the arrow keys or WASD, and drag to look round. On a phone there's a ring for your thumb. They're all the painting and music ones, and The Deluge, The Body, The Orchard, The Last Star, Falling Asleep, Under the Forest, First Light, The Colour That Isn't There, The Missing Thing and Everyone Alive.
 - Click things (or tap them, or press Enter for whatever's ahead). Candles go out, statues turn to look, words get crossed out and rewritten. It's different in every world.
 - 1, 2 and 3 swap machines, and M opens the sheet of worlds. The icons for both are in the bottom left corner. The sound and the "What is this?" page are in the top right. Both corners hide while you fly; point at one, or tap, to bring them back.
 - "What is this?" is different in every world. It says how to get about there and gives you a hint, and another if you ask.
