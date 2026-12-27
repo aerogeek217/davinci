@@ -101,6 +101,7 @@ dialog button:focus-visible{outline-color:#7a2e10}
 @media (max-width:760px){#say{bottom:max(104px,calc(env(safe-area-inset-bottom) + 98px))}}
 @media (max-height:520px) and (min-width:561px){#say{max-width:calc(100% - 340px);bottom:max(14px,calc(env(safe-area-inset-bottom) + 6px));font-size:17px}.pick:not(.solo) #say{margin-bottom:62px}}
 @media (max-width:560px){#say{font-size:17px}#corner button{font-size:16px;padding:0 9px}#birds{top:58px}#wing{bottom:max(24px,calc(env(safe-area-inset-bottom) + 18px))}dialog{padding:20px 18px}body{font-size:18px}}
+@media (pointer:fine) and (max-width:1000px){.legs #say{margin-bottom:76px}}
 @media (pointer:coarse) and (max-width:760px){.legs #say{bottom:max(222px,calc(env(safe-area-inset-bottom) + 214px))}}
 @media (prefers-reduced-motion:reduce){#c,#say,#wait,#birds,#fleet,#fleet button,#prints .plate,#prints img,dialog summary::before{transition-duration:.01s}}
 
