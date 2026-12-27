@@ -411,7 +411,7 @@ Object.assign(surf, {
 // leaves are cut out of card. Nibbled, a few of them
 const cuts = { 1205: LEAFY };
 export { cuts as cut };
-const PEEP = `if(uPeep.w>0.&&vZ<uPeep.w){float r_=length((gl_FragCoord.xy-uPeep.xy)*vec2(1.,.72))/uPeep.z/(.9+.2*vn(gl_FragCoord.xy*.05)),t_=r_<1.?1.:mix(.92,.40,smoothstep(1.,5.5,r_));if(vZ<uPeep.w*t_&&dot(vP,uFoot.xyz)>uFoot.w)discard;}\n`;
+const PEEP = `if(uPeep.w>0.&&vZ<uPeep.w){float r_=length((gl_FragCoord.xy-uPeep.xy)*vec2(1.,.72))/uPeep.z/(.9+.2*vn(gl_FragCoord.xy*.05)),t_=r_<1.?1.:mix(.92,.40,smoothstep(1.,5.5,r_));if(vZ<uPeep.w*t_&&dot(vP,uFoot.xyz)-1.7*smoothstep(.3,1.6,(uPeep.y-gl_FragCoord.y)/uPeep.z)>uFoot.w)discard;}\n`;
 for (const k in surf) surf[k] = (k === '129' || k === '1203' ? '' : k === '1201' ? PEEP.replace('>uFoot.w)', '>uFoot.w+1.6)') : PEEP) + surf[k].replace(/\n\s*/g, '\n') + '\npig=sqrt(max(pig,0.));';
 // everything he's only got one or two of goes in one big drawing, so it can all be done at once. aP says which piece each corner belongs to
 const ODD = ['nose', 'stump', 'leek', 'pepper', 'clove', 'pod', 'lipUp', 'lipLow', 'ear', 'shelf', 'pumpkin', 'eyes', 'mushroom', 'tulip', 'rose', 'daisy', 'plum', 'cherry', 'petal'];
@@ -659,7 +659,7 @@ export function make(C, R, G) {
   const touch = [...[0, 1].map(i => ({ p: Pt.eyes[i], r: 9, f: () => { const o = mine(); if (o) shut(o, i); } })), { p: Pt.nose, r: 7.5, f: () => { const o = mine(); if (o) sneeze(o); } }, { p: Pt.mouth, r: 6.5, f: () => { const o = mine(); if (o) bite(o); } }, { p: Pt.apple, r: 7, f: () => { if (pluck(lone)) { C.sound?.pop?.(); note(220, 60, 1.05, .16, .22, 'sine'); } } },
     // they don't know anyone can see them
     ...[0, 1].map(i => ({ p: Pt.cart[i], r: 74, f: () => { if (ride[i] < 3.6) return; ride[i] = 0; for (let k = 0; k < 16; k++) air(.25 + k * .15, .05, .035 * (1 - k / 19), 2300 + 900 * (k % 3), 1900); note(560, 1080, .35, .7, .07, 'sine'); note(1080, 620, 1.05, .9, .05, 'sine'); } })),
-    ...[0, 1, 2, 3].map(i => ({ p: () => S_.z < .5 && me.k === i ? warp(P.copy(PICK[i].p).addScaledVector(PICK[i].n, 1 + (PICK[i].h || 0)), D) : D.set(0, 0, FAR), r: 1.1, f: () => hail(i) })), { p: () => S_.z < .5 && earK >= 0 && S_.earD < 30 ? warp(P.copy(EARS[earK].p).addScaledVector(EARS[earK].n, .7), D) : D.set(0, 0, FAR), r: 1.1, f: () => { earWave = 0; ding([57, 57], .2, .3); } }];
+    ...[0, 1, 2, 3].map(i => ({ p: () => S_.z < .5 && me.k === i ? warp(P.copy(PICK[i].p).addScaledVector(PICK[i].n, 1 + (PICK[i].h || 0)), D) : D.set(0, 0, FAR), r: 1.1, f: () => hail(i) })), { p: () => S_.z < .5 && earK >= 0 && S_.earD < 30 ? warp(P.copy(EARS[earK].p).addScaledVector(EARS[earK].n, .7), D) : D.set(0, 0, FAR), r: 1.1, f: () => { earWave = 0; ding([57, 57], .2, .3); const n = earN++; say('s' + n, SOUP[n % 4], 0); } }];
   let earWave = 9;
   { const q = PICK[1]; A.copy(q.p).addScaledVector(q.b, .30); N.copy(q.n).addScaledVector(q.b, .20).normalize(); stand(rungs.instanceMatrix.array, 0, A, N, q.b, SC * 1.05); rungs.instanceMatrix.needsUpdate = true; }
   const self = { own: true, show: 125, feet: { word: 'Walk', look: 'Drag to look' }, me, S_, touch, puff: 'bird', up: (p, o) => o.copy(uni.uNear.value > .5 ? me.n : A.set(0, 1, 0)), hand: () => S_.act > 0, poke: h => { if (S_.fly || S_.in) return true; return S_.z < .5 ? hitNear(h) : hitFar(h); },
