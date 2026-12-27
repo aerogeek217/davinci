@@ -13,9 +13,10 @@ Leonardo's flying machine gets up off the page and leaves. You fly it (or his co
 
 Some of the worlds have nothing to do with Leonardo. In those there's no machine, and each one works differently. In nine of them you can wander off wherever you like: row round a drowned town, take a dog for a walk, get out of bed and down the stairs, or come in from space until you're standing on somebody's pavement.
 
-| ![A wave as tall as a hill curling over a small town, with two people in a rowing boat](pictures/flood.jpg) | ![A tiny figure on a round of bare ground, holding up the only star](pictures/star.jpg) |
+| ![A whole town in pieces in the air above a stormy sea, with a girl in a rowing boat underneath](pictures/flood.jpg) | ![A child in a white coat on a railway platform at night, with a train in, and the only star there is burning at the far end](pictures/star.jpg) |
 |---|---|
 | ![A blue kitchen with a gap in the middle of it the shape of a person, and another kitchen showing through](pictures/kitchen.jpg) | ![The roots of an oak from underneath, with a hare drawn among them in light](pictures/roots.jpg) |
+| ![A face made of fruit, with a pumpkin for a hat and grapes for hair, and shopping trolleys going past behind it](pictures/fruit.jpg) | ![Somebody asleep under a patchwork quilt with small trees and a house on it. A very tall heron in a dark coat is standing by the bed. The caption says "Shh. They've got work in the morning."](pictures/bed.jpg) |
 
 Sixteen of them are about machines, space or quantum mechanics:
 
