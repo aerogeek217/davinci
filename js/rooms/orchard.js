@@ -671,7 +671,7 @@ export function make(C, R, G) {
     step(dt, h, t, s) { S_.T += dt; const near0 = S_.z < .32;
       // ---- which way they mean
       if (near0) { cam0.fwd.copy(me.h); cam0.right.crossVectors(me.h, me.n); } else { A.copy(cam0.up).multiplyScalar(.8).addScaledVector(cam0.look, .5).addScaledVector(me.n, -A.dot(me.n)); cam0.fwd.copy(A).addScaledVector(me.n, -A.dot(me.n)).normalize(); cam0.right.crossVectors(cam0.fwd, me.n); if (S_.z < .7 || me.moving > .2) me.h.lerp(cam0.fwd, 1 - exp(-dt * 3)); }
-      const L = s.look || { x: 0, y: 0 }, g = s.go || { x: 0, y: 0 }; let gx = g.x, gy = g.y, run = g.run ? 1.9 : 1; S_.zo = clamp(S_.zo - (s.zoom || 0) * .42); S_.z = ease(S_.z, S_.zo, 4, dt);
+      const L = s.look || { x: 0, y: 0 }, g = s.go || { x: 0, y: 0 }; let gx = g.x, gy = g.y, run = g.run ? 1.9 : 1; S_.zo = clamp(S_.zo - (s.zoom || 0) * .8); S_.z = ease(S_.z, S_.zo, 4, dt);
       if (S_.z < .5) { me.turn(L.x * -1.35 + (s.turn || 0) * 1.9 * dt); S_.tilt = clamp(S_.tilt + L.y * 1.1, -.5, 1.1); me.free = L.x || L.y || s.turn ? 0 : me.free + dt; } else { S_.orb -= L.x * 1.5 * (S_.over > .5 ? -1 : 1); const e = S_.el - L.y * 1.5 * (S_.over > .5 ? -1 : 1); S_.el = clamp(e, -.35, .6); S_.over = clamp(S_.over + abs(e - S_.el) * .8 * (S_.over > .5 ? -1 : 1)); }
       if (s.zoom || S_.orbit && S_.auto < .5) { if (S_.shots) { S_.shots = null; if (!s.zoom) S_.zo = 0; } S_.orbit = 0; S_.flip = 0; } S_.auto = s.auto;
       if (S_.shots) { const q = S_.shots[0]; S_.zo = q[0]; if ((q[1] -= dt) < 0) { S_.shots.shift(); if (!S_.shots.length) { S_.shots = null; S_.zo = 0; S_.orbit = 0; } } }
