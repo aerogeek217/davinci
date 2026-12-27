@@ -168,7 +168,7 @@ export const GUIDE = {
   garden: { name: 'The Garden Goes by Ear',
     what: ["A garden that rearranges itself for every note. Nobody in it seems to mind.", "You're the boy with the barrow."],
     how: ["Walk with the arrows, WASD or your thumb. Drag to look, Space to jump.", "Scroll or pinch to go up and look down on it all. From up there, drag up and down to play it."],
-    hints: ["Stand on a stone with a letter on it.", "Lean on a small pointed tree.", "The coach is for dukes.", "One sheep never moves. Try three times.", "That bassoon's quite wide.", "Run along the very edge."] },
+    hints: ["Stand on a stone with a letter on it.", "Lean on a small pointed tree.", "The coach is for dukes.", "Something here's been nailed down.", "That bassoon's quite wide.", "Run along the very edge."] },
   twice: { name: 'Do It Twice',
     what: ["Two in the morning, and the whole city can play. You've got the horn."],
     how: ["Move about to play, and stop now and then to let them answer.", "Click the sky, then click the same spot again."],
