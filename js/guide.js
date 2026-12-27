@@ -52,7 +52,7 @@ export const GUIDE = {
   body: { name: 'The Body',
     what: ["Leonardo thought the earth was made like a body, with rivers for blood and rocks for bones. You're one small red cell, loose inside it, and you can climb out and roll about on top."],
     how: ["Swim or roll with the arrow keys or WASD, or your left thumb. Drag to look round, and look down to dive.", "The heart shoves everything along on each beat. To go upstream, move between beats.", "Space jumps, or leap on a phone. Next to a red cell in the water, it grabs hold.", "Scroll or pinch to back away. Keep going."],
-    hints: ["You go pale after a while. There's a tree with a pool round it, and it's what's under the pool that helps.", "Some parts of him look cold. Bring them something red.", "There's a drum at the bottom of his ear. Try keeping time on it.", "His ribs are ticklish.", "If you come to some writing, it's his, and it's back to front. Go up close.", "The eye looks shut. It's worth a knock, from either side."] },
+    hints: ["You go pale after a while. There's a tree with a pool round it, and it's what's under the pool that helps.", "Some parts of him look cold. Bring them something red.", "There's a drum at the bottom of his ear. Try keeping time on it.", "His ribs are ticklish.", "If you come to some writing, it's his, and it's back to front. Go up close.", "If his eye's shut, it's worth a knock, from either side."] },
   forest: { name: 'Under the Forest',
     what: ["An old oak has something to tell the others. The message goes from tree to tree along the threads in the soil, and each tree hears it slightly wrong."],
     how: ["Steer right to hurry the message along and left to slow it down. Up and down change threads.", "Press to send a ripple down the thread."],
