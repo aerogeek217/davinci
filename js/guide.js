@@ -80,7 +80,7 @@ export const GUIDE = {
   asleep: { name: 'Falling Asleep',
     what: ["You're in bed and you're nearly gone. Get up and have a wander, but look round before you go: you're still lying there.", "Things turn into other things when you aren't looking at them."],
     how: ["Walk with the arrow keys or WASD, or the ring on a phone. The first press gets you out of bed. Drag to look round.", "Click things to try them. A click on nothing much is a blink.", "Press and hold to shut your eyes, and see where you are when you open them.", "Stand still and you'll get sleepier. Hurry and you'll nearly wake up. To drop off properly, get back into bed."],
-    hints: ["Walk up to the blanket, and keep walking. There's a window lit in the folds.", "Take the light off the window sill. Turn your back on something, then turn round.", "The wardrobe goes back a lot further than it should.", "Go in at the foot of the bed and you'll be under it. Somebody's left a slipper by the water.", "There's a clock upstairs that only goes when you aren't watching it.", "Knock on a shut door. Then knock again."] },
+    hints: ["Walk up to the blanket, and keep walking. There's a window lit in the folds.", "Take the light off the window sill, then blink. You can carry it anywhere you like.", "The wardrobe goes back a lot further than it should.", "Go in at the foot of the bed and you'll be under it. Somebody's left a slipper by the water.", "There's a clock upstairs that only goes when you aren't watching it.", "Knock on a shut door. Then knock again."] },
   teacup: { name: 'Storm in a Teacup',
     what: ["You're the spoon. There's weather in the tea, and people who've lived with it for centuries."],
     how: ["Move to stir.", "Click the ships, or anything else that floats."],
