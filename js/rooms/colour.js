@@ -542,7 +542,7 @@ export function chart(N, canes) {
 }
 // The rule for everything alive in here: a mark takes its size, its slant and its tone from whatever is behind it on the page, never from whoever it belongs to.
 // There are as many marks to the inch on a tiger as there'd be if the tiger weren't there. So stand still and there isn't one, and no picture of it will ever show you one.
-const FIELD = `uniform mat3 uVw;uniform vec3 uEye;uniform float uF,uThk;uniform sampler2D uMap;const float RF_=${RFAR}.,SZ_=${SZ}.,RH_=${RH}.,RR_=${RR}.,F0_=${F0};
+const FIELD = `uniform vec4 uSy;uniform float uSk;uniform mat3 uVw;uniform vec3 uEye;uniform float uF,uThk;uniform sampler2D uMap;const float RF_=${RFAR}.,SZ_=${SZ}.,RH_=${RH}.,RR_=${RR}.,F0_=${F0};
   float lam0(float R){return min(R*560.,19000.)*uThk;}
   float wall(vec3 d){float el=asin(clamp(d.y,-1.,1.)),az=atan(d.x,-d.z)*.15915494;float n=textureLod(uMap,vec2(az*4.,el*.9+.1),0.).a,c=textureLod(uMap,vec2(az*9.,.37),0.).a;return .92*smoothstep(.40,-.03,el+.34*(.5-c))*(.25+.9*smoothstep(.34,.62,n));}
   // and the leaves overhead, with holes in them. R: how far up that way
@@ -551,7 +551,7 @@ const FIELD = `uniform mat3 uVw;uniform vec3 uEye;uniform float uF,uThk;uniform 
   Bk back(vec2 p){vec3 d=vec3(p,-uF)*uVw;float L=length(d),ct=uF/L,z3=ct*ct*ct*F0_*F0_/(uF*uF);Bk b;float R=d.y<0.?uEye.y*L/-d.y:1e5;
     if(R<RF_){vec4 m=textureLod(uMap,(uEye.xz+d.xz*(uEye.y/-d.y))/SZ_,0.);b.lam=m.r*lam0(R)*z3;b.siz=1./sqrt(lam0(R));b.kind=m.b;b.ink=smoothstep(8.,RF_,R);}
     else{float Q,w_=19000.*uThk*wall(d/L),r_=roof(d/L,Q),k_=r_/(w_+r_+1.);b.lam=(w_+r_)*z3;b.siz=mix(1./sqrt(19000.*uThk),1.55/sqrt(lam0(Q)),k_);b.kind=0.;b.ink=mix(1.,smoothstep(12.,RR_,Q),k_);}
-    b.siz*=uF/(F0_*ct);return b;}`;
+    b.siz*=uF/(F0_*ct);{vec2 e=abs(p-uSy.xy)-uSy.zw;b.lam*=1.-uSk*(1.-smoothstep(-.012,.045,max(e.x,e.y)));}return b;}`;
 // one mark. h: which, v: how sure it is of being there
 const MARK = `out vec2 c;out float R,tn,al,sd;flat out int n;uniform vec2 uHalf;uniform float uPix;
   float hh(float n){return fract(sin(n*127.1+3.7)*43758.5453);}
@@ -560,7 +560,7 @@ const MARK = `out vec2 c;out float R,tn,al,sd;flat out int n;uniform vec2 uHalf;
     R=r*uPix;float g=1.+1./max(R,.5);c=position.xy*g;float C=cos(a),S=sin(a);tn=ice>.5?.90:.075+.06*hh(h+4.);al=mix(1.,.62,b.ink)*min(1.,R*.75);sd=h;gl_Position=vec4((p+mat2(C,S,-S,C)*c*r)/uHalf,0.,1.);}`;
 export function thicket(C, R, fl, low) {
   const { u } = C, gl = C.I.r, raw = (vs, fs, uniforms, o = {}) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'precision highp float;precision highp int;' + vs, fragmentShader: 'precision highp float;' + fs, uniforms, ...o }), THK = low ? .62 : 1;
-  const map = new THREE.DataTexture(new Uint8Array(4), 1, 1), uVw = u.uVw = { value: new THREE.Matrix3() }, uEye = u.uEye = { value: V(0, EH, 0) }, uF = u.uF = { value: F0 }, uMap = u.uMap = { value: map }, half = fl.uf.uHalf, base = { uVw, uEye, uF, uMap, uThk: { value: THK }, uHalf: half, uPix: fl.uf.uPix, uId: fl.uf.uId };
+  const map = new THREE.DataTexture(new Uint8Array(4), 1, 1), uVw = u.uVw = { value: new THREE.Matrix3() }, uEye = u.uEye = { value: V(0, EH, 0) }, uF = u.uF = { value: F0 }, uMap = u.uMap = { value: map }, half = fl.uf.uHalf, sy = { value: new THREE.Vector4(0, 0, 0, 0) }, sk = { value: 0 }, base = { uSy: sy, uSk: sk, uVw, uEye, uF, uMap, uThk: { value: THK }, uHalf: half, uPix: fl.uf.uPix, uId: fl.uf.uId };
   // how far off each lot of marks is still wanted. The thin ones first, and finer and finer as you get close
   const need = R => Math.min(R * 560, 19000) * THK * F0 * F0 * EH / (R * R * R), DEN = 4 / (7 * 7), CUM = l => (Math.pow(4, l) - 1) / 3 * DEN, FARL = Array.from({ length: LV }, (_, l) => { if (need(RFAR) >= CUM(l)) return RFAR; let a = 1, b = RFAR; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (need(m) > CUM(l)) a = m; else b = m; } return b; });
   const lv = { value: Array.from({ length: LV }, () => new THREE.Vector4()) }, at = { value: new Float32Array(LV + 2) }, WL = .0085 / Math.sqrt(THK), WN = Math.round(TAU / WL), wb = { value: new THREE.Vector4() }, rf = { value: new THREE.Vector4() }, RN = Math.round(SZ * Math.sqrt(19000 * .42 * .62 * F0 * F0 * THK * .5 * (RH - EH) / (RH - EH) ** 3 * 1.02)), wave = { value: new THREE.Vector4() };
@@ -580,7 +580,7 @@ export function thicket(C, R, fl, low) {
         rk=w.z*${(1 / (SZ / RN) ** 2).toFixed(6)};nd=roof(P/D,Q)*F0_*F0_*P.y/(D*D*D);h=float((r.x^r.z)>>8u)/16777216.*97.;q=uVw*P;}
       else{i-=int(uAt[${LV}]);ivec4 L=ivec4(uWb);ivec2 k=L.xy+ivec2(i%L.z,i/L.z);int N=${WN};uvec3 r=pcg(uvec3(uint(((k.x%N)+N)%N),uint(k.y+500),77u));vec3 w=vec3(r&0xffffffu)/16777216.;float az=(float(k.x)+w.x)*6.2831853/float(N),el=(float(k.y)+w.y)*${WL.toFixed(6)};vec3 d=vec3(sin(az)*cos(el),sin(el),-cos(az)*cos(el));if(el<-uEye.y/RF_)return;
         rk=w.z/(${(WL * TAU / WN).toFixed(9)}*cos(el));nd=19000.*uThk*wall(d)*F0_*F0_;h=float((r.x^r.z)>>8u)/16777216.*97.;q=uVw*d*1000.;}
-      if(rk>nd||q.z>-.5)return;vec2 p=uF*q.xy/-q.z;if(abs(p.x)>uHalf.x+.04||abs(p.y)>uHalf.y+.04||who(p)>.5)return;mark(p,h,1.-rk/nd,back(p));}`, PEN, { ...base, uAt: at, uLv: lv, uWb: wb, uWv: wave, uRf: rf }, blend);
+      if(rk>nd||q.z>-.5)return;vec2 p=uF*q.xy/-q.z;{vec2 e=abs(p-uSy.xy)-uSy.zw;nd*=1.-uSk*(1.-smoothstep(-.012,.045,max(e.x,e.y)));if(rk>nd)return;}if(abs(p.x)>uHalf.x+.04||abs(p.y)>uHalf.y+.04||who(p)>.5)return;mark(p,h,1.-rk/nd,back(p));}`, PEN, { ...base, uAt: at, uLv: lv, uWb: wb, uWv: wave, uRf: rf }, blend);
   // and the ones that belong to somebody. f: where on the page, how far down the list it is, and whose
   const mB = raw(`in vec3 position;in vec4 f;${FIELD}${MARK}${HERE}void main(){gl_Position=vec4(9.,9.,9.,1.);c=vec2(0.);R=tn=al=sd=0.;n=0;float g=floor(f.w);if(who(f.xy)!=g)return;Bk b=back(f.xy);if(f.z>b.lam)return;mark(f.xy,fract(f.w)*97.,1.-f.z/b.lam,b);}`, PEN, base, blend);
   const quad = g => { g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; }, S = new THREE.Scene(), eye = new THREE.Camera(), gG = quad(new THREE.InstancedBufferGeometry()), gB = quad(new THREE.InstancedBufferGeometry()), MAX = 60000, F = new Float32Array(MAX * 4), fa = new THREE.InstancedBufferAttribute(F, 4).setUsage(THREE.DynamicDrawUsage); gB.setAttribute('f', fa); for (const [g, m] of [[gG, mG], [gB, mB]]) { const o = new THREE.Mesh(g, m); o.frustumCulled = false; S.add(o); }
@@ -589,7 +589,9 @@ export function thicket(C, R, fl, low) {
   const mI = raw(`in vec3 position;in vec4 a0,a1,a2;in float who;flat out float w;uniform vec2 uHalf;uniform float uF;uniform mat3 uVw;uniform vec3 uEye;void main(){vec3 p=uVw*(position.x*a0.xyz+position.y*a1.xyz+position.z*a2.xyz+vec3(a0.w,a1.w,a2.w)-uEye);float z=-p.z;w=who;gl_Position=vec4(uF*p.xy/uHalf,(z-.5)*1.002-.5,z);}`, `flat in float w;out vec4 o;void main(){o=vec4(w/255.,0.,0.,1.);}`, { uHalf: half, uF, uVw, uEye }, { side: THREE.DoubleSide }), sI = new THREE.Scene(), body = new THREE.Mesh(lumps, mI); body.frustumCulled = false; sI.add(body);
   R.bin.push(map, gG, gB, mG, mB, mI, lumps, ball);
   const T_ = fl.T, NT = T_.length / 3, first = new Int16Array(NG), box = new Float32Array(NG * 4), rad = new Float32Array(NG), sight = { x: 0, y: 0, z: 0 };
-  const G_ = { map, uMap, wave, beasts: [], n: 0, ground: 0, need,
+  // they get out of the way of anything that's being said
+  let sw = '', sEl = null; const hush_ = dt => { const e = sEl ||= document.getElementById('say'); if (!e) return; const on = e.classList.contains('up'); sk.value = clamp(sk.value + (on ? dt / .5 : -dt / 1.1)); if (!on) return; const k = e.textContent + innerWidth + 'x' + innerHeight; if (k === sw) return; sw = k; const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(), H = half.value, u_ = 2 * H.y / innerHeight; if (b.width) sy.value.set((b.left + b.width / 2 - innerWidth / 2) * u_, (innerHeight / 2 - b.top - b.height / 2) * u_, (b.width / 2 + 7) * u_, (b.height / 2 + 2) * u_); };
+  const G_ = { hush: hush_, map, uMap, wave, beasts: [], n: 0, ground: 0, need,
     paint(D, N) { const t = new THREE.DataTexture(D, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; uMap.value = t; R.bin.push(t); },
     // somebody to hide. B: their bones, k: how big, and RG and so on so the marks stay stuck to them
     hide(B, k, poses) { const o = { B, k, x: 0, z: 0, on: false, ng: 0, R: null, th: null, ox: null, oy: null, ax: null, had: null }; let ng = 0; const RG = []; for (const pose of poses) { pose(B); for (let i = 0, j = 0, g = 0; i < B.n; i++) { if (B.g[i] !== g) { g = B.g[i]; j = i; } const a = i * 12, p = j * 12, m = B.m; ng = Math.max(ng, g); RG[g] = Math.max(RG[g] || 0, 1.05 * (Math.hypot(m[a + 3] - m[p + 3], m[a + 7] - m[p + 7], m[a + 11] - m[p + 11]) + Math.max(Math.hypot(m[a], m[a + 1], m[a + 2]), Math.hypot(m[a + 4], m[a + 5], m[a + 6]), Math.hypot(m[a + 8], m[a + 9], m[a + 10])))); } } o.ng = ng; o.R = Float32Array.from(RG, x => (x || 0) * k); for (const q of ['th', 'ox', 'oy']) o[q] = new Float32Array(ng + 1); o.ax = new Float32Array((ng + 1) * 9); o.had = new Uint8Array(ng + 1); G_.beasts.push(o); return o; },
@@ -929,7 +931,7 @@ function grove(K) {
       const as = cam.aspect, sf = Math.min(.29, .37 * as), k = tanK * tanK * (3 - 2 * tanK), tan = mixn((as > 1 ? .54 : .74) / zoom, .1 / sf, k); W.eyes(cam, hgt, C.calm || sr); cam.fov = 2 * Math.atan(tan) * 180 / PI; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); near3.value.y = cam.position.x; near3.value.z = cam.position.z;
       const S = sr ? sr.S : spotNow(), d = from(S.f.x, S.f.z), hid = 1 - ss(48, 62, d), r = .30 * U0 * S.d / D0 * hid; flower.visible = stem.visible = hid > .01; { // it leans out of your way
         const dx = near_(S.f.x - W.p[0]), dz = near_(S.f.z - W.p[1]), sd = dx * -W.f[1] + dz * W.f[0], k = sr ? 0 : Math.pow(1 - clamp((d - .6) / 3.4), 2) * 2.1 * (sd < -.05 ? -1 : 1); X.bend = (X.bend || 0) + (k - (X.bend || 0)) * (1 - Math.exp(-(dt || 0) * 9)); flower.position.set(W.p[0] + dx - W.f[1] * X.bend, S.f.y - .25 * Math.abs(X.bend), W.p[1] + dz + W.f[0] * X.bend); } flower.quaternion.copy(cam.quaternion); flower.scale.setScalar(Math.max(.001, r * (sr ? 1 : 1 + 1.1 * ss(5, 16, d)))); stem.position.copy(flower.position); stem.position.y -= .02; stem.scale.set(hid, S.f.y / 4.4, hid); stem.quaternion.setFromAxisAngle(a.set(W.f[0], 0, W.f[1]), -Math.atan(X.bend / S.f.y));
-      cub(dt || 0, cam); X.stale = 1; X.cam = cam;
+      cub(dt || 0, cam); th.hush(dt || 0); X.stale = 1; X.cam = cam;
     },
     // only when there's a picture to be made
     draw() { if (!X.on || !X.stale) return; X.stale = 0; th.prep(X.cam); th.draw(); },
