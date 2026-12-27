@@ -172,16 +172,18 @@ float fish(vec3 p,vec3 n){vec3 q=p-uLP[0].xyz;float d=length(q);q+=n*(.12+d*.012
 
 // ---- the things
 const SWAY = `if(k.w>0.&&k.z<18.){float a_=k.w;p.z+=a_*(sin(p.x*.31+p.y*.22-uTime*1.5)+.5*sin(p.x*.8-uTime*2.3));p.y+=a_*.12*sin(p.x*.5-uTime*1.9);}`;
+let FINE = 1; const few = (n, lo = 12) => n <= lo ? n : Math.max(lo, Math.round(n * FINE)); // an older machine gets everything cut a bit coarser
 class Draw extends Build {
   constructor() { super(); this.kind = 130; }
   m(M, C = 0, fl = 0) { this.kind = 130; this.z = M + (C + .5) / 16; this.w = fl; this.part++; return this; }
-  sheet(f, nu, nv, o = {}) { return super.sheet(f, nu, nv, { billow: () => this.z, ...o }); }
-  tube(p, r, o) { const n = this.i.length; super.tube(p, r, o); for (let i = n; i < this.i.length; i += 3) { const a = this.i[i]; this.i[i] = this.i[i + 1]; this.i[i + 1] = a; } return this; }
+  sheet(f, nu, nv, o = {}) { return super.sheet(f, few(nu), few(nv, 8), { billow: () => this.z, ...o }); }
+  tube(p, r, o) { const n = this.i.length; super.tube(p, r, FINE < 1 ? { ...o, seg: few(o?.seg ?? 8, 4) } : o); for (let i = n; i < this.i.length; i += 3) { const a = this.i[i]; this.i[i] = this.i[i + 1]; this.i[i + 1] = a; } return this; }
+  lathe(p, n, ...a) { return super.lathe(p, few(n, 10), ...a); }
   put(M, f) { const n = this.count; f(this); xf(this, n, M); return this; }
   sway(n0, f) { for (let i = n0; i < this.count; i++) this.k[i * 4 + 3] = f(this.p[i * 3], this.p[i * 3 + 1], this.p[i * 3 + 2]) * 1000; return this; }
   fuse(n0) { const p = ++this.part; for (let i = n0; i < this.count; i++) this.k[i * 4 + 1] = p; return this; }
-  ball(x, y, z, r, s, q = 1) { return this.geo(new THREE.SphereGeometry(r, Math.round(24 * q), Math.round(16 * q)).scale(...(s || [1, 1, 1])), at(x, y, z), 130); }
-  ring(M, r, t, n = 40, s = 8) { return this.geo(new THREE.TorusGeometry(r, t, s, n), M, 130); }
+  ball(x, y, z, r, s, q = 1) { return this.geo(new THREE.SphereGeometry(r, Math.max(6, Math.round(24 * q * FINE)), Math.max(4, Math.round(16 * q * FINE))).scale(...(s || [1, 1, 1])), at(x, y, z), 130); }
+  ring(M, r, t, n = 40, s = 8) { return this.geo(new THREE.TorusGeometry(r, t, few(s, 5), few(n)), M, 130); }
 }
 const J = 7, JZ = -3; // where the thread goes into everything, and where it comes out
 const one = f => { const b = new Draw(); f(b); return b.done(); };
@@ -649,7 +651,7 @@ function tallchair(b) { // stands on the ground, facing +z
   for (const x of [-1, 1]) for (const z of [-2.4, 2.2]) { b.m(1, 14); b.lathe([[.18, 0], [.42, .3], [.3, .7], [.45, 1.3], [.5, 2.3]], 14, at(x * (w - .4), 0, z), 130); }
 }
 export function geo(art, Q) {
-  const G = {}, g = new Build(); g.as(131).geo(new THREE.PlaneGeometry(6000, 6000).rotateX(-PI / 2), null, 131); G.ground = g.done();
+  FINE = (Q?.tri ?? 1) < 1 ? .54 : 1; const G = {}, g = new Build(); g.as(131).geo(new THREE.PlaneGeometry(6000, 6000).rotateX(-PI / 2), null, 131); G.ground = g.done();
   const s = new Build(); s.geo(new THREE.SphereGeometry(3000, 24, 16), null, 132); G.none = s.done();
   const o = new Build(); o.geo(new THREE.SphereGeometry(1, 32, 24), null, 133); G.star = o.done(); for (const [k, n] of [['rays', 134], ['flame', 136], ['print', 137]]) { const y = new Build(), p = new THREE.PlaneGeometry(2, 2); if (n === 137) p.rotateX(-PI / 2); y.geo(p, null, n); G[k] = y.done(); } const m = new Build(); m.geo(new THREE.PlaneGeometry(20, 30).translate(0, 15, 0), null, 135); G.smoke = m.done();
   const T = { child, jar, threads, tree, robin, table: breakfast, bike: bicycle, wheel, rope: tightrope, wash: washing, whale, eye: whaleEye, corner, rooms, phone, receiver, hill: mountain, sheep, cat, wax, platform, letter, gent, train, crack: crackEdge, horse: roundabout, pony: horse, tickets, library, pencil, stair, sunflower, hollyhock, patchful, shed, darn, needle, strand, cake, last, peer, upstairs, walls, tallchair }; for (let i = 0; i < 4; i++) T['odd' + i] = b => oddments(b, i); for (const k in T) G[k] = one(T[k]);
