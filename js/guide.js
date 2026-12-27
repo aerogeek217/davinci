@@ -183,7 +183,7 @@ export const GUIDE = {
     hints: ["The label's worth leaning in for.", "There's a switch by the guard.", "Keep dripping near his shoes.", "Tap somebody far off.", "Come back."] },
   hold: { name: 'Hold On to the Piano',
     what: ["A deaf man's playing the piano in a house made of thin bits of wood, and you're a mouse in it. You only hear him through whatever you're standing on."],
-    how: ["Run with the arrow keys or WASD, or the ring on a phone. Hold Shift to go faster. Space jumps.", "Click on something to knock on it and go and see.", "Drag to look about, and scroll or pinch to back away.", "Run into a loose piece of wood and it'll come with you."],
+    how: ["Run with the arrow keys or WASD, or the ring on a phone. Hold Shift to go faster. Space jumps, or click the mouse.", "Click on something to knock on it and go and see. Press and hold to listen harder.", "Drag to look about, and scroll or pinch to back away.", "Run into a loose piece of wood and it'll come with you."],
     hints: ["The crack in his floor.", "What the cat's lying on.", "The lady upstairs.", "The stove, if you don't mind getting dirty.", "Knock on the trunk more than once.", "There ought to be sixty beans."] },
   comb: { name: 'Comb It',
     what: ["She's listening to something, and it's all in her hair. Every strand's a string."],

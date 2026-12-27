@@ -991,7 +991,7 @@ export function make(C, R, G) {
     view(cam, dt) { cam.position.set(0, 0, 5); cam.lookAt(0, 0, 0); const asp = C.cam?.aspect || cam.aspect || 1.6; UN.asp_ = asp; frame(dt, asp); } };
 
   // you pointed at something. Rap on it, and go and see
-  function poke(x, y, k) { const d = Math.hypot(x - me.x, y - me.y); if (d < .035) { if (!drop()) hop(); return; } if (inside) return; knock(x, y, k || 'wall', .9); if (d > .05) { let X = x, Y = y; if (k === 'coach') { return; } if (wall(x, y)) { const c = nearest(cellAt(x, y)); if (c < 0) return; X = X0 + (c % gw + .5) * WALK; Y = Y0 + (((c / gw) | 0) + .5) * WALK; } goTo(X, Y); } }
+  function poke(x, y, k) { const d = Math.hypot(x - me.x, y - me.y); if (d < .05) { if (!drop()) hop(); return; } if (inside) return; knock(x, y, k || 'wall', .9); if (d > .05) { let X = x, Y = y; if (k === 'coach') { return; } if (wall(x, y)) { const c = nearest(cellAt(x, y)); if (c < 0) return; X = X0 + (c % gw + .5) * WALK; Y = Y0 + (((c / gw) | 0) + .5) * WALK; } goTo(X, Y); } }
   function nibble() { bites.n++; bites.t = .55; bites.back = 40; me.fat = Math.min(1, me.fat + .3); for (let i = 0; i < 4; i++) hit('wood2', .16, { rate: 1.9 + .2 * hash(i + bites.n), len: .04 }, i * .07); if (bites.n === 5) note('bassoon', 45, .5, .3, { from: 1, slide: .1 }, .35); }
   function shape(dt, auto) { const M = UN.uHoMix.value, D = UN.uHoDisc.value, Rg = UN.uHoRing.value;
     if (act === 1 && heard && away2 > 0) { away2 -= dt; if (away2 <= 0 && !auto) { away2 = 0; C.soon(1.2, () => say('book3', "Somebody's been writing in his notebook.")); } if (away2 <= 0 && auto) { away2 = 0; act = 1.5; u2 = 0; playing = false; } } else if (act === 1 && heard && !ended_ && auto && !away2 && total - heard > 4) { act = 1.5; u2 = 0; playing = false; }
