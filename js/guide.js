@@ -159,7 +159,7 @@ export const GUIDE = {
     hints: ["Click her hat.", "Try the sky over the river.", "Stop between the station and the snow.", "Look up.", "Come back tomorrow."] },
   sunday: { name: 'Sunday Took Two Years',
     what: ["A Sunday by the river, all in dots. They've held still for two years, and they'd like you to think that's all they do.", "Walk one way and it gets late. Walk the other and he's hardly started."],
-    how: ["Walk with the arrow keys or WASD, or the ring on a phone. Drag to look round.", "Your bit of glass shows what they're up to. Space changes its colour. Hold space to put it to your eye.", "Turn your back on them for a second or two.", "Click people, hats, the water, the sky."],
+    how: ["Walk with the arrow keys or WASD, or the ring on a phone. Drag to look round.", "Your bit of glass shows what they're up to. Space, or the button on a phone, changes its colour. Hold it down to put the glass to your eye.", "Turn your back on them for a second or two.", "Click people, hats, the water, the sky."],
     hints: ["Somebody ought to hold that monkey.", "There's a gap in the line, about your size.", "The soldier's cap fits you.", "Have a look over the painter's shoulder.", "Give the hoop a push.", "From the other side of the river, look back."] },
   cafe: { name: 'Six Till Midnight',
     what: ["A cubist café, where every piece is a true view of one evening. Get enough of them to agree and you'll see the room."],
