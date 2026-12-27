@@ -777,7 +777,7 @@ const SHIFT = { clarinet: 0, trumpet: -12, flute: 0, glock: 12, bassoon: -12, pi
 // when it's gone sour: every A and D comes down
 const sour = (m, bar) => { const p = ((m % 12) + 12) % 12; return bar === 12 ? m : p === 9 || p === 2 ? m - 1 : m; };
 export const band = {
-  bpm: 132, beats: 12, wet: .34, level: 3.3, cast: { hand: 'pizz' }, scale: [65, 67, 69, 72, 74, 77, 79, 81, 84], players: ['clarinet', 'trumpet', 'flute', 'glock', 'bassoon', 'pizz', 'tuba', 'kit', 'harmonica', 'trombone', 'horn', 'mute'],
+  bpm: 132, beats: 12, wet: .34, level: 3.9, cast: { hand: 'pizz' }, scale: [65, 67, 69, 72, 74, 77, 79, 81, 84], players: ['clarinet', 'trumpet', 'flute', 'glock', 'bassoon', 'pizz', 'tuba', 'kit', 'harmonica', 'trombone', 'horn', 'mute'],
   tune(S, t, e, bar, s) {
     const M = mood, b = ((bar % 32) + 32) % 32, late = M.late > .5, R = Math.random, half = e < 6 ? 0 : 1; M.at = t; M.pos = (bar * 12 + e) / 3; M.s = s * 3; M.chord = HARM[b]; if (b === 5 && half) M.chord = [11, 2, 5]; if (half && (b === 6 || b === 7 || b === 23 || b === 30)) M.chord = [0, 4, 7]; if (half && (b === 13 || b === 14)) M.chord = [7, 11, 2]; if (b === 6 && !half || b === 30 && !half) M.chord = [5, 9, 0];
     // quicker if there's a monkey, and never quite steady after dark
