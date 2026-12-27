@@ -167,7 +167,7 @@ export const GUIDE = {
     hints: ["Follow the rope.", "Try the clock.", "Look at the portrait when the room's plain.", "Somebody's waiting outside.", "Come back tomorrow night."] },
   garden: { name: 'The Garden Goes by Ear',
     what: ["A garden that rearranges itself for every note. Nobody in it seems to mind.", "You're the boy with the barrow."],
-    how: ["Walk with the arrows, WASD or your thumb. Drag to look, Space to jump.", "Scroll or pinch to go up and look down on it all. From up there, drag up and down to play it."],
+    how: ["Walk with the arrows, WASD or your thumb. Drag to look. Space jumps, or the round button on a phone.", "Scroll or pinch to go up and look down on it all. From up there, drag up and down to play it."],
     hints: ["Stand on a stone with a letter on it.", "Lean on a small pointed tree.", "The coach is for dukes.", "Something here's been nailed down.", "That bassoon's quite wide.", "Run along the very edge."] },
   twice: { name: 'Do It Twice',
     what: ["Two in the morning, and the whole city can play. You've got the horn."],
