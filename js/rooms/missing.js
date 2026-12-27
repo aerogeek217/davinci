@@ -351,7 +351,7 @@ function easy(b, c, k = 1) { const w = 8.8 * k; b.z = c; puff(b, [0, 3.0, .4], [
 const bench = (b, x0, x1, y, z) => 0;
 
 export function geo(art, Q) {
-  const G = {}, lo = Q.low, D = (a, c) => lo ? a : c, one = f => { const b = new Build(), sh_ = b.sheet; b.sheet = (g, nu, nv, o = {}) => sh_.call(b, g, nu, nv, { billow: () => b.z, ...o }); f(b); // two numbers mean something to the lens. Nothing gets one by accident
+  const G = {}, lo = Q.low, D = (a, c) => lo ? a : c, one = f => { const b = new Build(), sh_ = b.sheet; b.sheet = (g, nu, nv, o = {}) => sh_.call(b, g, nu, nv, { billow: () => b.z, ...o }); if (lo) { const tb_ = b.tube, la_ = b.lathe; b.tube = (p, r, o = {}) => { const n = o.seg || 8; return tb_.call(b, p, r, { ...o, seg: n > 5 ? n - 2 : min(n, 4) }); }; b.lathe = (p, n, ...o) => la_.call(b, p, n > 14 ? Math.ceil(n * .7) : n, ...o); } f(b); // two numbers mean something to the lens. Nothing gets one by accident
     for (let i = 0; i < b.count; i++) { const w = (((b.k[i * 4 + 1] * .6180339 + b.k[i * 4] * .137) % 1) + 1) % 1; if (w > .993) b.k[i * 4 + 1] += .02; } return b.done(); };
   // ---- the kitchen
   G.K = one(b => {
