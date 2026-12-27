@@ -18,8 +18,8 @@ export class Build {
       const r0 = R(i / (n - 1), i);
       for (let j = 0; j <= seg; j++) { const a = j / seg * Math.PI * 2 + twist * len; const r = r0 * (1 + lump * (N1(i * 3.3 + (j % seg) * 7.7 + this.part) - .5)); nn.copy(A).multiplyScalar(Math.cos(a) * flat).addScaledVector(B, Math.sin(a)); q.copy(pts[i]).addScaledVector(nn, r); this.v(q, nn.clone().normalize(), len, j / seg); }
     }
-    for (let i = 0; i < n - 1; i++) for (let j = 0; j < seg; j++) { const a = base + i * (seg + 1) + j, b = a + seg + 1; this.i.push(a, b, a + 1, b, b + 1, a + 1); }
-    if (cap) for (const e of [0, n - 1]) { T.copy(pts[e ? n - 1 : 1]).sub(pts[e ? n - 2 : 0]).normalize().multiplyScalar(e ? 1 : -1); const c = this.v(pts[e], T, 0, 0), s = this.count; for (let j = 0; j <= seg; j++) { const o = (base + e * (seg + 1) + j) * 3; q.set(this.p[o], this.p[o + 1], this.p[o + 2]); this.v(q, T, 0, j / seg); if (j) this.i.push(c, s + j - 1, s + j); } }
+    for (let i = 0; i < n - 1; i++) for (let j = 0; j < seg; j++) { const a = base + i * (seg + 1) + j, b = a + seg + 1; this.i.push(a, a + 1, b, b, a + 1, b + 1); }
+    if (cap) for (const e of [0, n - 1]) { T.copy(pts[e ? n - 1 : 1]).sub(pts[e ? n - 2 : 0]).normalize().multiplyScalar(e ? 1 : -1); const c = this.v(pts[e], T, 0, 0), s = this.count; for (let j = 0; j <= seg; j++) { const o = (base + e * (seg + 1) + j) * 3; q.set(this.p[o], this.p[o + 1], this.p[o + 2]); this.v(q, T, 0, j / seg); if (j) e ? this.i.push(c, s + j - 1, s + j) : this.i.push(c, s + j, s + j - 1); } }
     return this;
   }
   rod(a, b, r, o = {}) { const n = o.n || 6, P = []; for (let i = 0; i <= n; i++) { const t = i / n, p = a.clone().lerp(b, t); if (o.bow) p.addScaledVector(o.bow, 4 * t * (1 - t)); P.push(p); } return this.tube(P, typeof r === 'number' ? (t => r * (o.taper ? 1 - o.taper * t : 1)) : r, o); }

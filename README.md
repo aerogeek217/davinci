@@ -11,7 +11,7 @@ Leonardo's flying machine gets up off the page and leaves. You fly it (or his co
 | ![A long Renaissance hall with a black hole at the far end](pictures/hall.jpg) | ![A flock of birds in the sky, making the Mona Lisa's face](pictures/flock.jpg) |
 | ![A skull going round among the stars, half inside a wooden cage](pictures/skull.jpg) | ![The machine by an endless stair. Its shadow is a gyroplane from 1907, which got two feet off the ground](pictures/stair.jpg) |
 
-Some of the worlds have nothing to do with Leonardo. In those there's no machine, and each one works differently.
+Some of the worlds have nothing to do with Leonardo. In those there's no machine, and each one works differently. In nine of them you can wander off wherever you like: row round a drowned town, take a dog for a walk, get out of bed and down the stairs, or come in from space until you're standing on somebody's pavement.
 
 | ![A wave as tall as a hill curling over a small town, with two people in a rowing boat](pictures/flood.jpg) | ![A tiny figure on a round of bare ground, holding up the only star](pictures/star.jpg) |
 |---|---|
@@ -108,7 +108,7 @@ Then open http://localhost:8000.
 
 - Steer with the mouse, a finger or the arrow keys. Push up to dive, pull down to climb.
 - Press and hold (or hold the space bar) to flap.
-- In the painting and music worlds you go where you like: the arrow keys or WASD, and drag to look round. On a phone there's a ring for your thumb.
+- In nineteen of the worlds you go where you like: the arrow keys or WASD, and drag to look round. On a phone there's a ring for your thumb. They're all the painting and music ones, and The Deluge, The Orchard, The Last Star, Falling Asleep, Under the Forest, First Light, The Colour That Isn't There, The Missing Thing and Everyone Alive. In The Body the blood carries you, and you steer.
 - Click things (or tap them, or press Enter for whatever's ahead). Candles go out, statues turn to look, words get crossed out and rewritten. It's different in every world.
 - 1, 2 and 3 swap machines, and M opens the sheet of worlds. The icons for both are in the bottom left corner. The sound and the "What is this?" page are in the top right. Both corners hide while you fly; point at one, or tap, to bring them back.
 - "What is this?" is different in every world. It says how to get about there and gives you a hint, and another if you ask.
@@ -126,7 +126,7 @@ Then open http://localhost:8000.
 - `js/visits.js` and `js/mate.js` are the surprises.
 - `js/guide.js` has the name of every world and what "What is this?" says there. `js/atlas.js` is that page and the sheet of pictures.
 - `js/words.js` is what people say, `js/sound.js` runs the band. Every world has its players and its tune, written inside the world's file. `js/players.js` is the instruments, `js/score.js` helps write the tunes down, and `node tools/score.mjs NAME` reads one back to you on paper.
-- `js/feet.js` is walking: the keys, the thumb ring, and the small drawing that shows you which keys. `js/notes.js` is a list of every recorded note, made by `tools/instruments.py`.
+- `js/feet.js` is walking: the keys, the thumb ring, and the small drawing that shows you which keys. `js/roam.js` is climbing, flying, swimming and walking round a ball. `js/notes.js` is a list of every recorded note, made by `tools/instruments.py`.
 - `tools/` takes test shots and flies the machines about to look for crashes. The scripts in `tools/art/` made the files in `art/`; they're kept for reference and expect the original scans and pictures beside them.
 - `sketches/` has the first concept drawings.
 

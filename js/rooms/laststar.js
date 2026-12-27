@@ -177,7 +177,7 @@ class Draw extends Build {
   constructor() { super(); this.kind = 130; }
   m(M, C = 0, fl = 0) { this.kind = 130; this.z = M + (C + .5) / 16; this.w = fl; this.part++; return this; }
   sheet(f, nu, nv, o = {}) { return super.sheet(f, few(nu), few(nv, 8), { billow: () => this.z, ...o }); }
-  tube(p, r, o) { const n = this.i.length; super.tube(p, r, FINE < 1 ? { ...o, seg: few(o?.seg ?? 8, 4) } : o); for (let i = n; i < this.i.length; i += 3) { const a = this.i[i]; this.i[i] = this.i[i + 1]; this.i[i + 1] = a; } return this; }
+  tube(p, r, o) { return super.tube(p, r, FINE < 1 ? { ...o, seg: few(o?.seg ?? 8, 4) } : o); }
   lathe(p, n, ...a) { return super.lathe(p, few(n, 10), ...a); }
   put(M, f) { const n = this.count; f(this); xf(this, n, M); return this; }
   sway(n0, f) { for (let i = n0; i < this.count; i++) this.k[i * 4 + 3] = f(this.p[i * 3], this.p[i * 3 + 1], this.p[i * 3 + 2]) * 1000; return this; }

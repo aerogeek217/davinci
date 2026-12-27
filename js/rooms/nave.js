@@ -1,9 +1,11 @@
 // A cathedral with a pulse. It has no end. Fly through its heart and the ceiling is the floor.
 import * as THREE from '../lib/three.module.js';
 import { U as U_ } from '../ink.js';
-import { Build, V, rnd, curve, stand } from '../build.js';
+import { Build as Build0, V, rnd, curve, stand } from '../build.js';
 import { candle, at, mat, CORNICE, BASE, flameProfile } from '../kit.js';
 import { Wicks, Heads } from '../touch.js';
+// the ribs and shafts here are lit from behind on purpose. Lit from the front they go grey; like this they're black against the pink
+class Build extends Build0 { tube(pts, rad, o = {}) { const I = this.i, n = I.length; super.tube(pts, rad, o); for (let k = n, e = I.length - (o.cap === false ? 0 : (o.seg ?? 8) * 3); k < e; k += 3) { const t = I[k + 1]; I[k + 1] = I[k + 2]; I[k + 2] = t; } return this; } }
 export const info = { lights: 6, warp: 'nave', sun: 'glass' };
 const HW = 22, BZ = 26, N = 13, SPR = 30, TOP = 56, LOOP = BZ * 8, HY = 27, TAU = Math.PI * 2, E = (x, y, z) => new THREE.Euler(x, y, z);
 const vy = x => SPR + (TOP - SPR) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(x) / HW, 1.55)), .74);

@@ -965,7 +965,7 @@ vec3 dn=vec3(-.07,1.,0.);vec3 w=normalize(q-uCam);vec3 sd=normalize(cross(w,dn))
     st.bk += clamp((st.sitT && st.daw > .30 && (st.auto || st.idle > 9) ? 1 : 0) - st.bk, -dt / 1.6, dt / 9); if (st.bk > 0) { const k = smooth(0, 1, st.bk), x = -7.3, z = HILL + 21.5, kx = smooth(.22, 1, st.bk), kz = smooth(0, .85, st.bk); q_.copy(cam.quaternion); cam.position.set(mix(cam.position.x, x, kx), mix(cam.position.y, max(land(x, z) + 8, G6.p[1] + 16.2), kz) + 3 * sin(kz * PI), mix(cam.position.z, z, kz)); M.lookAt(cam.position, X.set(cam.position.x + sin(.56), cam.position.y - .14, cam.position.z - cos(.56)), Y.set(0, 1, 0)); cam.quaternion.setFromRotationMatrix(M); q_.slerp(cam.quaternion, k); cam.quaternion.copy(q_); }
     cam.updateMatrixWorld(); }
   st.stand = (x, y, z, f, tl = 0) => { who.p = [x, z]; who.y = y; who.v = [0, 0]; who.face = f; who.tilt = tl; st.lift = y; st.mine = 1; st.zone = zoneAt(x, y, z); for (const k in Z) Z[k].dirty = 1; }; Object.assign(st, { BI, flock, wash, uW, gW, cast, who, give, pick, throw_, pat, TOUR, SP, GAPS });
-  return { own: true, feet: { word: 'Walk', look: 'drag to look round' }, press: 'pick up', show: 135, st, smoke: 35, touch: () => things(), poke: h => poke(h),
+  return { own: true, feet: { word: 'Walk', look: 'Drag to look' }, press: 'pick up', show: 135, st, smoke: 35, touch: () => things(), poke: h => poke(h),
     enter() { reset(); }, step(dt, hero, t, s) { play(dt, t, s || {}); },
     view(cam, dt, t, snap) { cam_ = cam; look(cam, dt, t, snap); },
     shadow() { sight(); dress_(); const z = Z[st.zone]; if (st.shF++ % 2 === 0 || z.dirty) { shade(z); z.dirty = 0; } else for (const k in Z) if (Z[k].dirty && Z[k].m.visible) { shade(Z[k]); Z[k].dirty = 0; break; } settle(); bend(cam_); return null; } };

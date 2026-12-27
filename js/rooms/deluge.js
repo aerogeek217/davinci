@@ -2,14 +2,12 @@
 // It's a whirlpool, and what time it is depends on how far round it you've rowed. The storm's always ahead of you one way round and always behind you the other.
 // Row at the storm and time runs on. Row away and it runs back. Row across, towards the middle, and everything stops but you.
 import * as THREE from '../lib/three.module.js';
-import { Build as Build0, V, rnd, curve, geometry, stand } from '../build.js';
+import { Build, V, rnd, curve, geometry, stand } from '../build.js';
 import { at, mat } from '../kit.js';
 import { line, chords, note } from '../score.js';
 import { NOTES, KIT } from '../notes.js';
 export const info = { lights: 2, sun: 'day' };
 export const print = [0x17130f, 0x3d4247, 0x8b8674, 0xd3c4a0, 0xf8efd8];
-// a tube is wound inside out in the shared kit, so it's lit from the wrong side. Turn it the right way round
-class Build extends Build0 { tube(pts, rad, o = {}) { const a = this.i.length, seg = o.seg ?? 8, q = (pts.length - 1) * seg * 6, I = this.i; super.tube(pts, rad, o); for (let i = a, e = Math.min(I.length, a + q + seg * 3); i < e; i += 3) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; } return this; } }
 // ---- the tune. It's a length of tape: 32 bars, written out once, and the boat pulls it along. Row at the storm and it plays, row away and it plays backwards
 const DOWN = chords('d2 d4 f4 a4 | c#2 c#4 e4 a4 | c2 c4 e4 a4 | b1 b3 d4 g4 | bb1 bb3 d4 f4 | a1 a3 c#4 e4 | g1 bb3 d4 g4 | a1 a3 c#4 e4');
 export const says = [["First show the clouds scattered and torn.", "Leonardo"], ["Emptying the boats of the rain water.", "Leonardo"]];
