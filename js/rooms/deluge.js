@@ -587,7 +587,7 @@ export function make(C, R, G) {
   const G2 = [0, 0], slope = (x, z) => { G2[0] = (sw(x + 1.1, z) - sw(x - 1.1, z)) / 2.2; G2[1] = (sw(x, z + 1.1) - sw(x, z - 1.1)) / 2.2; return G2; };
   const afloat = (M, x, z, yaw, bob, pit, rol) => { const g = slope(x, z), fx = Math.sin(yaw), fz = -Math.cos(yaw), up = Math.atan(g[0] * fx + g[1] * fz), sd = Math.atan(g[0] * -fz + g[1] * fx), k = calm ? .45 : 1; M.compose(P.set(x, wave_(x, z) + .12 + bob, z), q4.setFromEuler(e4.set(up * .9 * k + pit, -yaw, sd * .8 * k + rol)), ONE); };
   const puddle = (x, z, a, w) => { const o = FU.uOr.value[S.np = ((S.np || 0) + 1) % 8]; o.set(x, z, a, w); };
-  const snd = f => { const s = C.sound; if (s && s.c && s.on) f(s, s.c.currentTime + .01); };
+  let sn = 0, sl = 0; const snd = f => { const s = C.sound; if (!(s && s.c && s.on)) return; const n = s.c.currentTime; if (n - sl > .3 || n < sl) { sn = 0; sl = n; } if (sn++ < 6) f(s, n + .01); };
   const splash = (k, v = 1) => snd((s, w) => { s.hiss(w, .5 * k, .11 * v, 500, 'lowpass', .7, .06, 1700); s.hiss(w + .45 * k, 1.5 * k, .12 * k * v, 1500, 'lowpass', .7, .08, 220); });
   const B2 = { x: 0, z: 0 };
   const rowing = (dt, gx, gy, run) => {
