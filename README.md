@@ -28,7 +28,7 @@ And one of those puts relativity and quantum mechanics together. It's a black ho
 
 ![A black globe covered in fine white engraving: a skull, a hare, some domes, a small figure holding up a star. A red umbrella is falling into it](pictures/blackhole.jpg)
 
-Ten more come from painting and music. Five of them walk through about a hundred years of art, from the Impressionists to Rothko. The other five are built out of sound, from a garden that plays the cello to a horse you can hear by drawing it.
+Ten more come from painting and music. Five of them walk through about a hundred years of art, from the Impressionists to Rothko. The other five are built out of sound, from a garden that plays the cello to a horse you can hear by drawing it. You get about in these on foot, or by boat, or on the horse, or as a cat.
 
 | ![A river at dawn made of thick brushstrokes, with somebody in a red hat rowing under a bridge](pictures/river.jpg) | ![A brown cubist café: a woman with three eyes in a big green hat, a bottle, half a violin and a newspaper](pictures/cafe.jpg) |
 |---|---|
@@ -108,6 +108,7 @@ Then open http://localhost:8000.
 
 - Steer with the mouse, a finger or the arrow keys. Push up to dive, pull down to climb.
 - Press and hold (or hold the space bar) to flap.
+- In the painting and music worlds you go where you like: the arrow keys or WASD, and drag to look round. On a phone there's a ring for your thumb.
 - Click things (or tap them, or press Enter for whatever's ahead). Candles go out, statues turn to look, words get crossed out and rewritten. It's different in every world.
 - 1, 2 and 3 swap machines, and M opens the sheet of worlds. The icons for both are in the bottom left corner. The sound and the "What is this?" page are in the top right. Both corners hide while you fly; point at one, or tap, to bring them back.
 - "What is this?" is different in every world. It says how to get about there and gives you a hint, and another if you ask.
@@ -124,7 +125,8 @@ Then open http://localhost:8000.
 - `js/contraptions.js` has the old flying machines that throw the shadows.
 - `js/visits.js` and `js/mate.js` are the surprises.
 - `js/guide.js` has the name of every world and what "What is this?" says there. `js/atlas.js` is that page and the sheet of pictures.
-- `js/words.js` is what people say, `js/sound.js` is the music, made up on the spot (apart from the Beethoven).
+- `js/words.js` is what people say, `js/sound.js` runs the band. Every world has its players and its tune, written inside the world's file. `js/players.js` is the instruments, `js/score.js` helps write the tunes down, and `node tools/score.mjs NAME` reads one back to you on paper.
+- `js/feet.js` is walking: the keys, the thumb ring, and the small drawing that shows you which keys. `js/notes.js` is a list of every recorded note, made by `tools/instruments.py`.
 - `tools/` takes test shots and flies the machines about to look for crashes. The scripts in `tools/art/` made the files in `art/`; they're kept for reference and expect the original scans and pictures beside them.
 - `sketches/` has the first concept drawings.
 
