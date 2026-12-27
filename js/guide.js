@@ -190,9 +190,9 @@ export const GUIDE = {
     how: ["Drag through her hair to comb it.", "Arrow keys or the thumb ring take you in. Drag to look about.", "Space to jump. Ride into things, or tap them.", "Down a curl's one way out. The mouse wheel's another."],
     hints: ["Somebody's stuck in that knot.", "Three hairpins.", "The plait goes up to something.", "Follow the hummingbird.", "Her ear.", "Her nose is ticklish."] },
   lift: { name: 'Lift Up the Sea',
-    what: ["A beach where the sea's a cloth, and so is everything under it."],
-    how: ["Take hold of the edge and lift.", "Pull hard and it all comes away.", "Click anything."],
-    hints: ["The cloud's only buttoned on.", "Fold up the shoes' shadow.", "Turn the moon over.", "Click the dog while he's on his back.", "Come back. A shoe's gone."] },
+    what: ["A beach where the sea's a cloth with a lace hem. You can pick it up and go underneath, and there's a room down there with a dog in it."],
+    how: ["Walk with the arrow keys or WASD, or your left thumb. Drag to look round.", "Click the edge of anything flat to lift it, or press space next to it. Then keep walking and you're under.", "Click things."],
+    hints: ["The dog doesn't mind being woken.", "The cloud's only buttoned on.", "The musical box has run down.", "There's a star loose.", "Turn the moon over.", "She's got a very big nose, and there's a feather about."] },
 };
 // How they're laid out on the sheet. A world that's missing from here still turns up, at the end.
 export const GROUPS = [
