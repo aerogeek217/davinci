@@ -101,7 +101,6 @@ export const surf = {
   206: `vec2 q=(uv-.5)*2.;float d=length((q-vec2(0.,-.30))*vec2(1.,1.18)-vec2(0.,.10*cos(q.x*7.)))-.40;for(int i=0;i<4;i++){float k=float(i)-1.5;vec2 c=vec2(k*.40,.50-.17*k*k*.72);d=min(d,length((q-c)*vec2(1.18,.92))-.185);}float wb=(vn(q*4.+idv)-.5)*.07;if(d+wb>.0)discard;float cover=smoothstep(uRoomU.x*1.25-.1,uRoomU.x*1.25,vn(vP.xz*3.1)*.75+.25*vn(vP.xz*9.));if(cover<.5)discard;float tone=mix(.30,.62,smoothstep(-.02,-.17,d+q.y*.10-q.x*.06));pig=mix(vec3(.90,.52,.40),vec3(.97,.70,.52),step(.5,tone));hs=0.;lineS=0.;${two}`,
   // a bit of snow that got kicked up
   207: `vec2 q=(uv-.5)*2.;float r=length(q)+.30*(vn(q*2.1+idv*5.)-.5);if(r>.82)discard;float tone=1.02;pig=vec3(1.,.93,.86);hs=0.;lineS=.25;${two}`,
-  //<<SURF
   // everything anybody made: one side lit, and snow wherever it could settle
   208: `float a=dot(n,normalize(vec3(-.62,.35,.62)));float gr_=vn(vP.xz*2.1+vP.y*1.7)*.6+.4*vn(vP.xy*5.+idv);float lit=smoothstep(.02,.20,a+.36*(gr_-.5));float tone=mix(.24,.62,lit);tone=mix(tone,.80,step(.70,a)*step(.42,gr_));float sn=smoothstep(.50,.56,n.y+.22*(vn(vP.xz*1.3)-.5));tone=mix(tone,.98,sn);pig=mix(vec3(.62,.50,.42),vec3(1.,.76,.58),sn);hp=vP;hd=normalize(vec3(.4,1.,.3));hs=.5*(1.-sn);sp=4.;lineS=.9;${two}`,
   209: `vec3 q_=vO;float a=dot(n,normalize(vec3(-.62,.35,.62)));float gn=vn(vec2(dot(q_,vec3(5.3,.18,5.3)),q_.y*.4+idv));float lit=smoothstep(.0,.16,a+.30*(gn-.5));float tone=mix(.15,.42,lit);tone=mix(tone,.62,step(.64,gn)*lit*.8);float sn=smoothstep(.62,.68,n.y+.2*(vn(vP.xz*1.3)-.5));tone=mix(tone,.98,sn);ink=line(abs(fract(dot(q_,vec3(.62,0.,.62)))-.5),.012)*.6*(1.-sn)*step(abs(n.y),.5);pig=mix(mix(vec3(.10,.26,.44),vec3(.20,.42,.60),lit),vec3(1.,.76,.58),sn);hs=0.;lineS=.8;${two}`,
@@ -117,7 +116,6 @@ export const surf = {
   // you
   217: `vec2 q=(uv-.5)*2.;q.x*=2.1;float d=length((q-vec2(.04,.38))*vec2(1.,.86))-.50;d=min(d,length((q-vec2(-.02,-.62))*vec2(1.15,1.))-.34);d=min(d,max(abs(q.x)-.26,abs(q.y+.15)-.45));float wb=(vn(q*3.+idv)-.5)*.09;if(d+wb>0.)discard;float bar=step(.40,abs(fract(q.y*4.2)-.5));float tone=mix(.40,.66,max(bar,smoothstep(-.02,-.16,d+q.y*.08)*.7));pig=mix(vec3(.90,.52,.40),vec3(.97,.70,.52),step(.5,tone));hs=0.;lineS=0.;${two}`,
   218: `float cr_=line(abs(vn(vO.xy*.55+3.)-.5),.006)*step(.55,vn(vO.xy*.3+9.));float tone=.955-.05*step(.56,fbm(vO.xy*vec2(.35,.6)));ink=cr_*.45;pig=vec3(1.,.852,.70);hs=0.;lineS=.8;${two}`,
-  //SURF>>
 };
 export const cut = {};
 
@@ -352,7 +350,6 @@ export function ghost(S) {
   return c;
 }
 
-//<<PROPS
 // ---- things people have left about in it. All in the same measure, 2.6 to a metre, and all of them with snow on
 export const HUT = { x: 68, z: -58, a: -.62, w: 11, d: 8, h: 6.6 }, hutAt = (x, y, z) => { const c = Math.cos(HUT.a), s = Math.sin(HUT.a); return V(HUT.x + x * c + z * s, y, HUT.z - x * s + z * c); };
 export function props(G, Q) {
@@ -399,7 +396,6 @@ export function props(G, Q) {
   G.stump = B3(b => { b.lathe([[1.5, 0], [1.15, .3], [1.0, .9], [1.02, 1.5], [.9, 1.55], [0, 1.55]], 14, null, 209); lumpy(b, 210, .1, 1.55, 0, .85, .28, .8, 3, 14, .1); });
   G.ball = B3(b => lumpy(b, 210, 0, 0, 0, 1, 1, 1, 2, 10, .10));
 }
-//PROPS>>
 export function geo(art, Q) {
   const G = {};
   { const b = new Build(); STRIPES.forEach(([n, d, L, tw], i) => { twig(b, [n, ...tw], d, .06); L.forEach(([t, c, w]) => leaf(b, n, t, c, w, d, Q.low ? 14 : 20)); }); WILD.forEach((w, i) => spray(b, ...w, 11 + i * 13)); G.near = b.done(); }
@@ -515,7 +511,6 @@ function flecks(C, R) {
   return X;
 }
 
-//<<GROVE
 // ================================================================ the grove
 // Get up from the flower and you can walk about in it. It's SZ across and it joins up with itself, so if you walk far enough you come up behind your footprints.
 // It's in the same measure as the rest: 2.6 to a metre, and your eyes are EH up, because you're keeping low.
@@ -938,7 +933,6 @@ function grove(K) {
   };
   X.show(false); return X;
 }
-//GROVE>>
 // painted once, however often you come back. Every other visit it's asleep when you get there
 const kept = {}; let been = 0;
 export function make(C, R, G) {
@@ -970,8 +964,7 @@ export function make(C, R, G) {
   const walk = { c: null, l: 0, d: 0, n: 0 }, path = P => new THREE.CatmullRomCurve3(P.map(p => V(p[0], 0, p[1])), false, 'centripetal'), GAP = 1.15;
   const go_ = (c, from = 0) => { walk.c = c; walk.l = c.getLength(); walk.d = 0; walk.n = 0; stride(from, 1); };
   function stride(d, old) { const w = walk; if (!w.c) return; w.d = Math.min(w.l, w.d + d); while (w.n * GAP < w.d) { const k = w.n * GAP / w.l; w.c.getPointAt(k, a); const x = a.x, z = a.z; w.c.getTangentAt(k, b); step1(x, z, Math.atan2(-b.x, -b.z), old); w.n++; } }
-  const COME = path([[-5.5, 9], [-3.6, 3], [-2.2, -3], [-2.4, -8.5], [-1.3, -13], [-.5, -17.2]]), AWAY = path([[-1.2, -16.4], [-4.2, -13.4], [-10, -10.6], [-19, -9.4], [-30, -8.2], [-39.5, -7.6]]), OUT = path([[.4, -16.8], [1.2, -14], [1.1, -11], [2.0, -7.6], [2.6, -3.5], [3.0, 1]]), TUO = path([[-.4, -16.8], [-1.2, -14], [-1.1, -11], [-2.0, -7.6], [-2.6, -3.5], [-3.0, 1]]);
-  const HOME = path([[FB.x + 1, FB.z - 2.4], [FB.x + 8, FB.z - 4], [-26, -7.6], [-16, -8.8], [-7, -12], [-2.4, -14.2], [-.8, -17]]);
+  const COME = path([[-5.5, 9], [-3.6, 3], [-2.2, -3], [-2.4, -8.5], [-1.3, -13], [-.5, -17.2]]);
   const RINGP = path(Array.from({ length: 56 }, (_, i) => { const t = i / 55 * TAU * 2.6, r = 5.3 + .55 * Math.sin(i * 1.9) + .3 * Math.sin(i * .7); return [FB.x + Math.sin(t) * r * 1.12, FB.z - Math.cos(t) * r * .86]; }));
   // ---- the snow that stopped, and what's in it
   const fl = flecks(C, R), cat = { s: 0, v: 0, go: 0, hold: 0, end: 0, pay: 0, beat: 0, ear: 99, dash: 0, drop: 0, wait: 0, x: 0, y: 0, knock: 0, path: null, as: 0, stops: [], hush: 0, far: 0, seen: 0, lk: 0 }, mood = { low: 0, air: 0, look: 0, roll: 0, nod: 0, up: 0, jaw: 0, ear: 0, lid: 0, tail: 0, beat: 0, sniff: 0 };
@@ -1071,7 +1064,6 @@ export function make(C, R, G) {
     const X = h.x * .5 / face.value.x, Y = h.y * .5 / face.value.y, it = onIt(X, Y), low = !h.sky && h.p.y < land(h.p.x, h.p.z) + .6;
     if (bare() && it && !within(head, X, Y)) { ate = 1; tear(h); } // go on then, what colour is it?
     else if (st === 6.5) { ate = 1; if (!wee.gone && q > 3.4) lost(); }
-    else if (st === 11 && wee.n === 2 && Math.hypot(h.x - wee.spot.x, h.y + .44) < .5) { ate = 1; wee.n = 3; wee.hop = wee.k = 0; wee.run = path([[wee.hx, wee.hz], [wee.hx + 1.2, wee.hz + 1.4], [wee.hx + 1.6, wee.hz + 4], [wee.hx + 3.4, wee.hz + 9]]); chuff(.03); if (q > 12) q = 12; }
     else if ((st === 1 || st === 10) && it) { ate = 1; if (sharp < .9) { if (peep > 1.2) peep = 0; } else if (lids[0] > 1.2 && lids[1] > 1.2) { lids[0] = lids[1] = 0; slow[0] = slow[1] = 1; if (dozing()) ears[X < 0 ? 0 : 1] = 0; chuff(.045); } } // a slow blink. It's what they do when they like you
     else if (st === 2 && it) { shiver(place(0, .3, 13).add(EYE), 1.6, .006); chuff(.05); } // it was sitting there all right
     else if ((st === 0 || st === 2 || st === 3 || st === 9) && low) { ate = 1; pat(h.p, st === 2 ? PI : 0); }
