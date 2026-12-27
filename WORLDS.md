@@ -117,6 +117,16 @@ Then `steer` also has `go` (`x` right, `y` forward, `run`), `look` (how far they
 - Drags look around and presses still click. A press that moves less than 16 pixels is a click, so don't act on `held` straight away.
 - Try it with `manual&gx=0&gy=1` in the address to walk forward (`&run` to run), and on a phone's shape.
 
+`js/roam.js` has the rest, when eyes on a flat floor aren't enough. They all take the same `steer`, collide, follow a `path` when nobody's there, and set the camera for you:
+
+- `Climber`: a `Walker` who can jump (space) and goes up and down on whatever `floor(x, z, y)` says is there. Steps, roofs, tables, a pile of furniture. `thud` says how hard they came down.
+- `Figure`: a `Climber` you see from behind. Keys go the way the camera's looking, and the body turns to follow (`body` is the way they face, `face` is the camera). `behind(cam, dt, { snap, clear })`.
+- `Wings`: up, down and along. Fly, swim or float, forward is wherever you're looking. `drift(p, t)` is a current, `hard(p)` how far from anything solid, `sink` how fast they drop. `eyes` or `behind`.
+- `Round`: somebody on a ball, who can walk right round it. `n` is which way up is for them, `rise(n)` the bumps, `stand()` a matrix for the drawing. `eyes` or `behind`.
+- A boat is `new Walker({ tank: true, accel: 1.2 })`, with a bit of roll and a wake drawn by you.
+
+If there's a body to see, it's the first thing anybody looks at. It has to have weight, a walk with real footfalls (`gone` and `stride` give you the phase), and something to do when it's standing still.
+
 ## Touching things
 
 People click. Whatever they click ought to notice. A short press (or a tap, or Enter) goes to `js/touch.js`, which works out what was under it and asks your world. Return any of these from `make`:
@@ -176,6 +186,18 @@ node tools/poke.mjs NAME 9 640 400 "#0,.6" ".5,-.4,1"
 ```
 
 waits nine seconds, presses the nearest thing that answers, waits, takes a picture, then presses at .5, -.4 and takes another. The top of the file has the rest. `tools/live.mjs` drives the real page with a script. Add `#NAME` to the address to go straight to a world.
+
+```bash
+node tools/push.mjs NAME 0 1 40
+```
+
+leans on one key for forty seconds (here, forward) and makes a sheet of eight pictures, `prev/push.jpg`. People do this. If the last four are the same wall, they're stuck.
+
+```bash
+node tools/visit.mjs NAME
+```
+
+is a real visitor in the real page: keys, a drag, six clicks, the wheel. `phone` on the end does it with a thumb. Pictures go to `prev/v_NAME_*.jpg`, and it lists anything that went wrong.
 
 ```bash
 node tools/hear.mjs NAME 9 20
