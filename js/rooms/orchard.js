@@ -411,8 +411,8 @@ Object.assign(surf, {
 // leaves are cut out of card. Nibbled, a few of them
 const cuts = { 1205: LEAFY };
 export { cuts as cut };
-const PEEP = `if(uPeep.w>0.&&vZ<uPeep.w*.42)discard;if(uPeep.w>0.&&vZ<uPeep.w&&dot(vP,uFoot.xyz)>uFoot.w&&length((gl_FragCoord.xy-uPeep.xy)*vec2(1.,.72))<uPeep.z*(.9+.2*vn(gl_FragCoord.xy*.05)))discard;\n`;
-for (const k in surf) surf[k] = (k === '129' || k === '1203' ? '' : k === '1201' || k === '1202' ? PEEP : PEEP) + surf[k].replace(/\n\s*/g, '\n') + '\npig=sqrt(max(pig,0.));';
+const PEEP = `if(uPeep.w>0.&&vZ<uPeep.w){float r_=length((gl_FragCoord.xy-uPeep.xy)*vec2(1.,.72))/uPeep.z/(.9+.2*vn(gl_FragCoord.xy*.05)),t_=r_<1.?1.:mix(.92,.40,smoothstep(1.,5.5,r_));if(vZ<uPeep.w*t_&&dot(vP,uFoot.xyz)>uFoot.w)discard;}\n`;
+for (const k in surf) surf[k] = (k === '129' || k === '1203' ? '' : k === '1201' ? PEEP.replace('>uFoot.w)', '>uFoot.w+1.6)') : PEEP) + surf[k].replace(/\n\s*/g, '\n') + '\npig=sqrt(max(pig,0.));';
 // everything he's only got one or two of goes in one big drawing, so it can all be done at once. aP says which piece each corner belongs to
 const ODD = ['nose', 'stump', 'leek', 'pepper', 'clove', 'pod', 'lipUp', 'lipLow', 'ear', 'shelf', 'pumpkin', 'eyes', 'mushroom', 'tulip', 'rose', 'daisy', 'plum', 'cherry', 'petal'];
 function gather(S, L) { let nv = 0, v = 0, r = 0; for (const k of ODD) if (L[k]) nv += S[k].position.length / 3 * L[k].n;
@@ -517,7 +517,7 @@ class Walk {
   step(dt, fwd, right, gx, gy, V_, grip = 8) {
     const v = this.v, n = this.n, w = this.w ||= V(), l = hypot(gx, gy); if (l > 1) { gx /= l; gy /= l; } w.copy(fwd).multiplyScalar(gy * V_).addScaledVector(right, gx * V_); const k = 1 - exp(-dt * grip * (this.air ? .3 : 1)); v.lerp(w, k); const was = floor(this.gone / STEP), sp = v.length(), from = (this.f0 ||= V()).copy(this.p), N = sp * dt > .35 ? 2 : 1;
     for (let i = 0; i < N; i++) { this.p.addScaledVector(v, dt / N); for (const q of this.posts) { const dx = this.p.x - q.x, dy = this.p.y - q.y, dz = this.p.z - q.z, a = dx * q.nx + dy * q.ny + dz * q.nz; if (a > 4 || a < -2) continue; const tx = dx - a * q.nx, ty = dy - a * q.ny, tz = dz - a * q.nz, e = hypot(tx, ty, tz) || 1e-5, m = q.r + .24; if (e < m) { const f = (m - e) / e; this.p.x += tx * f; this.p.y += ty * f; this.p.z += tz * f; if (sp > 2.5 && !q.hot) { q.hot = 1; this.bump?.(q); } } else if (e > m + .6) q.hot = 0; } this.settle(2); }
-    this.face(); this.lift += ([4.2, 3.1, 3.1, .5][this.k] - this.lift) * (1 - exp(-dt * 4)); this.up(w); n.lerp(w, 1 - exp(-dt * 8)).normalize(); this.square(); const d = from.distanceTo(this.p); if (!this.air) this.gone += d; this.foot = !this.air && floor(this.gone / STEP) !== was; this.moving += ((dt > 0 ? min(1, d / dt / 4.2) : 0) - this.moving) * (1 - exp(-dt * 8)); this.thud = 0;
+    this.face(); this.lift += ([6.4, 5.2, 5.2, 1][this.k] - this.lift) * (1 - exp(-dt * 4)); this.up(w); n.lerp(w, 1 - exp(-dt * 8)).normalize(); this.square(); const d = from.distanceTo(this.p); if (!this.air) this.gone += d; this.foot = !this.air && floor(this.gone / STEP) !== was; this.moving += ((dt > 0 ? min(1, d / dt / 4.2) : 0) - this.moving) * (1 - exp(-dt * 8)); this.thud = 0;
     if (this.air) { this.vy -= 15 * dt; this.y += this.vy * dt; if (this.y <= 0 && this.vy <= 0) { this.thud = -this.vy; this.y = this.vy = 0; this.air = false; } }
     if (sp > .5) { const u = w.copy(v).normalize(), r = (this.r2 ||= V()).crossVectors(this.b, n), e = atan2(u.dot(r), u.dot(this.b)), a = e * (1 - exp(-dt * 11)); this.turned = e; this.b.multiplyScalar(cos(a)).addScaledVector(r, sin(a)).normalize(); } else this.turned *= .9; return this; }
 }
