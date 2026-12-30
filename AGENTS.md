@@ -6,14 +6,14 @@ This is a small project in Project Hub. All its work is tracked there, with what
 
 ## Checking your work
 
-- `tools/crash.sh NAME` for every world you touched. After a change to anything outside `js/rooms/`, run it on all of them.
-- `node tools/visit.mjs NAME`, and again with `phone` on the end.
+- `tools/crash.sh NAME` for every world you touched. After a change to code outside `js/rooms/`, run it on all of them. Read what it prints, because it ends with exit code 0 even when a run failed.
+- `node tools/visit.mjs NAME`, and again with `phone` on the end. For a world you can't walk about in, "no thumb ring" is fine.
 - Look at pictures from `tools/shot.mjs`. See "Trying it" in `WORLDS.md`.
 - The tools need Playwright. If they can't find it, set `NODE_PATH` to the folder it's in.
 - No agent can hear the music or tell how fast it runs on a real phone. Say so in your hand-in.
 
 ## Never here
 
-- Add a picture, sound or font that isn't free to use. Anything new goes in the credits in `README.md`.
-- Commit videos, or anybody's name or email. The repository is public.
+- Add a picture, sound or font that isn't free to use. Anything new goes in the credits in `README.md`, with its maker's name.
+- Commit videos, or a private person's name or email. The repository is public.
 - Take pushing to GitHub for a release. The live page and the download are updated separately.
