@@ -127,6 +127,24 @@ Then `steer` also has `go` (`x` right, `y` forward, `run`), `look` (how far they
 
 If there's a body to see, it's the first thing anybody looks at. It has to have weight, a walk with real footfalls (`gone` and `stride` give you the phase), and something to do when it's standing still.
 
+## Opening up an older world
+
+Some of the older worlds were made to be looked at from one spot, or to carry you through in a line. When you turn one into somewhere people can go, this is what it needs on top of everything above. `twice.js` (a cat on roofs), `hold.js` (a mouse in a house), `scope.js` (riding) and `cafe.js` (on foot) are good ones to learn from.
+
+- **How you move comes from the idea of the world.** Walking added on top isn't enough.
+- **At least five spots worth getting to,** each with something to find, and from each you can see a bit of the next. Somebody should still be finding new things after five minutes.
+- **It's seen from every side now.** Model the backs and draw the far side. Find the ugliest view a person can get to, and fix it.
+- **The opening still works.** If it begins with something that needs a still camera, keep it. Once they press a key, they're moving within three or four seconds.
+- **At least a dozen things answer,** and four or more are new surprises. Let some of them work together: carry this over there, or come back later and it's different.
+- **Keep the tune.** Make it follow the person: other players in other parts of the world, thinner when they stand still, somebody new when they find something. `tools/hear.mjs` should say between about -32 and -22 dB, with nothing clipping.
+- **What worked before still works,** or there's something better in its place. That goes for the old clicks, the surprises and the second visit.
+- **The first thing in front of them** can be reached in about five seconds.
+- **On a phone, leave the bottom 220 pixels alone.** The thumb ring and the caption live there.
+- **Click everything you said can be clicked,** with `tools/poke.mjs`. Two things with the same name in one object once hid each other, and nobody noticed.
+- Write its card in `js/guide.js` again, and take a new picture for `art/glimpse/` if it looks different now.
+
+Change only that world's file, its card and its pictures. Then several people can work on several worlds at once.
+
 ## Touching things
 
 People click. Whatever they click ought to notice. A short press (or a tap, or Enter) goes to `js/touch.js`, which works out what was under it and asks your world. Return any of these from `make`:
