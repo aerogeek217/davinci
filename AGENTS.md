@@ -7,7 +7,7 @@ This is a small project in Project Hub. All its work is tracked there, with what
 ## Checking your work
 
 - `tools/crash.sh NAME` for every world you touched. After a change to code outside `js/rooms/`, run it on all of them. Read what it prints, because it ends with exit code 0 even when a run failed.
-- `node tools/visit.mjs NAME`, and again with `phone` on the end. For a world you can't walk about in, "no thumb ring" is fine.
+- `node tools/visit.mjs NAME`, and again with `phone` on the end. "No thumb ring" is a fault in every world where you go where you like (`README.md` lists them), and in one you're opening up. In the others it's fine.
 - Look at pictures from `tools/shot.mjs`. See "Trying it" in `WORLDS.md`.
 - The tools need Playwright. If they can't find it, set `NODE_PATH` to the folder it's in.
 - No agent can hear the music or tell how fast it runs on a real phone. Say so in your hand-in.

@@ -139,7 +139,7 @@ Some of the older worlds were made to be looked at from one spot, or to carry yo
 - **Keep the tune.** Make it follow the person: other players in other parts of the world, thinner when they stand still, somebody new when they find something. `tools/hear.mjs` should say between about -32 and -22 dB, with nothing clipping.
 - **What worked before still works,** or there's something better in its place. That goes for the old clicks, the surprises and the second visit.
 - **The first thing in front of them** can be reached in about five seconds.
-- **On a phone, leave the bottom 270 pixels alone.** The thumb ring takes up the first 200 or so, and the caption stands right above it. A long one on a narrow phone reaches 290.
+- **On a phone, keep what matters above the thumb ring and the caption.** Held upright, the ring takes up the bottom 200 pixels or so. The caption starts at 222 and grows upwards: one line ends near 245, and three lines with somebody's name end near 310. On a phone with a bar along the bottom, both sit a little higher.
 - **Click everything you said can be clicked,** with `tools/poke.mjs`. Two things with the same name in one object once hid each other, and nobody noticed.
 - Write its card in `js/guide.js` again, and take a new picture for `art/glimpse/` if it looks different now.
 
